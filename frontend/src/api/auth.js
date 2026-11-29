@@ -8,6 +8,8 @@ export const ROLES = {
   Customer: 4,
   Kitchen: 8,
   Waiter: 16,
+  // Teknik ekip: yalnızca Developer paneli (sunucu ve servis sağlığı).
+  Developer: 32,
 };
 
 export const authApi = {
@@ -20,6 +22,10 @@ export const authApi = {
   /** Self-servis işletme kaydı: hesap + restoran + deneme aboneliği tek adımda. */
   registerBusiness: (payload, captchaToken) =>
     api.post('/auth/register-business', payload, { auth: false, headers: captchaHeaders(captchaToken) }),
+  /** İki adımlı doğrulama kurulumu (giriş biletiyle): { secret, otpAuthUri, accountName }. */
+  setupTwoFactor: (ticket) => api.post('/auth/2fa/setup', { ticket }, { auth: false }),
+  /** Bilet + Google Authenticator kodu: doğruysa oturum jetonları. */
+  verifyTwoFactor: (ticket, code) => api.post('/auth/2fa/verify', { ticket, code }, { auth: false }),
   /** Robot doğrulaması açık mı ve site anahtarı: { enabled, siteKey }. */
   getHumanVerification: () => api.get('/auth/human-verification', { auth: false }),
   logout: (refreshToken) => api.post('/auth/logout', { refreshToken }),

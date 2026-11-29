@@ -270,3 +270,8 @@ export async function fetchApi(path, init = {}, { retryable } = {}) {
   if (response.status === 504 && !canRetry) throw new ServerUnreachableError();
   return send(next);
 }
+
+/** Tanımlı bütün backend adresleri (ana sunucu önce). SuperAdmin > Developer paneli için. */
+export function getApiBases() {
+  return [...BASES];
+}

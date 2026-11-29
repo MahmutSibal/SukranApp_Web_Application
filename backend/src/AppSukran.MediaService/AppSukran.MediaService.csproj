@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    Görsel servisi (microservis.runasp.net). Menü/kategori/restoran görsellerini Cloudflare R2'den
+    okuyup sunar; ana API görsel trafiği taşımaz. Veritabanına bağlanmaz, oturum istemez.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AWSSDK.S3" Version="4.1.2.1" />
+  </ItemGroup>
+
+</Project>

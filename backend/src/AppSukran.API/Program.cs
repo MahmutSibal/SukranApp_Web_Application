@@ -325,6 +325,11 @@ builder.Services.PostConfigure<AppSukran.API.Storage.StorageSettings>(settings =
     if (!string.IsNullOrWhiteSpace(secret)) settings.R2SecretAccessKey = secret.Trim();
 });
 builder.Services.AddSingleton<AppSukran.API.Storage.ImageStorage>();
+
+// SuperAdmin > Developer paneli: servis sağlık kontrolleri.
+builder.Services.AddSingleton<AppSukran.API.Controllers.RedisHealthProbe>();
+builder.Services.AddHttpClient("developer-probe", client => client.Timeout = TimeSpan.FromSeconds(6))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddHostedService<AppSukran.API.Storage.LocalUploadsToR2SyncWorker>();
 
 // Yanıt sıkıştırma (Brotli, desteklemeyen tarayıcıya Gzip). Menü ve sipariş listeleri gibi

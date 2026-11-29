@@ -8,6 +8,7 @@ import { ROLES } from '../../api/auth.js';
 const HOME_BY_ROLE = {
   [ROLES.RestaurantOwner]: '/admin',
   [ROLES.SuperAdmin]: '/super-admin',
+  [ROLES.Developer]: '/developer',
   [ROLES.Kitchen]: '/kitchen',
   [ROLES.Waiter]: '/kitchen',
 };
@@ -17,6 +18,7 @@ const ROLE_LABEL = {
   [ROLES.SuperAdmin]: 'Platform Yöneticisi',
   [ROLES.Kitchen]: 'Mutfak Personeli',
   [ROLES.Waiter]: 'Garson',
+  [ROLES.Developer]: 'Developer',
   [ROLES.Customer]: 'Müşteri',
 };
 

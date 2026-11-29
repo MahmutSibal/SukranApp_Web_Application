@@ -12,6 +12,7 @@ const ROLE_LABEL = {
   [ROLES.Customer]: 'Müşteri',
   [ROLES.Kitchen]: 'Mutfak',
   [ROLES.Waiter]: 'Garson',
+  [ROLES.Developer]: 'Developer (teknik ekip)',
 };
 
 const emptyForm = { name: '', email: '', password: '', role: ROLES.Customer, restaurantId: '' };
@@ -124,6 +125,18 @@ export default function SuperAdminUsers() {
       toast.success('Şifre güncellendi.');
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Şifre sıfırlanamadı.');
+    }
+  };
+
+  // Developer telefonunu kaybederse: anahtar silinir, bir sonraki girişte QR ile yeniden kurar.
+  const handleResetTwoFactor = async (user) => {
+    if (!window.confirm(`${user.name} için iki adımlı doğrulama sıfırlanacak. Bir sonraki girişte Google Authenticator'ı yeniden kurması gerekecek. Devam edilsin mi?`)) return;
+
+    try {
+      await usersApi.resetTwoFactor(user.id);
+      toast.success('İki adımlı doğrulama sıfırlandı.');
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : 'Sıfırlanamadı.');
     }
   };
 
@@ -270,6 +283,17 @@ export default function SuperAdminUsers() {
                         >
                           <span className="material-symbols-outlined text-[20px]">key</span>
                         </button>
+
+                        {user.role === ROLES.Developer && (
+                          <button
+                            type="button"
+                            onClick={() => handleResetTwoFactor(user)}
+                            className="text-on-surface-variant hover:text-primary-container transition-colors"
+                            title="İki adımlı doğrulamayı sıfırla (telefon kaybı)"
+                          >
+                            <span className="material-symbols-outlined text-[20px]">phonelink_lock</span>
+                          </button>
+                        )}
 
                         <button
                           type="button"

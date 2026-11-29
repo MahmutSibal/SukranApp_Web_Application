@@ -37,6 +37,10 @@ jobs:
           - ad: Yedek API
             url: https://mahmutapp.runasp.net/api/health
             beklenen: '200'
+          # Görsel servisi uyursa menü açılırken görseller soğuk başlangıcı bekler.
+          - ad: Görsel servisi
+            url: https://microservis.runasp.net/health
+            beklenen: '200'
           # WhatsApp servisi jeton ister; jetonu buraya koymuyoruz (depoya sır
           # yazılmaz). Kimliksiz istek 401 döner — bu da süreci uyandırmak için
           # yeterlidir, çünkü isteği yanıtlayan zaten Node sürecidir.

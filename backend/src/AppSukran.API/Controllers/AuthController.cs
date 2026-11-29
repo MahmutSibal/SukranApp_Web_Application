@@ -70,9 +70,35 @@ public sealed class AuthController(IMediator mediator, TurnstileVerifier turnsti
     [HttpPost("login")]
     [RequireHumanVerification]
     [EnableRateLimiting("login")]
-    public async Task<ActionResult<TokenResponse>> Login([FromBody] LoginUserRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Login([FromBody] LoginUserRequest request, CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new LoginUserCommand(request.Email, request.Password), cancellationToken);
+        TokenResponse result;
+        try
+        {
+            result = await mediator.Send(new LoginUserCommand(request.Email, request.Password), cancellationToken);
+        }
+        catch (TwoFactorRequiredException twoFactor)
+        {
+            // Şifre doğru; oturum Google Authenticator kodundan sonra açılır.
+            return Ok(new TwoFactorChallengeResponse(true, twoFactor.SetupRequired, twoFactor.Ticket));
+        }
+
+        SetRefreshCookie(result.RefreshToken, result.RefreshTokenExpiresAt);
+        return Ok(result);
+    }
+
+    /// <summary>İki adımlı doğrulama kurulumu: anahtar ve QR adresi (yalnızca giriş biletiyle).</summary>
+    [HttpPost("2fa/setup")]
+    [EnableRateLimiting("login")]
+    public async Task<ActionResult<TwoFactorSetupResponse>> StartTwoFactorSetup([FromBody] TwoFactorTicketRequest request, CancellationToken cancellationToken)
+        => Ok(await mediator.Send(new StartTwoFactorSetupCommand(request.Ticket ?? string.Empty), cancellationToken));
+
+    /// <summary>Bilet + 6 haneli kod: doğruysa oturum açılır.</summary>
+    [HttpPost("2fa/verify")]
+    [EnableRateLimiting("login")]
+    public async Task<ActionResult<TokenResponse>> VerifyTwoFactor([FromBody] TwoFactorVerifyRequest request, CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new VerifyTwoFactorCommand(request.Ticket ?? string.Empty, request.Code ?? string.Empty), cancellationToken);
         SetRefreshCookie(result.RefreshToken, result.RefreshTokenExpiresAt);
         return Ok(result);
     }
@@ -169,3 +195,7 @@ public sealed record RefreshTokenRequest(string RefreshToken);
 public sealed record CreateQrSessionRequest(string RestaurantId, int TableNo, string QrToken);
 
 public sealed record HumanVerificationResponse(bool Enabled, string? SiteKey);
+
+public sealed record TwoFactorChallengeResponse(bool TwoFactorRequired, bool SetupRequired, string Ticket);
+public sealed record TwoFactorTicketRequest(string? Ticket);
+public sealed record TwoFactorVerifyRequest(string? Ticket, string? Code);

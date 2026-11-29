@@ -26,4 +26,16 @@ public sealed class User : AggregateRoot
     public bool MarketingConsent { get; set; }
 
     public DateTime? MarketingConsentAt { get; set; }
+
+    /// <summary>
+    /// İki adımlı doğrulama (TOTP, Google Authenticator) gizli anahtarı, Base32. Veritabanında
+    /// şifreli tutulur. Kurulum başlatılmış ama onaylanmamışsa dolu, <see cref="TwoFactorEnabled"/> false'tur.
+    /// Developer rolü için zorunludur.
+    /// </summary>
+    public string? TwoFactorSecret { get; set; }
+
+    public bool TwoFactorEnabled { get; set; }
+
+    /// <summary>Son kabul edilen TOTP zaman adımı: aynı kodun ikinci kez kullanılmasını engeller.</summary>
+    public long? TwoFactorLastStep { get; set; }
 }

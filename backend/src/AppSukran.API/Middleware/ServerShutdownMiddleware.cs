@@ -51,7 +51,8 @@ public sealed class ServerShutdownMiddleware(
             disabled = false;
         }
 
-        if (!disabled || context.User.IsInRole(nameof(UserRole.SuperAdmin)))
+        // Developer da geçer: sunucu kapalıyken servis sağlığına bakabilmeli.
+        if (!disabled || context.User.IsInRole(nameof(UserRole.SuperAdmin)) || context.User.IsInRole(nameof(UserRole.Developer)))
         {
             await next(context);
             return;

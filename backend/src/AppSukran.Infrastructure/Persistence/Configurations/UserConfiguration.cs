@@ -15,5 +15,9 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(user => user.RestaurantId).HasMaxLength(32);
         builder.Property(user => user.Phone).HasMaxLength(30);
         builder.Property(user => user.Address).HasMaxLength(500);
+        // TOTP anahtarı şifreli saklanır (AES-256-GCM, bkz. PersonalDataProtection).
+        builder.Property(user => user.TwoFactorSecret)
+            .HasMaxLength(512)
+            .HasConversion(PersonalDataProtection.Converter!);
     }
 }

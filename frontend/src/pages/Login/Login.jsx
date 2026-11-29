@@ -5,6 +5,7 @@ import { authApi } from '../../api/auth.js';
 import { ApiError } from '../../api/client.js';
 import { EMAIL_PATTERN, loginErrorMessage } from './loginErrors.js';
 import HumanVerification from '../../components/HumanVerification.jsx';
+import TwoFactorCard from '../../components/TwoFactorCard.jsx';
 import './Login.css';
 
 const loginFeatures = [
@@ -43,6 +44,8 @@ export default function Login({ recovery = false, resetPassword = false }) {
   // Robot doğrulaması: { required, token }. Kapalıysa required=false.
   const [captcha, setCaptcha] = useState({ required: false, token: '' });
   const captchaRef = useRef(null);
+  // Developer hesabı: şifre doğrulandıktan sonra Google Authenticator adımı { ticket, setupRequired }.
+  const [twoFactor, setTwoFactor] = useState(null);
   const slowTimerRef = useRef(null);
 
   useEffect(() => () => clearTimeout(slowTimerRef.current), []);
@@ -85,7 +88,13 @@ export default function Login({ recovery = false, resetPassword = false }) {
     slowTimerRef.current = setTimeout(() => setIsSlow(true), SLOW_LOGIN_MS);
 
     try {
-      const profile = await login(normalizedEmail, password, captcha.token);
+      const result = await login(normalizedEmail, password, captcha.token);
+      if (result?.twoFactor) {
+        submittingRef.current = false;
+        setTwoFactor(result.twoFactor);
+        return;
+      }
+      const profile = result;
       // Başarılıysa düğme kilitli kalır: yönlendirme bitene kadar tekrar basılamaz.
       setIsLoginSuccessful(true);
       const redirectTo = location.state?.from?.pathname ?? homePathForRole(profile.role);
@@ -190,6 +199,16 @@ export default function Login({ recovery = false, resetPassword = false }) {
   <ResetPasswordCard />
 ) : recovery ? (
   <PasswordRecoveryCard />
+) : twoFactor ? (
+  <TwoFactorCard
+    challenge={twoFactor}
+    onSuccess={(profile) => navigate(location.state?.from?.pathname ?? homePathForRole(profile.role), { replace: true })}
+    onCancel={() => {
+      setTwoFactor(null);
+      setPassword('');
+      captchaRef.current?.reset();
+    }}
+  />
 ) : (
   <div className="login-form-card">
             <header className="login-form-card__header">

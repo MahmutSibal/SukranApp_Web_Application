@@ -12,6 +12,18 @@ public sealed class CreateUserCommandValidator : AbstractValidator<CreateUserCom
         RuleFor(x => x.Password).NotEmpty().MinimumLength(8).MaximumLength(200);
         // SuperAdmin panelden oluşturulamaz. RestaurantId opsiyoneldir:
         // sahip ataması restoran oluşturulurken yapılır.
-        RuleFor(x => x.Role).NotEqual(UserRole.SuperAdmin);
+        RuleFor(x => x.Role).IsInEnum().NotEqual(UserRole.SuperAdmin);
+
+        // Developer hesabı altyapı bilgisini görür: yönetici hesabı kadar güçlü şifre istenir.
+        When(x => x.Role == UserRole.Developer, () =>
+        {
+            RuleFor(x => x.Password)
+                .MinimumLength(12).WithMessage("Developer şifresi en az 12 karakter olmalı.")
+                .Matches("[a-z]").WithMessage("Şifre en az bir küçük harf içermeli.")
+                .Matches("[A-Z]").WithMessage("Şifre en az bir büyük harf içermeli.")
+                .Matches("[0-9]").WithMessage("Şifre en az bir rakam içermeli.")
+                .Matches("[^a-zA-Z0-9]").WithMessage("Şifre en az bir özel karakter içermeli.");
+            RuleFor(x => x.RestaurantId).Empty().WithMessage("Developer hesabı bir restorana bağlanmaz.");
+        });
     }
 }

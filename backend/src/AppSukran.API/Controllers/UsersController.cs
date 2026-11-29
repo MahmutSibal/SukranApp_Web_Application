@@ -53,6 +53,14 @@ public sealed class UsersController(IMediator mediator) : ControllerBase
         return NoContent();
     }
 
+    /// <summary>İki adımlı doğrulamayı sıfırlar (telefon kaybı); kullanıcı sonraki girişte yeniden kurar.</summary>
+    [HttpPut("{userId}/reset-two-factor")]
+    public async Task<IActionResult> ResetTwoFactor(string userId, CancellationToken cancellationToken)
+    {
+        await mediator.Send(new ResetUserTwoFactorCommand(userId), cancellationToken);
+        return NoContent();
+    }
+
     [HttpPut("{userId}/reset-password")]
     public async Task<IActionResult> ResetPassword(string userId, [FromBody] ResetUserPasswordRequest request, CancellationToken cancellationToken)
     {

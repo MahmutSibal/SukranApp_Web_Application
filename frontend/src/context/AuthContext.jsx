@@ -15,6 +15,8 @@ export function homePathForRole(role) {
   switch (role) {
     case ROLES.SuperAdmin:
       return '/super-admin';
+    case ROLES.Developer:
+      return '/developer';
     case ROLES.RestaurantOwner:
       return '/admin';
     case ROLES.Kitchen:
@@ -55,6 +57,19 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (email, password, captchaToken) => {
     const tokens = await authApi.login(email, password, captchaToken);
+    // Developer hesabı: şifre doğru ama oturum Google Authenticator kodundan sonra açılır.
+    if (tokens?.twoFactorRequired) {
+      return { twoFactor: { ticket: tokens.ticket, setupRequired: tokens.setupRequired } };
+    }
+    setTokens(tokens);
+    const profile = await profileApi.getMe();
+    setUser(profile);
+    return profile;
+  }, []);
+
+  /** İki adımlı doğrulamanın ikinci adımı: kod doğruysa oturum açılır. */
+  const completeTwoFactor = useCallback(async (ticket, code) => {
+    const tokens = await authApi.verifyTwoFactor(ticket, code);
     setTokens(tokens);
     const profile = await profileApi.getMe();
     setUser(profile);
@@ -93,8 +108,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, isAuthenticated: Boolean(user), isLoading, login, register, registerBusiness, logout, refresh: loadUser }),
-    [user, isLoading, login, register, registerBusiness, logout, loadUser],
+    () => ({ user, isAuthenticated: Boolean(user), isLoading, login, completeTwoFactor, register, registerBusiness, logout, refresh: loadUser }),
+    [user, isLoading, login, completeTwoFactor, register, registerBusiness, logout, loadUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -7,5 +7,8 @@ public enum UserRole
     Customer = 4,
     // Restoran personeli rolleri (işletme sahibine bağlı çalışanlar)
     Kitchen = 8,
-    Waiter = 16
+    Waiter = 16,
+    // Teknik ekip: yalnızca Developer panelini (sunucu ve servis sağlığı) görür; restoran,
+    // ödeme ve kullanıcı verisine erişimi yoktur. Hesabı SuperAdmin açar.
+    Developer = 32
 }

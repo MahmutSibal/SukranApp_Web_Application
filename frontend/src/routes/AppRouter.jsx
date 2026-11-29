@@ -58,6 +58,8 @@ import KitchenOrderHistory from '../pages/KitchenOrderHistory/KitchenOrderHistor
 /* Süper Admin sayfaları */
 
 import SuperAdminLayout from '../pages/SuperAdminLayout/SuperAdminLayout.jsx';
+import DeveloperPanel from '../pages/Developer/DeveloperPanel.jsx';
+import HelpCenter from '../guide/HelpCenter.jsx';
 import SuperAdminRestaurant from '../pages/SuperAdminRestaurant/SuperAdminRestaurant.jsx';
 import SuperAdminSupport from '../pages/SuperAdminSupport/SuperAdminSupport.jsx';
 import SuperAdminRestaurantDetail from '../pages/SuperAdminRestaurantDetail/SuperAdminRestaurantDetail.jsx';
@@ -154,6 +156,8 @@ function NotFound() {
 export default function AppRouter() {
   return (
     <BrowserRouter>
+      {/* Her sayfada: kullanım kılavuzu ve etkileşimli tur */}
+      <HelpCenter />
       <Routes>
         {/* Navbar ve footer kullanılan public sayfalar */}
 
@@ -342,6 +346,11 @@ export default function AppRouter() {
           />
           <Route path="support" element={<AdminSupport />} />
         </Route>
+        </Route>
+
+        {/* Developer paneli: yalnızca Developer rolü (girişte iki adımlı doğrulama zorunlu) */}
+        <Route element={<ProtectedRoute roles={[ROLES.Developer]} />}>
+          <Route path="/developer" element={<DeveloperPanel />} />
         </Route>
 
         {/* Süper Admin route'ları */}

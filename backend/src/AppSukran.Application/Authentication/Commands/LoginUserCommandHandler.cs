@@ -12,7 +12,8 @@ public sealed class LoginUserCommandHandler(
     ITokenService tokenService,
     IRefreshTokenService refreshTokenService,
     ICurrentUserService currentUserService,
-    ILoginAttemptGuard loginAttemptGuard)
+    ILoginAttemptGuard loginAttemptGuard,
+    ISecretProtectionService secretProtection)
     : IRequestHandler<LoginUserCommand, TokenResponse>
 {
     public async Task<TokenResponse> Handle(LoginUserCommand request, CancellationToken cancellationToken)
@@ -39,6 +40,13 @@ public sealed class LoginUserCommandHandler(
         }
 
         loginAttemptGuard.Reset(normalizedEmail, ipAddress);
+
+        // Developer rolü: şifre tek başına yetmez. Oturum yerine kısa ömürlü bir bilet verilir;
+        // oturum Google Authenticator kodu doğrulanınca açılır (bkz. TwoFactor.cs).
+        if (TwoFactorPolicy.IsRequiredFor(user.Role))
+        {
+            throw new TwoFactorRequiredException(TwoFactorTicket.Create(secretProtection, user.Id), setupRequired: !user.TwoFactorEnabled);
+        }
 
         var refreshToken = refreshTokenService.GenerateRefreshToken();
         var refreshTokenHash = refreshTokenService.HashRefreshToken(refreshToken);

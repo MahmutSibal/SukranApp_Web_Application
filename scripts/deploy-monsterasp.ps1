@@ -40,6 +40,11 @@ param(
     [string]$Backup2Profile,
     [string]$FrontendProfile,
 
+    # Görsel servisi (microservis.runasp.net). Verilirse görseller R2'den bu sitede sunulur ve
+    # ana API görsel trafiği taşımaz. R2 ayarları (SUKRAN_R2_*) gerekir.
+    [string]$MediaProfile,
+    [string]$MediaHost,
+
     [string]$PrimaryHost  = 'mahmutapp.tryasp.net',
     [string]$BackupHost   = 'mahmutapp.runasp.net',
     [string]$FrontendHost = 'sukranapp.runasp.net',
@@ -89,6 +94,7 @@ $msdeploy = 'C:\Program Files\IIS\Microsoft Web Deploy V3\msdeploy.exe'
 $primaryOut = Join-Path $root 'publish\primary'
 $backupOut  = Join-Path $root 'publish\backup'
 $backup2Out = Join-Path $root 'publish\backup2'
+$mediaOut   = Join-Path $root 'publish\media'
 $frontendOut = Join-Path $root 'frontend\dist'
 $redirectOut = Join-Path $root 'publish\redirect'
 
@@ -237,6 +243,11 @@ if (-not $SkipDeploy) {
         if ([string]::IsNullOrWhiteSpace($pair[1])) { throw "-$($pair[0]) profili verilmedi (-PrimaryProfile, -BackupProfile, -FrontendProfile)." }
         $script:profiles[$pair[0]] = Read-PublishProfile $pair[1]
     }
+    if ($MediaProfile) {
+        $script:profiles['media'] = Read-PublishProfile $MediaProfile
+        if (-not $MediaHost) { $MediaHost = $script:profiles['media'].AppHost }
+        if (-not $MediaHost) { throw '-MediaHost verilmedi ve yayın profilinden okunamadı.' }
+    }
     if ($Backup2Profile) {
         $script:profiles['backup2'] = Read-PublishProfile $Backup2Profile
         if (-not $Backup2Host) { $Backup2Host = $script:profiles['backup2'].AppHost }
@@ -339,6 +350,11 @@ $payTrReady = $env:SUKRAN_PAYTR_MERCHANT_ID -and $env:SUKRAN_PAYTR_MERCHANT_KEY 
 $payTrTestText = if ($env:SUKRAN_PAYTR_TEST_MODE -eq 'false') { 'CANLI - gerçek para' } else { 'TEST modu' }
 $payTrTransferText = if ($env:SUKRAN_PAYTR_TRANSFERS -eq 'true') { 'açık' } else { 'kapalı' }
 $r2Ready = $env:SUKRAN_R2_ACCOUNT_ID -and $env:SUKRAN_R2_BUCKET -and $env:SUKRAN_R2_ACCESS_KEY_ID -and $env:SUKRAN_R2_SECRET_ACCESS_KEY
+if ($MediaHost) {
+    if (-not $r2Ready) { throw "-MediaProfile verildi ama R2 ayarları (SUKRAN_R2_*) eksik: görsel servisi R2'den okur." }
+    # Yeni görsellerin adresi görsel servisi olur; eski /uploads adresleri backend'de buraya yönlenir.
+    $env:SUKRAN_R2_PUBLIC_URL = "https://$MediaHost"
+}
 $r2PublicText = if ($env:SUKRAN_R2_PUBLIC_URL -and $env:SUKRAN_R2_PUBLIC_URL -ne '-') { "doğrudan $env:SUKRAN_R2_PUBLIC_URL" } else { 'backend üzerinden sunuluyor' }
 Write-Host "  Görseller     : $(if ($r2Ready) { "Cloudflare R2 ($r2PublicText)" } else { 'sunucu diski (R2 ayarları eksik)' })"
 Write-Host "  Yük paylaşımı : $(if ($r2Ready -and $env:SUKRAN_REDIS_CONNECTION) { 'açık (Redis + R2: iki sunucu birlikte)' } else { 'kapalı (ana sunucu + yedek)' })"
@@ -400,6 +416,32 @@ try {
         Remove-Item env:VITE_API_BASE_URL, env:VITE_API_FALLBACK_URLS, env:VITE_PUBLIC_APP_URL -ErrorAction SilentlyContinue
     }
 
+    if ($MediaHost) {
+        Write-Step 'Görsel servisi derleniyor'
+        if (Test-Path $mediaOut) { Remove-Item $mediaOut -Recurse -Force }
+        & dotnet publish (Join-Path $root 'backend\src\AppSukran.MediaService') -c Release -o $mediaOut --nologo
+        if ($LASTEXITCODE -ne 0) { throw 'Görsel servisi derlenemedi.' }
+        # IIS'te ortam değişkenleri web.config'e yazılır (bkz. publish-monsterasp.ps1).
+        $mediaConfigPath = Join-Path $mediaOut 'web.config'
+        [xml]$mediaConfig = Get-Content $mediaConfigPath -Raw
+        $aspNetCore = $mediaConfig.SelectSingleNode('//aspNetCore')
+        if ($null -eq $aspNetCore) { throw 'Görsel servisinin web.config dosyasında <aspNetCore> yok.' }
+        $envNode = $mediaConfig.CreateElement('environmentVariables')
+        foreach ($name in 'SUKRAN_R2_ACCOUNT_ID', 'SUKRAN_R2_BUCKET', 'SUKRAN_R2_ACCESS_KEY_ID', 'SUKRAN_R2_SECRET_ACCESS_KEY') {
+            $item = $mediaConfig.CreateElement('environmentVariable')
+            $item.SetAttribute('name', $name)
+            $item.SetAttribute('value', ([Environment]::GetEnvironmentVariable($name)).Trim())
+            [void]$envNode.AppendChild($item)
+        }
+        $production = $mediaConfig.CreateElement('environmentVariable')
+        $production.SetAttribute('name', 'ASPNETCORE_ENVIRONMENT')
+        $production.SetAttribute('value', 'Production')
+        [void]$envNode.AppendChild($production)
+        [void]$aspNetCore.AppendChild($envNode)
+        $mediaConfig.Save($mediaConfigPath)
+        Write-Host "  Hazır: $mediaOut (R2 kovası $env:SUKRAN_R2_BUCKET)" -ForegroundColor Green
+    }
+
     if ($siteZip) {
         Write-Step "cPanel paketi hazırlanıyor ($SiteDomain)"
         New-SiteZip -SourceDir $frontendOut -ZipPath $siteZip
@@ -413,8 +455,22 @@ try {
 
     # --- Yayın --------------------------------------------------------------
 
-    $total = 3 + $(if ($Backup2Host) { 1 } else { 0 }) + $(if ($SiteDomain -and -not $SkipCpanel) { 1 } else { 0 })
+    $total = 3 + $(if ($Backup2Host) { 1 } else { 0 }) + $(if ($SiteDomain -and -not $SkipCpanel) { 1 } else { 0 }) + $(if ($MediaHost) { 1 } else { 0 })
     $step = 1
+
+    # Görsel servisi ÖNCE: yeni backend'ler görsel adresi olarak onu verecek.
+    if ($MediaHost) {
+        Write-Step "$step/$total Görsel servisi -> $MediaHost"
+        Publish-Folder $script:profiles['media'] $mediaOut -AllowDelete
+        $mediaHealth = $null
+        for ($i = 0; $i -lt 10 -and -not $mediaHealth; $i++) {
+            try { $mediaHealth = Invoke-RestMethod "https://$MediaHost/health" -TimeoutSec 60 } catch { Start-Sleep -Seconds 6 }
+        }
+        if (-not $mediaHealth -or -not $mediaHealth.configured) { throw "Görsel servisi ($MediaHost) sağlıklı değil ya da R2 ayarları eksik; backend'lere dokunulmadı." }
+        Write-Host "  $MediaHost sağlıklı (R2 bağlı)" -ForegroundColor Green
+        $step++
+    }
+
     Write-Step "$step/$total Yedek backend -> $BackupHost"
     Publish-Folder $script:profiles['backup'] $backupOut
     try {
@@ -509,7 +565,7 @@ try {
 finally {
     if (-not $SkipDeploy) {
         # Bu klasörlerdeki web.config'ler sırları AÇIK METİN taşır.
-        foreach ($dir in $primaryOut, $backupOut, $backup2Out) {
+        foreach ($dir in $primaryOut, $backupOut, $backup2Out, $mediaOut) {
             if (Test-Path $dir) { Remove-Item $dir -Recurse -Force }
         }
     }

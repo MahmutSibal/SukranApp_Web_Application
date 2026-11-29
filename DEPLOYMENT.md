@@ -190,6 +190,25 @@ trafikte tek tık ister. Google'ın izleme çerezlerini kullanmaz.
 - **Mobil uygulama** giriş uçlarını kullanıyorsa Turnstile'ı desteklemeden doğrulamayı
   açmayın: jetonsuz giriş 400 alır.
 
+### Developer rolü ve iki adımlı doğrulama (Google Authenticator)
+
+- `Developer` (rol değeri 32) teknik ekip rolüdür: yalnızca `sukranapp.com/developer` panelini
+  (`GET /api/developer/status`) görür; restoran, sipariş, ödeme ve kullanıcı verisine erişimi yoktur.
+  SuperAdmin bile bu paneli açamaz. Hesabı SuperAdmin, Kullanıcılar sayfasından açar (şifre ≥12
+  karakter, büyük/küçük harf, rakam, özel karakter).
+- Developer için **TOTP zorunludur**. `/api/auth/login` şifre doğru olsa bile oturum vermez, 5 dk
+  geçerli bir bilet döner (JWT anahtarından türetilen AES-GCM ile şifreli; iki backend'de de geçer).
+  İlk girişte `/api/auth/2fa/setup` QR/anahtar üretir, `/api/auth/2fa/verify` kodla oturum açar.
+  Aynı kod ikinci kez kullanılamaz; hatalı kodlar hesap+IP başına kilitlenir.
+- Anahtar `Users.TwoFactorSecret` sütununda şifreli tutulur (migration `DeveloperTwoFactor`).
+- Telefon kaybında SuperAdmin > Kullanıcılar > 📱 ile sıfırlanır; sonraki girişte yeniden kurulur.
+
+### Kullanım kılavuzu
+
+Her sayfada sağ altta "?" düğmesi (`frontend/src/guide`): sayfanın amacı, adım adım kullanım,
+ipuçları, rolün yapabildikleri, bütün konularda arama ve ekrandaki öğeleri sırayla vurgulayan
+etkileşimli tur. İçerik `guideContent.js`'tedir; yeni sayfa eklenince oraya bir kayıt eklenir.
+
 Hız sınırları (IP başına bölümleme kasıtlıdır: tek bir sabit pencere paylaşılsaydı bir
 saldırgan kotayı doldurup bütün müşterilerin girişini engelleyebilirdi; gerçek istemci
 IP'si için `UseForwardedHeaders` hız sınırlayıcıdan önce çalışır):
@@ -935,6 +954,19 @@ paylaşımda bir IP'nin toplam hakkı en fazla iki katına çıkar.
 
 İlk kurulumda anahtarlar deploy'dan önce aynı PowerShell oturumunda tanımlanır; sonraki
 deploy'larda canlıdan taşınır (Turnstile ile aynı düzen).
+
+**Görsel servisi (`microservis.runasp.net`, `backend/src/AppSukran.MediaService`).** `r2.dev`
+Türkiye'de engelli olduğu için görseller R2'den okunup bir sunucu üzerinden verilmek zorunda.
+Bu iş ana API'den ayrı bir siteye alındı: ana API görsel bant genişliği taşımaz, görsel
+servisi çökse bile sipariş akışı sürer.
+
+- Yalnızca `uploads/` altındaki PNG/JPEG/WEBP dosyalarını sunar; veritabanı ve oturum yok.
+- Süresiz tarayıcı önbelleği + ETag (304), sık istenen ≤1 MB görseller bellekte (toplam 64 MB).
+- Deploy: `-MediaProfile "$HOME\Downloads\microservis.runasp.net-WebDeploy.publishSettings"`.
+  Verilince görsel servisi backend'lerden ÖNCE yayınlanır, `/health` `configured: true`
+  dönmezse backend'lere dokunulmaz; `Storage__PublicBaseUrl` otomatik `https://microservis.runasp.net` olur.
+- Ana API'de eski `/uploads/...` adresleri görsel servisine yönlenir (302).
+- Keep-alive iş akışı görsel servisini de uyandırır.
 
 ## 5. HTTPS
 
