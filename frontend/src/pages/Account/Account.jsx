@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { profileApi } from '../../api/profile.js';
 import { ApiError } from '../../api/client.js';
 import { ROLES } from '../../api/auth.js';
+import TwoFactorSettings from '../../components/TwoFactorSettings.jsx';
 
 const HOME_BY_ROLE = {
   [ROLES.RestaurantOwner]: '/admin',
@@ -234,6 +235,9 @@ export default function Account() {
             </button>
           </form>
         </Card>
+
+        {/* İki adımlı doğrulama (SuperAdmin/Developer zorunlu, işletme sahibi isteğe bağlı) */}
+        <TwoFactorSettings Card={Card} />
 
         {/* Kampanya bildirimleri */}
         <Card icon="campaign" title="Kampanya bildirimleri" subtitle="İsteğe bağlı; istediğiniz zaman kapatabilirsiniz.">

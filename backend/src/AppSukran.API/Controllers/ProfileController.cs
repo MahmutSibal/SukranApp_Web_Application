@@ -1,3 +1,4 @@
+using AppSukran.Application.Authentication.Commands;
 using AppSukran.Application.Common.Models;
 using AppSukran.Application.Profile.Commands;
 using AppSukran.Application.Profile.Queries;
@@ -38,6 +39,35 @@ public sealed class ProfileController(IMediator mediator) : ControllerBase
     /// "Hesabımı sil" (KVKK m.11). Müşteri/personel hesabı anonimleştirilir; işletme
     /// sahibinin talebi Süper Admin'e iletilir. Şifre onayı ister.
     /// </summary>
+    // ---- İki adımlı doğrulama (Google Authenticator) ----
+
+    [HttpGet("me/two-factor")]
+    public async Task<ActionResult<MyTwoFactorStatus>> GetTwoFactor(CancellationToken cancellationToken)
+        => Ok(await mediator.Send(new GetMyTwoFactorStatusQuery(), cancellationToken));
+
+    [HttpPost("me/two-factor/setup")]
+    [EnableRateLimiting("auth")]
+    public async Task<ActionResult<TwoFactorSetupResponse>> StartTwoFactorSetup(CancellationToken cancellationToken)
+        => Ok(await mediator.Send(new StartMyTwoFactorSetupCommand(), cancellationToken));
+
+    [HttpPost("me/two-factor/enable")]
+    [EnableRateLimiting("auth")]
+    public async Task<ActionResult<RecoveryCodesResponse>> EnableTwoFactor([FromBody] TwoFactorCodeRequest request, CancellationToken cancellationToken)
+        => Ok(new RecoveryCodesResponse(await mediator.Send(new EnableMyTwoFactorCommand(request.Code ?? string.Empty), cancellationToken)));
+
+    [HttpPost("me/two-factor/recovery-codes")]
+    [EnableRateLimiting("auth")]
+    public async Task<ActionResult<RecoveryCodesResponse>> RegenerateRecoveryCodes([FromBody] TwoFactorCodeRequest request, CancellationToken cancellationToken)
+        => Ok(new RecoveryCodesResponse(await mediator.Send(new RegenerateMyRecoveryCodesCommand(request.Code ?? string.Empty), cancellationToken)));
+
+    [HttpPost("me/two-factor/disable")]
+    [EnableRateLimiting("auth")]
+    public async Task<IActionResult> DisableTwoFactor([FromBody] TwoFactorDisableRequest request, CancellationToken cancellationToken)
+    {
+        await mediator.Send(new DisableMyTwoFactorCommand(request.Password ?? string.Empty, request.Code ?? string.Empty), cancellationToken);
+        return NoContent();
+    }
+
     [HttpPost("me/delete")]
     [EnableRateLimiting("auth")]
     public async Task<ActionResult<DeleteMyAccountResult>> DeleteMe([FromBody] DeleteMyAccountRequest request, CancellationToken cancellationToken)
@@ -48,3 +78,7 @@ public sealed record DeleteMyAccountRequest(string Password);
 
 public sealed record UpdateProfileRequest(string Name, string? Phone = null, string? Address = null, bool? MarketingConsent = null);
 public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
+
+public sealed record TwoFactorCodeRequest(string? Code);
+public sealed record TwoFactorDisableRequest(string? Password, string? Code);
+public sealed record RecoveryCodesResponse(IReadOnlyList<string> RecoveryCodes);

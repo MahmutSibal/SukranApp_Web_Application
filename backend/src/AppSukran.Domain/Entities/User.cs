@@ -38,4 +38,10 @@ public sealed class User : AggregateRoot
 
     /// <summary>Son kabul edilen TOTP zaman adımı: aynı kodun ikinci kez kullanılmasını engeller.</summary>
     public long? TwoFactorLastStep { get; set; }
+
+    /// <summary>
+    /// Tek kullanımlık kurtarma kodlarının SHA-256 özetleri, ";" ile ayrılmış. Telefon kaybında
+    /// bu kodlardan biriyle giriş yapılır; kullanılan kod listeden silinir. Açık hâlleri saklanmaz.
+    /// </summary>
+    public string? TwoFactorRecoveryCodes { get; set; }
 }

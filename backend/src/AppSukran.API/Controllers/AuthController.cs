@@ -96,7 +96,7 @@ public sealed class AuthController(IMediator mediator, TurnstileVerifier turnsti
     /// <summary>Bilet + 6 haneli kod: doğruysa oturum açılır.</summary>
     [HttpPost("2fa/verify")]
     [EnableRateLimiting("login")]
-    public async Task<ActionResult<TokenResponse>> VerifyTwoFactor([FromBody] TwoFactorVerifyRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<TwoFactorLoginResponse>> VerifyTwoFactor([FromBody] TwoFactorVerifyRequest request, CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new VerifyTwoFactorCommand(request.Ticket ?? string.Empty, request.Code ?? string.Empty), cancellationToken);
         SetRefreshCookie(result.RefreshToken, result.RefreshTokenExpiresAt);

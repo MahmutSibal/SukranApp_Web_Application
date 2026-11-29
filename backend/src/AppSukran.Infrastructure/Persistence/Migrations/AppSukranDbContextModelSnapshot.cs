@@ -1295,6 +1295,10 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
                     b.Property<long?>("TwoFactorLastStep")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("TwoFactorRecoveryCodes")
+                        .HasMaxLength(1024)
+                        .HasColumnType("nvarchar(1024)");
+
                     b.Property<string>("TwoFactorSecret")
                         .HasMaxLength(512)
                         .HasColumnType("nvarchar(512)");

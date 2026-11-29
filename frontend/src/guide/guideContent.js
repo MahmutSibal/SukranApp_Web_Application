@@ -35,6 +35,7 @@ export const ROLE_GUIDES = {
       'Canlı siparişleri, iadeleri, günlük raporları ve işlem geçmişini izlemek',
       'Kartla alınan ödemeleri görmek ve gerekirse karta iade yapmak',
       'İşletme profili, fatura bilgileri ve abonelik paketini yönetmek',
+      'Hesabını iki adımlı doğrulamayla (Google Authenticator) korumak — Hesabım sayfasından',
     ],
     cannot: ['Başka bir restoranın verisini görmek', 'Platform ayarlarını değiştirmek'],
   },
@@ -65,6 +66,7 @@ export const ROLE_GUIDES = {
     can: [
       'Restoranları görüntülemek, ayrıntılarını ve ödeme ayarlarını yönetmek',
       'Kullanıcı ve Developer hesabı açmak, rol değiştirmek, şifre ve 2FA sıfırlamak',
+      'Kendi hesabında iki adımlı doğrulama zorunludur (ilk girişte kurulur)',
       'Abonelik ve paket fiyatlarını yönetmek, kampanya göndermek',
       'Restoran transferlerini, destek taleplerini ve şikayetleri takip etmek',
       'WhatsApp doğrulama hattını bağlamak ve denetim kayıtlarını incelemek',
@@ -98,9 +100,14 @@ export const PAGE_GUIDES = [
       'E-posta adresinizi ve şifrenizi girin.',
       'Robot doğrulaması kutusunun tamamlanmasını bekleyin (çoğunlukla kendiliğinden geçer).',
       '“Giriş Yap”a basın; rolünüze göre ilgili panele yönlendirilirsiniz.',
+      'Hesabınızda iki adımlı doğrulama açıksa telefonunuzdaki Google Authenticator kodunu girin.',
       'Şifrenizi unuttuysanız “Şifremi unuttum” ile e-postanıza sıfırlama bağlantısı alın.',
     ],
     tips: ['Art arda hatalı denemelerde güvenlik için kısa bir bekleme süresi uygulanır.'],
+    faq: [
+      ['Telefonum yanımda değil, kodu nasıl girerim?', 'Kod ekranında “kurtarma kodu kullan”a basıp kurulumda kaydettiğiniz kurtarma kodlarından birini girin. Her kod bir kez kullanılır.'],
+      ['Kurtarma kodlarımı da kaybettim.', 'Platform yöneticisinden iki adımlı doğrulamanızı sıfırlamasını isteyin.'],
+    ],
     tour: [
       { selector: '#loginEmail', title: 'E-posta', body: 'Hesabınızın e-posta adresi.' },
       { selector: 'text:Şifremi unuttum', title: 'Şifremi unuttum', body: 'Şifrenizi hatırlamıyorsanız buradan sıfırlama bağlantısı isteyin.' },
@@ -139,7 +146,14 @@ export const PAGE_GUIDES = [
     id: 'account', path: '/hesabim', roles: SIGNED_IN, icon: 'account_circle', link: '/hesabim',
     title: 'Hesabım',
     summary: 'Ad, telefon, adres ve şifrenizi güncellediğiniz; kampanya iznini yönettiğiniz sayfa.',
-    steps: ['Bilgilerinizi düzenleyip kaydedin.', 'Şifrenizi değiştirmek için mevcut şifrenizi ve yenisini girin.', 'Hesabınızı silmek isterseniz bu sayfadaki “Hesabımı sil” adımını kullanın (KVKK).'],
+    steps: [
+      'Bilgilerinizi düzenleyip kaydedin.',
+      'Şifrenizi değiştirmek için mevcut şifrenizi ve yenisini girin.',
+      '“İki adımlı doğrulama” bölümünden Google Authenticator’ı açın: QR kodunu okutun, uygulamadaki kodu girin ve size verilen kurtarma kodlarını saklayın.',
+      'Kurtarma kodlarınız azalırsa aynı bölümden yenilerini üretin.',
+      'Hesabınızı silmek isterseniz bu sayfadaki “Hesabımı sil” adımını kullanın (KVKK).',
+    ],
+    tips: ['İki adımlı doğrulama açıkken şifreniz çalınsa bile telefonunuz olmadan hesabınıza girilemez.'],
   },
 
   // ---------------- İşletme sahibi ----------------
@@ -372,9 +386,9 @@ export const PAGE_GUIDES = [
       'Arama ve rol filtresiyle kullanıcı bulun.',
       'Yeni hesap için formu doldurup rolü seçin. Developer için en az 12 karakterli güçlü şifre gerekir.',
       'Rol değiştirmek için 👤, şifre sıfırlamak için 🔑 simgesini kullanın.',
-      'Developer telefonunu kaybederse 📱 simgesiyle iki adımlı doğrulamasını sıfırlayın.',
+      'Bir kullanıcı telefonunu ve kurtarma kodlarını kaybederse 📱 simgesiyle iki adımlı doğrulamasını sıfırlayın.',
     ],
-    tips: ['Developer hesabı ilk girişte Google Authenticator kurmak zorundadır.'],
+    tips: ['Platform yöneticisi ve Developer hesaplarında iki adımlı doğrulama zorunludur; işletme sahipleri isteğe bağlı açar.'],
     tour: [SIDEBAR_STEP],
   },
   {

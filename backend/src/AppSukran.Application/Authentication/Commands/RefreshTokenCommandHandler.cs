@@ -33,6 +33,15 @@ public sealed class RefreshTokenCommandHandler(IUnitOfWork unitOfWork, ITokenSer
             throw new InvalidOperationException("Invalid refresh token.");
         }
 
+        // İki adımlı doğrulamanın zorunlu olduğu bir hesap henüz kurmamışsa (ör. kural sonradan geldi),
+        // eldeki yenileme jetonu oturumu sürdüremez: kullanıcı yeniden giriş yapıp kurulumu tamamlar.
+        if (TwoFactorPolicy.IsRequiredFor(user.Role) && !user.TwoFactorEnabled)
+        {
+            storedRefreshToken.RevokedAt = DateTime.UtcNow;
+            await unitOfWork.Repository<RefreshToken>().ReplaceAsync(storedRefreshToken, cancellationToken);
+            throw new InvalidOperationException("İki adımlı doğrulama kurulumu gerekiyor. Lütfen yeniden giriş yapın.");
+        }
+
         storedRefreshToken.RevokedAt = DateTime.UtcNow;
 
         var newRefreshToken = refreshTokenService.GenerateRefreshToken();

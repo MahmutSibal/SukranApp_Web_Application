@@ -67,13 +67,20 @@ export function AuthProvider({ children }) {
     return profile;
   }, []);
 
-  /** İki adımlı doğrulamanın ikinci adımı: kod doğruysa oturum açılır. */
+  /**
+   * İki adımlı doğrulamanın ikinci adımı: kod (ya da kurtarma kodu) doğruysa oturum açılır.
+   * İlk kurulumda sunucu kurtarma kodlarını bir kez döner; çağıran bunları kullanıcıya gösterir.
+   * Oturum, kodlar gösterilene kadar bekletilir (profil hemen yüklenirse sayfa yönlenir).
+   */
   const completeTwoFactor = useCallback(async (ticket, code) => {
-    const tokens = await authApi.verifyTwoFactor(ticket, code);
-    setTokens(tokens);
-    const profile = await profileApi.getMe();
-    setUser(profile);
-    return profile;
+    const result = await authApi.verifyTwoFactor(ticket, code);
+    setTokens(result);
+    const finish = async () => {
+      const profile = await profileApi.getMe();
+      setUser(profile);
+      return profile;
+    };
+    return { recoveryCodes: result.recoveryCodes ?? null, finish };
   }, []);
 
   // Müşteri üyeliği (QR menü). İşletme hesabı registerBusiness ile açılır.

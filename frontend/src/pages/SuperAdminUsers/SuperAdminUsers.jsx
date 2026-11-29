@@ -128,9 +128,9 @@ export default function SuperAdminUsers() {
     }
   };
 
-  // Developer telefonunu kaybederse: anahtar silinir, bir sonraki girişte QR ile yeniden kurar.
+  // Telefon ve kurtarma kodları kaybedilirse: anahtar silinir; zorunlu rollerde sonraki girişte QR ile yeniden kurulur.
   const handleResetTwoFactor = async (user) => {
-    if (!window.confirm(`${user.name} için iki adımlı doğrulama sıfırlanacak. Bir sonraki girişte Google Authenticator'ı yeniden kurması gerekecek. Devam edilsin mi?`)) return;
+    if (!window.confirm(`${user.name} için iki adımlı doğrulama ve kurtarma kodları sıfırlanacak. Zorunlu olan hesaplarda bir sonraki girişte Google Authenticator yeniden kurulur. Devam edilsin mi?`)) return;
 
     try {
       await usersApi.resetTwoFactor(user.id);
@@ -284,7 +284,7 @@ export default function SuperAdminUsers() {
                           <span className="material-symbols-outlined text-[20px]">key</span>
                         </button>
 
-                        {user.role === ROLES.Developer && (
+                        {[ROLES.Developer, ROLES.SuperAdmin, ROLES.RestaurantOwner].includes(user.role) && (
                           <button
                             type="button"
                             onClick={() => handleResetTwoFactor(user)}

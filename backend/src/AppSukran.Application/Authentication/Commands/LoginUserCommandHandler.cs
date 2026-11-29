@@ -41,9 +41,9 @@ public sealed class LoginUserCommandHandler(
 
         loginAttemptGuard.Reset(normalizedEmail, ipAddress);
 
-        // Developer rolü: şifre tek başına yetmez. Oturum yerine kısa ömürlü bir bilet verilir;
-        // oturum Google Authenticator kodu doğrulanınca açılır (bkz. TwoFactor.cs).
-        if (TwoFactorPolicy.IsRequiredFor(user.Role))
+        // İki adımlı doğrulama (SuperAdmin/Developer zorunlu, işletme sahibi açtıysa): şifre tek başına
+        // yetmez. Oturum yerine kısa ömürlü bir bilet verilir; oturum kod doğrulanınca açılır (TwoFactor.cs).
+        if (TwoFactorPolicy.ShouldChallenge(user))
         {
             throw new TwoFactorRequiredException(TwoFactorTicket.Create(secretProtection, user.Id), setupRequired: !user.TwoFactorEnabled);
         }

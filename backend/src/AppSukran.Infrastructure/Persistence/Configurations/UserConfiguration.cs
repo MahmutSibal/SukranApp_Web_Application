@@ -19,5 +19,6 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(user => user.TwoFactorSecret)
             .HasMaxLength(512)
             .HasConversion(PersonalDataProtection.Converter!);
+        builder.Property(user => user.TwoFactorRecoveryCodes).HasMaxLength(1024);
     }
 }
