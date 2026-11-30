@@ -43,7 +43,12 @@ $CpanelUrl = $CpanelUrl.TrimEnd('/')
 
 # --- Kimlik bilgisi ------------------------------------------------------------
 if ($ResetCredential -and (Test-Path $CredentialPath)) { Remove-Item $CredentialPath -Force }
-if (Test-Path $CredentialPath) {
+# CI (GitHub Actions): kimlik ortam değişkenlerinden (GitHub Secrets) gelir, diske yazılmaz.
+if ($env:SUKRAN_CPANEL_USER -and $env:SUKRAN_CPANEL_TOKEN) {
+    $credential = New-Object System.Management.Automation.PSCredential(
+        $env:SUKRAN_CPANEL_USER.Trim(), (ConvertTo-SecureString $env:SUKRAN_CPANEL_TOKEN.Trim() -AsPlainText -Force))
+}
+elseif (Test-Path $CredentialPath) {
     $credential = Import-Clixml $CredentialPath
 }
 else {

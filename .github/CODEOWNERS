@@ -1,0 +1,4 @@
+# Bütün değişiklikler SuperAdmin (kod sahibi) onayı olmadan ana dala (main) giremez.
+# Dal korumasında "Require review from Code Owners" açık olmalıdır (bkz. DEPLOYMENT.md "Developer paneli").
+# Başka bir SuperAdmin GitHub hesabı eklemek için aynı satıra boşlukla ekleyin: * @MahmutSibal @diger-hesap
+* @MahmutSibal

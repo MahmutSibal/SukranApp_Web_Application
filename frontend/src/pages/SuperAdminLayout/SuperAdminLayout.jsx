@@ -14,6 +14,7 @@ const menuItems = [
   ['group', 'Kullanıcılar', '/super-admin/users'],
   ['chat', 'WhatsApp', '/super-admin/whatsapp'],
   ['history', 'Denetim Kayıtları', '/super-admin/audit-logs'],
+  ['approval', 'Onay Bekleyenler', '/super-admin/approvals'],
 ];
 
 function SidebarMenu({ onNavigate }) {

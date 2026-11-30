@@ -29,3 +29,43 @@ export async function fetchAllServerStatuses() {
   );
   return { active, results };
 }
+
+/** Bu (aktif) sunucunun son log satırları. */
+export const fetchDeveloperLogs = () => apiRequest('/developer/logs');
+
+/** Salt okunur SQL konsolu. */
+export const developerSql = {
+  tables: () => apiRequest('/developer/sql/tables'),
+  query: (sql) => apiRequest('/developer/sql/query', { method: 'POST', body: { sql } }),
+};
+
+/**
+ * Canlı log akışı (SignalR /hubs/developer). Redis backplane açıkken iki sunucunun kayıtları da gelir.
+ * Bağlantı koparsa (ör. yayın sırasında sunucu yeniden başlarken) kendiliğinden yeniden bağlanır.
+ */
+export async function connectDeveloperLogs({ onLog, onState }) {
+  const { HubConnectionBuilder, HttpTransportType, LogLevel } = await import('@microsoft/signalr');
+  const base = getApiBase().replace(/\/api\/?$/, '');
+  const connection = new HubConnectionBuilder()
+    .withUrl(`${base}/hubs/developer`, {
+      accessTokenFactory: () => getTokens()?.accessToken ?? '',
+      transport: HttpTransportType.WebSockets | HttpTransportType.LongPolling,
+    })
+    .withAutomaticReconnect([0, 2000, 5000, 10000, 30000, 30000, 60000])
+    .configureLogging(LogLevel.None)
+    .build();
+
+  connection.on('log', onLog);
+  connection.onreconnecting(() => onState?.('reconnecting'));
+  connection.onreconnected(() => onState?.('connected'));
+  connection.onclose(() => onState?.('disconnected'));
+
+  onState?.('connecting');
+  try {
+    await connection.start();
+    onState?.('connected');
+  } catch {
+    onState?.('disconnected');
+  }
+  return () => connection.stop();
+}

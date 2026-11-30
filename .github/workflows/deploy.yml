@@ -1,0 +1,98 @@
+# Canlıya yayın (MonsterASP + cPanel). Developer panelindeki "Deploy" düğmesi bu iş akışını tetikler.
+#
+# GÜVENLİK — SuperAdmin onayı olmadan hiçbir şey yayınlanmaz:
+# - Yalnızca ana daldan (main) çalışır; main'e değişiklik SuperAdmin onaylı Pull Request ile girer
+#   (dal koruması + CODEOWNERS).
+# - "production" ortamına bağlıdır: GitHub ortam ayarlarında zorunlu onaylayıcı SuperAdmin'dir. İş akışı
+#   tetiklense bile SuperAdmin onaylayana kadar "Waiting" durumunda bekler; yayın şifrelerine erişemez.
+# - Yayın şifreleri yalnızca bu ortamın GitHub Secrets'ındadır; depoda, panelde ya da sunucuda bulunmaz.
+#
+# Yayın GitHub'ın makinesinde çalışır: sunucularımız yeniden başlarken de sürer; panel ilerlemeyi
+# doğrudan GitHub API'sinden okur.
+name: Canlıya yayın
+
+on:
+  workflow_dispatch:
+    inputs:
+      aciklama:
+        description: 'Bu yayında ne var? (kısa not)'
+        required: false
+        default: ''
+
+# Aynı anda tek yayın: ikincisi birincinin bitmesini bekler (iptal etmez).
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    # main dışından tetiklenirse hiçbir şey yapmaz.
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    environment:
+      name: production
+      url: https://sukranapp.com
+    steps:
+      - name: Kodu al
+        uses: actions/checkout@v4
+
+      - name: .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Web Deploy (msdeploy) kur
+        shell: pwsh
+        run: |
+          choco install webdeploy -y --no-progress
+          if (-not (Test-Path 'C:\Program Files\IIS\Microsoft Web Deploy V3\msdeploy.exe')) { throw 'msdeploy kurulamadı.' }
+
+      - name: Yayın profillerini yaz (yalnızca bu makinede, iş bitince silinir)
+        shell: pwsh
+        env:
+          PROFILE_PRIMARY: ${{ secrets.PUBLISH_PROFILE_PRIMARY }}
+          PROFILE_BACKUP: ${{ secrets.PUBLISH_PROFILE_BACKUP }}
+          PROFILE_FRONTEND: ${{ secrets.PUBLISH_PROFILE_FRONTEND }}
+          PROFILE_MEDIA: ${{ secrets.PUBLISH_PROFILE_MEDIA }}
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'profiles'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          foreach ($pair in @(@('primary', $env:PROFILE_PRIMARY), @('backup', $env:PROFILE_BACKUP), @('frontend', $env:PROFILE_FRONTEND), @('media', $env:PROFILE_MEDIA))) {
+            if ([string]::IsNullOrWhiteSpace($pair[1])) { throw "Eksik GitHub Secret: PUBLISH_PROFILE_$($pair[0].ToUpper())" }
+            Set-Content -Path (Join-Path $dir "$($pair[0]).publishSettings") -Value $pair[1] -Encoding utf8
+          }
+
+      - name: Yayınla
+        shell: powershell
+        env:
+          SUKRAN_CPANEL_USER: ${{ secrets.CPANEL_USERNAME }}
+          SUKRAN_CPANEL_TOKEN: ${{ secrets.CPANEL_API_TOKEN }}
+          # Kullanıcı girdisi betiğe doğrudan gömülmez (komut enjeksiyonu): ortam değişkeniyle okunur.
+          YAYIN_NOTU: ${{ github.event.inputs.aciklama }}
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'profiles'
+          Write-Host "Yayın notu: $env:YAYIN_NOTU"
+          Write-Host "Commit: $env:GITHUB_SHA  Tetikleyen: $env:GITHUB_ACTOR"
+          & .\scripts\deploy-monsterasp.ps1 `
+            -PrimaryProfile  (Join-Path $dir 'primary.publishSettings') `
+            -BackupProfile   (Join-Path $dir 'backup.publishSettings') `
+            -FrontendProfile (Join-Path $dir 'frontend.publishSettings') `
+            -MediaProfile    (Join-Path $dir 'media.publishSettings')
+
+      - name: Yayın profillerini sil
+        if: always()
+        shell: pwsh
+        run: |
+          Remove-Item (Join-Path $env:RUNNER_TEMP 'profiles') -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item publish\primary, publish\backup, publish\backup2, publish\media -Recurse -Force -ErrorAction SilentlyContinue

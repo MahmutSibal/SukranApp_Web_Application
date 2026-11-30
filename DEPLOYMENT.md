@@ -203,6 +203,33 @@ trafikte tek tık ister. Google'ın izleme çerezlerini kullanmaz.
 - Anahtar `Users.TwoFactorSecret` sütununda şifreli tutulur (migration `DeveloperTwoFactor`).
 - Telefon kaybında SuperAdmin > Kullanıcılar > 📱 ile sıfırlanır; sonraki girişte yeniden kurulur.
 
+### Developer paneli araçları ve SuperAdmin onaylı yayın
+
+Panel sekmeleri: Sistem Durumu, **Canlı Loglar** (uyarı/hata akışı, SignalR `/hubs/developer`, gizli
+değerler maskeli, diske yazılmaz), **SQL Konsolu** (yalnızca SELECT; metin denetimi + her sorgu geri alınan
+işlemde + gizli sütunlar maskeli + denetim kaydı), **Kod & GitHub** (Monaco, CDN'den), **Yayın**.
+
+Kod ve yayın GitHub üzerinden yapılır; sunucuda GitHub ya da yayın anahtarı **yoktur**:
+
+- Developer kendi GitHub jetonuyla (fine-grained; tarayıcı sekmesinde tutulur, sunucuya gitmez) dosya
+  düzenler; "Onaya gönder" değişikliği `developer/<kullanıcı>-<zaman>` dalına yazar ve main'e PR açar.
+- `.github/workflows/deploy.yml`: yalnızca main'den, `production` ortamına bağlı; GitHub'ın Windows
+  makinesinde `deploy-monsterasp.ps1` çalışır. Sunucularımız yeniden başlarken panel açık kalır; ilerleme
+  doğrudan GitHub API'sinden okunur. Yayın bitince panel "Yenile" uyarısı gösterir.
+- SuperAdmin > **Onay Bekleyenler**: PR farkları, onayla+birleştir/reddet; bekleyen yayını onayla/reddet.
+
+**GitHub'da bir kez yapılacak ayarlar (depo yöneticisi):**
+
+1. Settings > Branches > `main` için kural: *Require a pull request before merging*, *Require approvals: 1*,
+   *Require review from Code Owners*, *Do not allow bypassing the above settings*. (`.github/CODEOWNERS`
+   kod sahibini SuperAdmin'in GitHub hesabı olarak tanımlar.)
+2. Settings > Environments > `production`: *Required reviewers* = SuperAdmin GitHub hesabı; *Deployment
+   branches* = yalnızca `main`.
+3. `production` ortamının Secrets'ına: `PUBLISH_PROFILE_PRIMARY`, `PUBLISH_PROFILE_BACKUP`,
+   `PUBLISH_PROFILE_FRONTEND`, `PUBLISH_PROFILE_MEDIA` (indirilen .publishSettings dosyalarının içeriği),
+   `CPANEL_USERNAME`, `CPANEL_API_TOKEN`.
+4. Developer'lara depoda **Write** rolü (dal açıp PR gönderebilir; korumalı main'e yazamaz, yayın onaylayamaz).
+
 ### Kullanım kılavuzu
 
 Her sayfada sağ altta "?" düğmesi (`frontend/src/guide`): sayfanın amacı, adım adım kullanım,

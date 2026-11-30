@@ -70,6 +70,7 @@ import SuperAdminAuditLogs from '../pages/SuperAdminAuditLogs/SuperAdminAuditLog
 import SuperAdminSubscriptions from '../pages/SuperAdminSubscriptions/SuperAdminSubscriptions.jsx';
 import SuperAdminPlans from '../pages/SuperAdminPlans/SuperAdminPlans.jsx';
 import SuperAdminCampaigns from '../pages/SuperAdminCampaigns/SuperAdminCampaigns.jsx';
+import SuperAdminApprovals from '../pages/SuperAdminApprovals/SuperAdminApprovals.jsx';
 import CampaignUnsubscribe from '../pages/CampaignUnsubscribe/CampaignUnsubscribe.jsx';
 
 /* Müşteri (QR menü) sayfası */
@@ -412,6 +413,7 @@ export default function AppRouter() {
           <Route path="transfers" element={<SuperAdminTransfers />} />
           <Route path="plans" element={<SuperAdminPlans />} />
           <Route path="campaigns" element={<SuperAdminCampaigns />} />
+          <Route path="approvals" element={<SuperAdminApprovals />} />
         </Route>
         </Route>
 

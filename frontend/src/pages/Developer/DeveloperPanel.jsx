@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { fetchAllServerStatuses } from '../../api/developer.js';
+import { CodeTab, DeployTab, LogsTab, SqlTab } from './DeveloperTools.jsx';
 
 /**
  * Developer paneli (yalnızca Developer rolü, iki adımlı doğrulamayla).
@@ -188,6 +189,8 @@ export default function DeveloperPanel() {
   const historyRef = useRef({});
   const [history, setHistory] = useState({});
   const inFlight = useRef(false);
+  const [tab, setTab] = useState('status');
+  const [newVersion, setNewVersion] = useState(false);
 
   const load = useCallback(async () => {
     if (inFlight.current) return;
@@ -268,10 +271,11 @@ export default function DeveloperPanel() {
             <img src="/sukranapp.webp?v=3" alt="" className="w-9 h-9 rounded-lg bg-white" />
             <div className="min-w-0">
               <p className="font-semibold leading-tight">Şükran App · Developer Paneli</p>
-              <p className="text-[12px] text-slate-300 truncate">Sunucu ve servis sağlığı · {user?.email}</p>
+              <p className="text-[12px] text-slate-300 truncate">Geliştirici kokpiti · {user?.email}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
+            {tab === 'status' && (<>
             <label className="hidden sm:flex items-center gap-2 text-[12px] text-slate-300">
               Yenileme
               <select
@@ -288,14 +292,51 @@ export default function DeveloperPanel() {
               <span className="material-symbols-outlined text-[18px]">refresh</span>
               Yenile
             </button>
+            </>)}
             <button type="button" onClick={handleLogout} className="flex items-center gap-1 px-3 py-1.5 rounded-md border border-slate-600 hover:bg-slate-800 text-[13px]">
               <span className="material-symbols-outlined text-[18px]">logout</span>
               Çıkış
             </button>
           </div>
         </div>
+        <nav className="max-w-[1400px] mx-auto px-4 md:px-gutter flex gap-1 overflow-x-auto" aria-label="Developer sekmeleri">
+          {[
+            ['status', 'monitor_heart', 'Sistem Durumu'],
+            ['logs', 'terminal', 'Canlı Loglar'],
+            ['sql', 'database', 'SQL Konsolu'],
+            ['code', 'code', 'Kod & GitHub'],
+            ['deploy', 'rocket_launch', 'Yayın'],
+          ].map(([key, icon, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setTab(key)}
+              className={`flex items-center gap-1 px-3 py-2 text-[13px] whitespace-nowrap border-b-2 ${tab === key ? 'border-amber-400 text-white' : 'border-transparent text-slate-400 hover:text-slate-200'}`}
+            >
+              <span className="material-symbols-outlined text-[18px]">{icon}</span>
+              {label}
+            </button>
+          ))}
+        </nav>
       </header>
 
+      {newVersion && (
+        <div className="bg-emerald-600 text-white text-[13px]">
+          <div className="max-w-[1400px] mx-auto px-4 md:px-gutter py-2 flex items-center justify-between gap-2">
+            <span>Yayın tamamlandı: sitenin yeni sürümü yayında. Paneli yeni sürüme geçirmek için yenileyin.</span>
+            <button type="button" onClick={() => window.location.reload()} className="px-3 py-1 rounded-md bg-white text-emerald-800 font-semibold">Yenile</button>
+          </div>
+        </div>
+      )}
+
+      {tab !== 'status' ? (
+        <main className="max-w-[1400px] mx-auto px-4 md:px-gutter py-lg flex flex-col gap-lg">
+          {tab === 'logs' && <LogsTab />}
+          {tab === 'sql' && <SqlTab />}
+          {tab === 'code' && <CodeTab />}
+          {tab === 'deploy' && <DeployTab onDeployed={() => setNewVersion(true)} />}
+        </main>
+      ) : (
       <main className="max-w-[1400px] mx-auto px-4 md:px-gutter py-lg flex flex-col gap-lg">
         {isLoading ? (
           <p className="text-on-surface-variant">Sunucular yoklanıyor…</p>
@@ -395,6 +436,7 @@ export default function DeveloperPanel() {
           </>
         )}
       </main>
+      )}
     </div>
   );
 }

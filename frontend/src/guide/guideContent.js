@@ -435,6 +435,18 @@ export const PAGE_GUIDES = [
     steps: ['“Oturumu Başlat”a basın.', 'Çıkan QR kodu WhatsApp > Bağlı cihazlar ile okutun.', 'Durum “Bağlı” olunca kodlar bu hattan gider.'],
   },
   {
+    id: 'super-approvals', path: '/super-admin/approvals', roles: SUPER, icon: 'approval', link: '/super-admin/approvals',
+    title: 'Onay Bekleyenler',
+    summary: 'Developer’ların kod değişikliklerini ve yayın isteklerini onaylar ya da reddedersiniz. Onayınız olmadan hiçbir şey main’e girmez ve yayınlanmaz.',
+    steps: [
+      'Kendi GitHub jetonunuzla bağlanın (jeton yalnızca bu sekmede tutulur).',
+      '“Bekleyen kod değişiklikleri”nde “Farkları göster” ile ne değiştiğini inceleyin.',
+      'Uygunsa “Onayla ve birleştir”, değilse nedenini yazarak “Reddet”.',
+      '“Bekleyen yayınlar”da yayını onaylayınca canlı site güncellenir; reddederseniz yayın iptal olur.',
+    ],
+    tips: ['Kurallar GitHub’da zorunludur: panel dışından (GitHub sitesinden) de onaysız birleştirme ve yayın yapılamaz.'],
+  },
+  {
     id: 'super-audit', path: '/super-admin/audit-logs', roles: SUPER, icon: 'history', link: '/super-admin/audit-logs',
     title: 'Denetim kayıtları',
     summary: 'Platformdaki önemli işlemlerin (rol değişikliği, iade, 2FA sıfırlama…) kaydını incelersiniz.',
@@ -452,14 +464,24 @@ export const PAGE_GUIDES = [
   {
     id: 'developer', path: '/developer', roles: DEV, icon: 'monitor_heart', link: '/developer',
     title: 'Developer paneli',
-    summary: 'Sunucuların kaynak kullanımını ve bağlı bütün servislerin sağlığını canlı izlersiniz.',
+    summary: 'Geliştirici kokpiti: sistem durumu, canlı loglar, salt okunur SQL konsolu, kod düzenleme ve yayın isteği.',
     steps: [
+      'Üstteki sekmelerden bölüm seçin: Sistem Durumu, Canlı Loglar, SQL Konsolu, Kod & GitHub, Yayın.',
+      'Canlı Loglar: uyarı ve hatalar sayfa yenilenmeden akar; satıra tıklayınca ayrıntı açılır. Gizli değerler maskelidir.',
+      'SQL Konsolu: yalnızca SELECT çalışır (Ctrl+Enter). Soldaki tabloya tıklayınca son 20 kayıt gelir. Her sorgu kayda geçer.',
+      'Kod & GitHub: kendi GitHub jetonunuzla bağlanın, dosyayı açıp düzenleyin, “Onaya gönder” deyin. Değişiklik kendi dalınıza gider ve SuperAdmin onaylamadan main’e girmez.',
+      'Yayın: “Yayın iste” ile main dalından yayın başlatılır; SuperAdmin onaylayana kadar bekler. İlerleme GitHub’dan okunur, sunucular yeniden başlarken de panel açık kalır.',
       'Üstteki bant genel durumu gösterir: yeşil her şey yolunda, sarı sorunlu, kırmızı çalışmayan servis var.',
       'Sunucu kartlarında CPU, bellek, açık kalma süresi ve son yayın zamanını görün; grafikler son ölçümleri tutar.',
       '“Servisler” tablosunda her servisin her sunucudan görünen durumunu ve yanıt süresini inceleyin.',
       'Yenileme süresini üstten seçin ya da “Yenile” ile hemen kontrol edin.',
     ],
-    tips: ['Bir servis yalnızca bir sunucuda kırmızıysa sorun o sunucunun bağlantısındadır.', 'Gizli değerler (parola, anahtar) hiçbir zaman gösterilmez.'],
+    tips: [
+      'Bir servis yalnızca bir sunucuda kırmızıysa sorun o sunucunun bağlantısındadır.',
+      'Gizli değerler (parola, anahtar) hiçbir zaman gösterilmez.',
+      'GitHub jetonunuz yalnızca bu sekmede tutulur ve doğrudan GitHub’a gider; sunucuya gönderilmez.',
+      'Yayın bitince üstte “Yenile” uyarısı çıkar; paneli yeni sürüme geçirmek için yenileyin.',
+    ],
     faq: [['GPU neden “Yok”?', 'Paylaşımlı barındırmada sunucularda GPU bulunmaz; uygulama GPU kullanmaz.']],
     tour: [
       { selector: 'main section', title: 'Genel durum', body: 'Bütün sunucu ve servislerin özeti.' },

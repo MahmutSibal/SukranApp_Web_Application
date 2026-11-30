@@ -13,6 +13,13 @@ using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Developer paneli > Canlı Loglar: uyarı/hata kayıtları bellekteki halkaya ve SignalR akışına (maskeli).
+var developerLogBuffer = new AppSukran.API.Developer.DeveloperLogBuffer();
+builder.Services.AddSingleton(developerLogBuffer);
+builder.Logging.AddProvider(new AppSukran.API.Developer.DeveloperLoggerProvider(
+    developerLogBuffer, builder.Configuration["Instance:Name"] ?? Environment.MachineName));
+builder.Services.AddHostedService<AppSukran.API.Developer.DeveloperLogBroadcaster>();
+
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 // NOT: Enum'lar bilerek SAYISAL (int) serialize edilir. Hem Flutter mobil hem
@@ -328,6 +335,7 @@ builder.Services.AddSingleton<AppSukran.API.Storage.ImageStorage>();
 
 // SuperAdmin > Developer paneli: servis sağlık kontrolleri.
 builder.Services.AddSingleton<AppSukran.API.Controllers.RedisHealthProbe>();
+builder.Services.AddScoped<AppSukran.API.Developer.DeveloperSqlConsole>();
 builder.Services.AddHttpClient("developer-probe", client => client.Timeout = TimeSpan.FromSeconds(6))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddHostedService<AppSukran.API.Storage.LocalUploadsToR2SyncWorker>();
@@ -475,6 +483,7 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.MapHub<OrderHub>("/hubs/orders").RequireAuthorization();
+app.MapHub<AppSukran.API.Developer.DeveloperHub>("/hubs/developer");
 
 app.Run();
 
