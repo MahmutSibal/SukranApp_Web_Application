@@ -218,6 +218,8 @@ Kod ve yayın GitHub üzerinden yapılır; sunucuda GitHub ya da yayın anahtar�
   doğrudan GitHub API'sinden okunur. Yayın bitince panel "Yenile" uyarısı gösterir.
 - SuperAdmin > **Onay Bekleyenler**: PR farkları, onayla+birleştir/reddet; bekleyen yayını onayla/reddet.
 
+**Depo:** `MahmutSibal/SukranApp_Web_Application` (panelin varsayılanı; Kod & GitHub sekmesinden değiştirilebilir).
+
 **GitHub'da bir kez yapılacak ayarlar (depo yöneticisi):**
 
 1. Settings > Branches > `main` için kural: *Require a pull request before merging*, *Require approvals: 1*,

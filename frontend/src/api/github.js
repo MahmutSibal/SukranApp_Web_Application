@@ -10,7 +10,7 @@
 const API = 'https://api.github.com';
 const TOKEN_KEY = 'sukran_github_token';
 const REPO_KEY = 'sukran_github_repo';
-export const DEFAULT_REPO = 'SukranApp/SukranApp_Web_Application';
+export const DEFAULT_REPO = 'MahmutSibal/SukranApp_Web_Application';
 export const DEFAULT_BRANCH = 'main';
 export const DEPLOY_WORKFLOW = 'deploy.yml';
 
