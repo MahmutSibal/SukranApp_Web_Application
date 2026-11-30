@@ -31,9 +31,19 @@ export function setGitHubToken(token) {
   }
 }
 
+// Önceki sürümün varsayılanı: bu değer kayıtlıysa bir kez yeni varsayılana (kendi deponuz) taşınır.
+const LEGACY_DEFAULT_REPO = 'SukranApp/SukranApp_Web_Application';
+const REPO_MIGRATED_KEY = 'sukran_github_repo_v2';
+
 export function getRepo() {
   try {
-    return localStorage.getItem(REPO_KEY) || DEFAULT_REPO;
+    const stored = localStorage.getItem(REPO_KEY);
+    if (stored === LEGACY_DEFAULT_REPO && !localStorage.getItem(REPO_MIGRATED_KEY)) {
+      localStorage.setItem(REPO_KEY, DEFAULT_REPO);
+      localStorage.setItem(REPO_MIGRATED_KEY, '1');
+      return DEFAULT_REPO;
+    }
+    return stored || DEFAULT_REPO;
   } catch {
     return DEFAULT_REPO;
   }
@@ -41,6 +51,7 @@ export function getRepo() {
 
 export function setRepo(repo) {
   try {
+    localStorage.setItem(REPO_MIGRATED_KEY, '1');
     localStorage.setItem(REPO_KEY, repo.trim());
   } catch {
     // yok say
@@ -115,10 +126,12 @@ export const github = {
   /**
    * Değişiklikleri tek commit olarak YENİ bir dala yazar ve main'e Pull Request açar. main'e doğrudan
    * yazılmaz: birleştirme SuperAdmin onayıyla yapılır.
-   * files: [{ path, content }]
+   * files:   [{ path, content }]   yeni ya da düzenlenmiş dosyalar (içerik yüklenir)
+   * copies:  [{ path, sha }]       içeriği değişmeden yeni yola taşınan dosyalar (yeniden adlandırma)
+   * deletes: [path]                silinen dosyalar (yeniden adlandırmanın eski yolu dahil)
    */
-  async proposeChanges({ files, title, description, base = DEFAULT_BRANCH }) {
-    if (!files.length) throw new GitHubError('Değişiklik yok.', 400);
+  async proposeChanges({ files = [], copies = [], deletes = [], title, description, base = DEFAULT_BRANCH }) {
+    if (!files.length && !copies.length && !deletes.length) throw new GitHubError('Değişiklik yok.', 400);
     const me = await gh('/user');
     const ref = await gh(`${repoPath()}/git/ref/heads/${encodeURIComponent(base)}`);
     const baseSha = ref.object.sha;
@@ -129,6 +142,9 @@ export const github = {
       const blob = await gh(`${repoPath()}/git/blobs`, { method: 'POST', body: { content: encodeBase64(file.content), encoding: 'base64' } });
       tree.push({ path: file.path, mode: '100644', type: 'blob', sha: blob.sha });
     }
+    for (const copy of copies) tree.push({ path: copy.path, mode: '100644', type: 'blob', sha: copy.sha });
+    // sha: null -> dosya ağaçtan çıkarılır (silme).
+    for (const path of deletes) tree.push({ path, mode: '100644', type: 'blob', sha: null });
     const newTree = await gh(`${repoPath()}/git/trees`, { method: 'POST', body: { base_tree: baseCommit.tree.sha, tree } });
     const commit = await gh(`${repoPath()}/git/commits`, {
       method: 'POST',
@@ -143,7 +159,11 @@ export const github = {
         title,
         head: branch,
         base,
-        body: `${description ?? ''}\n\n---\nDeveloper panelinden gönderildi (${me.login}). Değiştirilen dosyalar:\n${files.map((f) => `- \`${f.path}\``).join('\n')}\n\nSuperAdmin onayı olmadan main'e birleştirilmez ve yayınlanmaz.`,
+        body: `${description ?? ''}\n\n---\nDeveloper panelinden gönderildi (${me.login}).\n${[
+          ...files.map((f) => `- yeni/düzenlendi: \`${f.path}\``),
+          ...copies.map((c) => `- yeniden adlandırıldı: \`${c.path}\``),
+          ...deletes.map((d) => `- silindi: \`${d}\``),
+        ].join('\n')}\n\nSuperAdmin onayı olmadan main'e birleştirilmez ve yayınlanmaz.`,
       },
     });
     return pr;
