@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Editor from '@monaco-editor/react';
 import { ApiError } from '../../api/client.js';
+import FileTree from './FileTree.jsx';
 import { connectDeveloperLogs, developerSql, fetchDeveloperLogs } from '../../api/developer.js';
 import {
   DEFAULT_BRANCH, DEFAULT_REPO, getGitHubToken, getRepo, github, GitHubError, runStatusText, setGitHubToken, setRepo,
@@ -286,11 +287,20 @@ export function GitHubConnect({ onChange, purpose = 'developer' }) {
     onChange?.();
   };
 
+  const changeRepo = () => {
+    const next = window.prompt('Depo (sahip/depo):', getRepo());
+    if (!next || !/^[\w.-]+\/[\w.-]+$/.test(next.trim())) return;
+    setRepo(next.trim());
+    setRepoValue(next.trim());
+    onChange?.();
+  };
+
   if (hasToken && login) {
     return (
       <div className="flex flex-wrap items-center gap-2 text-[13px]">
         <span className="material-symbols-outlined text-[18px] text-emerald-700">link</span>
         GitHub: <strong>{login}</strong> · {getRepo()}
+        <button type="button" className={secondary} onClick={changeRepo}>Depoyu değiştir</button>
         <button type="button" className={secondary} onClick={disconnect}>Bağlantıyı kes</button>
       </div>
     );
@@ -321,20 +331,53 @@ const LANGUAGE_BY_EXTENSION = {
 };
 const languageOf = (path) => LANGUAGE_BY_EXTENSION[path.split('.').pop()?.toLowerCase()] ?? 'plaintext';
 
+/** Kullanıcının yazdığı yolu doğrular ve normalleştirir ("a/b.cs"). Geçersizse hata metni döner. */
+function normalizePath(input) {
+  const path = (input ?? '').trim().replace(/\\/g, '/').replace(/^\/+/, '').replace(/\/+/g, '/');
+  if (!path) return { error: 'Dosya yolu boş olamaz.' };
+  if (path.endsWith('/')) return { error: 'Yol bir dosya adıyla bitmeli (ör. klasor/dosya.cs).' };
+  if (path.split('/').some((part) => part === '.' || part === '..' || part === '')) return { error: 'Yolda “.” ya da “..” kullanılamaz.' };
+  if (/[<>:"|?*]/.test(path)) return { error: 'Yolda < > : " | ? * karakterleri kullanılamaz.' };
+  if (path.startsWith('.git/')) return { error: '.git klasörüne dosya eklenemez.' };
+  return { path };
+}
+
+/**
+ * Kod düzenleme. Bütün işlemler (düzenleme, yeni dosya, silme, yeniden adlandırma) önce "bekleyen
+ * değişiklik" olarak tutulur ve her biri geri alınabilir; "Onaya gönder" hepsini tek commit + tek PR olarak
+ * Developer'ın kendi dalına yazar. main'e girmesi ve yayın SuperAdmin onayına bağlıdır.
+ */
 export function CodeTab() {
   const [connected, setConnected] = useState(Boolean(getGitHubToken()));
-  const [files, setFiles] = useState([]);
+  const [repoVersion, setRepoVersion] = useState(0);
+  const [remote, setRemote] = useState([]); // GitHub'daki dosyalar: [{ path, sha, size }]
   const [search, setSearch] = useState('');
-  const [open, setOpen] = useState([]); // [{ path, sha, original, content }]
+  const [buffers, setBuffers] = useState({}); // path -> { original, content, isNew } (açılmış/oluşturulmuş dosyalar)
+  const [openTabs, setOpenTabs] = useState([]); // açık sekmelerin yolları
   const [active, setActive] = useState(null);
+  const [deleted, setDeleted] = useState([]); // GitHub'daki silinecek yollar
+  const [renames, setRenames] = useState([]); // [{ from, to, sha }] (GitHub'daki dosyanın yeni yolu)
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [proposal, setProposal] = useState(null); // { title, description } | { pr }
 
+  const onConnectionChange = () => {
+    setConnected(Boolean(getGitHubToken()));
+    setRepoVersion((value) => value + 1);
+  };
+
+  const resetChanges = () => {
+    setBuffers({});
+    setOpenTabs([]);
+    setActive(null);
+    setDeleted([]);
+    setRenames([]);
+  };
+
   const loadTree = useCallback(() => {
     github.tree(DEFAULT_BRANCH)
       .then((list) => {
-        setFiles(list);
+        setRemote(list);
         setError('');
       })
       .catch((err) => setError(errorText(err)));
@@ -344,39 +387,156 @@ export function CodeTab() {
     if (!connected) return undefined;
     const timer = setTimeout(loadTree, 0);
     return () => clearTimeout(timer);
-  }, [connected, loadTree]);
+  }, [connected, loadTree, repoVersion]);
 
+  // Ağaçta görünen dosyalar: GitHub'dakiler − silinenler − yeniden adlandırılanların eski yolu + yeni yollar + yeni dosyalar.
+  const remoteByPath = useMemo(() => new Map(remote.map((file) => [file.path, file])), [remote]);
+  const renameByTarget = useMemo(() => new Map(renames.map((item) => [item.to, item])), [renames]);
   const visibleFiles = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return files.filter((file) => !query || file.path.toLowerCase().includes(query)).slice(0, 400);
-  }, [files, search]);
+    const hidden = new Set([...deleted, ...renames.map((item) => item.from)]);
+    const list = remote.filter((file) => !hidden.has(file.path));
+    for (const item of renames) list.push({ path: item.to, sha: item.sha, size: remoteByPath.get(item.from)?.size ?? 0 });
+    for (const [path, buffer] of Object.entries(buffers)) {
+      if (buffer.isNew) list.push({ path, sha: null, size: buffer.content.length });
+    }
+    return list;
+  }, [remote, deleted, renames, buffers, remoteByPath]);
+  const visiblePaths = useMemo(() => new Set(visibleFiles.map((file) => file.path)), [visibleFiles]);
 
-  const changed = open.filter((file) => file.content !== file.original);
-  const current = open.find((file) => file.path === active);
+  const statusByPath = useMemo(() => {
+    const map = new Map();
+    for (const item of renames) map.set(item.to, 'renamed');
+    for (const [path, buffer] of Object.entries(buffers)) {
+      if (buffer.isNew) map.set(path, 'new');
+      else if (buffer.content !== buffer.original && !map.has(path)) map.set(path, 'modified');
+    }
+    return map;
+  }, [renames, buffers]);
+
+  const pending = useMemo(() => {
+    const list = [];
+    for (const [path, buffer] of Object.entries(buffers)) {
+      if (buffer.isNew) list.push({ kind: 'new', path });
+      else if (buffer.content !== buffer.original && !renameByTarget.has(path)) list.push({ kind: 'modified', path });
+    }
+    for (const item of renames) list.push({ kind: 'renamed', path: item.to, from: item.from, edited: buffers[item.to] && buffers[item.to].content !== buffers[item.to].original });
+    for (const path of deleted) list.push({ kind: 'deleted', path });
+    return list.sort((a, b) => a.path.localeCompare(b.path, 'tr'));
+  }, [buffers, renames, deleted, renameByTarget]);
 
   const openFile = async (file) => {
-    if (open.some((item) => item.path === file.path)) {
-      setActive(file.path);
-      return;
+    setError('');
+    if (!buffers[file.path]) {
+      if (file.size > 1_000_000) {
+        setError('Bu dosya editörde açılamayacak kadar büyük (1 MB üstü).');
+        return;
+      }
+      try {
+        const content = await github.file(file.sha);
+        setBuffers((current) => ({ ...current, [file.path]: { original: content, content, isNew: false } }));
+      } catch (err) {
+        setError(errorText(err));
+        return;
+      }
     }
-    if (file.size > 1_000_000) {
-      setError('Bu dosya editörde açılamayacak kadar büyük (1 MB üstü).');
-      return;
-    }
-    try {
-      const content = await github.file(file.sha);
-      setOpen((list) => [...list, { path: file.path, sha: file.sha, original: content, content }]);
-      setActive(file.path);
-    } catch (err) {
-      setError(errorText(err));
-    }
+    setOpenTabs((tabs) => (tabs.includes(file.path) ? tabs : [...tabs, file.path]));
+    setActive(file.path);
   };
 
-  const closeFile = (path) => {
-    const file = open.find((item) => item.path === path);
-    if (file && file.content !== file.original && !window.confirm(`${path} dosyasındaki kaydedilmemiş değişiklikler silinecek. Kapatılsın mı?`)) return;
-    setOpen((list) => list.filter((item) => item.path !== path));
-    if (active === path) setActive(open.find((item) => item.path !== path)?.path ?? null);
+  const closeTab = (path) => {
+    setOpenTabs((tabs) => tabs.filter((tab) => tab !== path));
+    if (active === path) setActive(openTabs.find((tab) => tab !== path) ?? null);
+  };
+
+  const createFile = (folder = '') => {
+    const input = window.prompt('Yeni dosyanın yolu (klasörler “/” ile ayrılır):', folder ? `${folder}/` : '');
+    if (input === null) return;
+    const { path, error: invalid } = normalizePath(input);
+    if (invalid) return setError(invalid);
+    if (visiblePaths.has(path)) return setError(`${path} zaten var.`);
+    // Silinmek üzere işaretlenmiş bir dosya yeniden oluşturuluyorsa silme işareti kalkar, içerik yeni olur.
+    setDeleted((list) => list.filter((item) => item !== path));
+    const existing = remoteByPath.get(path);
+    setBuffers((current) => ({ ...current, [path]: existing ? { original: null, content: '', isNew: false } : { original: '', content: '', isNew: true } }));
+    setOpenTabs((tabs) => (tabs.includes(path) ? tabs : [...tabs, path]));
+    setActive(path);
+    setError('');
+  };
+
+  const renameFile = (file) => {
+    const input = window.prompt(`“${file.path}” için yeni yol:`, file.path);
+    if (input === null) return;
+    const { path: target, error: invalid } = normalizePath(input);
+    if (invalid) return setError(invalid);
+    if (target === file.path) return;
+    if (visiblePaths.has(target)) return setError(`${target} zaten var.`);
+
+    const buffer = buffers[file.path];
+    const moveBuffer = () => {
+      if (!buffer) return;
+      setBuffers((current) => {
+        const next = { ...current, [target]: buffer };
+        delete next[file.path];
+        return next;
+      });
+    };
+
+    if (buffer?.isNew) {
+      moveBuffer();
+    } else {
+      const existingRename = renameByTarget.get(file.path);
+      const from = existingRename ? existingRename.from : file.path;
+      const sha = existingRename ? existingRename.sha : remoteByPath.get(file.path)?.sha;
+      setRenames((list) => [...list.filter((item) => item.to !== file.path), ...(from === target ? [] : [{ from, to: target, sha }])]);
+      moveBuffer();
+    }
+    setOpenTabs((tabs) => tabs.map((tab) => (tab === file.path ? target : tab)));
+    if (active === file.path) setActive(target);
+    setError('');
+  };
+
+  const deleteFile = (file) => {
+    if (!window.confirm(`“${file.path}” silinsin mi? (Onaya gönderilene kadar geri alınabilir.)`)) return;
+    const buffer = buffers[file.path];
+    const existingRename = renameByTarget.get(file.path);
+    if (buffer) {
+      setBuffers((current) => {
+        const next = { ...current };
+        delete next[file.path];
+        return next;
+      });
+    }
+    if (existingRename) {
+      setRenames((list) => list.filter((item) => item.to !== file.path));
+      setDeleted((list) => [...new Set([...list, existingRename.from])]);
+    } else if (!buffer?.isNew) {
+      setDeleted((list) => [...new Set([...list, file.path])]);
+    }
+    closeTab(file.path);
+  };
+
+  const undo = (item) => {
+    if (item.kind === 'deleted') setDeleted((list) => list.filter((path) => path !== item.path));
+    if (item.kind === 'new' || item.kind === 'modified') {
+      setBuffers((current) => {
+        const next = { ...current };
+        if (item.kind === 'new' || next[item.path]?.original === null) delete next[item.path];
+        else next[item.path] = { ...next[item.path], content: next[item.path].original };
+        return next;
+      });
+      if (item.kind === 'new') closeTab(item.path);
+    }
+    if (item.kind === 'renamed') {
+      setRenames((list) => list.filter((rename) => rename.to !== item.path));
+      setBuffers((current) => {
+        if (!current[item.path]) return current;
+        const next = { ...current, [item.from]: current[item.path] };
+        delete next[item.path];
+        return next;
+      });
+      setOpenTabs((tabs) => tabs.map((tab) => (tab === item.path ? item.from : tab)));
+      if (active === item.path) setActive(item.from);
+    }
   };
 
   const submit = async (event) => {
@@ -384,13 +544,26 @@ export function CodeTab() {
     setBusy(true);
     setError('');
     try {
-      const pr = await github.proposeChanges({
-        files: changed.map(({ path, content }) => ({ path, content })),
-        title: proposal.title.trim(),
-        description: proposal.description.trim(),
-      });
-      setOpen((list) => list.map((file) => ({ ...file, original: file.content })));
+      const files = [];
+      const copies = [];
+      for (const [path, buffer] of Object.entries(buffers)) {
+        const renamed = renameByTarget.get(path);
+        const changedContent = buffer.isNew || buffer.content !== buffer.original;
+        if (renamed) {
+          if (changedContent) files.push({ path, content: buffer.content });
+        } else if (changedContent) {
+          files.push({ path, content: buffer.content });
+        }
+      }
+      for (const item of renames) {
+        const buffer = buffers[item.to];
+        if (!buffer || buffer.content === buffer.original) copies.push({ path: item.to, sha: item.sha });
+      }
+      const deletes = [...deleted, ...renames.map((item) => item.from)];
+      const pr = await github.proposeChanges({ files, copies, deletes, title: proposal.title.trim(), description: proposal.description.trim() });
+      resetChanges();
       setProposal({ pr });
+      loadTree();
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -398,15 +571,19 @@ export function CodeTab() {
     }
   };
 
-  if (!connected) return <GitHubConnect onChange={() => setConnected(Boolean(getGitHubToken()))} />;
+  if (!connected) return <GitHubConnect onChange={onConnectionChange} />;
+
+  const current = active ? buffers[active] : null;
+  const kindText = { new: 'Yeni', modified: 'Düzenlendi', renamed: 'Yeniden adlandırıldı', deleted: 'Silinecek' };
+  const kindTone = { new: 'text-emerald-700', modified: 'text-amber-700', renamed: 'text-sky-700', deleted: 'text-red-700' };
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <GitHubConnect onChange={() => setConnected(Boolean(getGitHubToken()))} />
+        <GitHubConnect onChange={onConnectionChange} />
         <div className="flex items-center gap-2">
-          <span className="text-[12px] text-on-surface-variant">{changed.length} değişmiş dosya</span>
-          <button type="button" className={primary} disabled={!changed.length} onClick={() => setProposal({ title: '', description: '' })}>
+          <span className="text-[12px] text-on-surface-variant">{pending.length} bekleyen değişiklik</span>
+          <button type="button" className={primary} disabled={!pending.length} onClick={() => setProposal({ title: '', description: '' })}>
             <span className="material-symbols-outlined text-[18px]">send</span>
             Onaya gönder (Pull Request)
           </button>
@@ -415,46 +592,66 @@ export function CodeTab() {
 
       {error && <p className="text-[13px] text-red-700 bg-red-50 px-3 py-2 rounded">{error}</p>}
 
-      <div className="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-3">
+      <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-3">
         <aside className={`${card} p-2 flex flex-col gap-2 h-[70vh]`}>
           <div className="flex gap-1">
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Dosya ara (ör. Program.cs)" className="border border-outline-variant rounded-md px-2 py-1 text-[13px] flex-1" />
-            <button type="button" className={secondary} onClick={loadTree} title="Yenile"><span className="material-symbols-outlined text-[18px]">refresh</span></button>
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Dosya ara (ör. Program.cs)" className="border border-outline-variant rounded-md px-2 py-1 text-[13px] flex-1 min-w-0" />
+            <button type="button" className={secondary} onClick={() => createFile('')} title="Yeni dosya"><span className="material-symbols-outlined text-[18px]">note_add</span></button>
+            <button type="button" className={secondary} onClick={loadTree} title="GitHub'dan yenile"><span className="material-symbols-outlined text-[18px]">refresh</span></button>
           </div>
-          <ul className="overflow-y-auto text-[12px] font-mono flex-1">
-            {visibleFiles.map((file) => (
-              <li key={file.path}>
-                <button type="button" onClick={() => openFile(file)} className={`w-full text-left px-2 py-0.5 rounded truncate hover:bg-surface-container-high ${active === file.path ? 'bg-surface-container-high font-semibold' : ''}`} title={file.path}>
-                  {file.path}
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p className="text-[11px] text-on-surface-variant">Dal: {DEFAULT_BRANCH} · {files.length} dosya</p>
+          <FileTree
+            files={visibleFiles}
+            search={search}
+            activePath={active}
+            statusByPath={statusByPath}
+            actions={{ onOpenFile: openFile, onNewFile: createFile, onRename: renameFile, onDelete: deleteFile }}
+          />
+          {pending.length > 0 && (
+            <div className="border-t border-outline-variant pt-2 max-h-[30%] overflow-y-auto">
+              <p className="text-[11px] font-semibold text-on-surface-variant px-1 mb-1">Bekleyen değişiklikler</p>
+              <ul className="text-[12px] flex flex-col gap-0.5">
+                {pending.map((item) => (
+                  <li key={`${item.kind}:${item.path}`} className="flex items-center gap-1 px-1">
+                    <span className={`text-[10px] font-semibold w-[88px] shrink-0 ${kindTone[item.kind]}`}>{kindText[item.kind]}{item.edited ? ' + düzenlendi' : ''}</span>
+                    <span className="font-mono truncate flex-1" title={item.from ? `${item.from} → ${item.path}` : item.path}>{item.path.split('/').pop()}</span>
+                    <button type="button" onClick={() => undo(item)} className="text-on-surface-variant hover:text-on-background" title="Geri al" aria-label="Geri al">
+                      <span className="material-symbols-outlined text-[15px]">undo</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </aside>
 
         <section className={`${card} flex flex-col h-[70vh] overflow-hidden`}>
           <div className="flex overflow-x-auto border-b border-outline-variant text-[12px]">
-            {open.map((file) => (
-              <div key={file.path} className={`flex items-center gap-1 px-3 py-2 border-r border-outline-variant whitespace-nowrap ${active === file.path ? 'bg-surface-container-high' : ''}`}>
-                <button type="button" onClick={() => setActive(file.path)}>
-                  {file.path.split('/').pop()}{file.content !== file.original ? ' ●' : ''}
+            {openTabs.map((path) => (
+              <div key={path} className={`flex items-center gap-1 px-3 py-2 border-r border-outline-variant whitespace-nowrap ${active === path ? 'bg-surface-container-high' : ''}`}>
+                <button type="button" onClick={() => setActive(path)} title={path}>
+                  {path.split('/').pop()}
+                  {statusByPath.has(path) && <span className={`ml-1 text-[10px] font-bold ${kindTone[statusByPath.get(path) === 'renamed' ? 'renamed' : statusByPath.get(path)]}`}>{{ new: 'Y', modified: 'D', renamed: 'A' }[statusByPath.get(path)]}</span>}
                 </button>
-                <button type="button" onClick={() => closeFile(file.path)} aria-label="Kapat"><span className="material-symbols-outlined text-[16px]">close</span></button>
+                <button type="button" onClick={() => closeTab(path)} aria-label="Sekmeyi kapat" title="Sekmeyi kapat (değişiklikler bekleyenlerde kalır)">
+                  <span className="material-symbols-outlined text-[16px]">close</span>
+                </button>
               </div>
             ))}
           </div>
-          {current ? (
+          {current && active ? (
             <Editor
               height="100%"
-              path={current.path}
-              language={languageOf(current.path)}
+              path={active}
+              language={languageOf(active)}
               value={current.content}
-              onChange={(value) => setOpen((list) => list.map((file) => (file.path === current.path ? { ...file, content: value ?? '' } : file)))}
+              onChange={(value) => setBuffers((all) => ({ ...all, [active]: { ...all[active], content: value ?? '' } }))}
               options={{ fontSize: 13, minimap: { enabled: true }, scrollBeyondLastLine: false, tabSize: 2 }}
             />
           ) : (
-            <p className="p-md text-on-surface-variant text-[13px]">Soldan bir dosya seçin. Değişiklikleriniz kendi dalınıza gider ve SuperAdmin onayı olmadan ne main'e girer ne de yayınlanır.</p>
+            <p className="p-md text-on-surface-variant text-[13px]">
+              Soldan bir dosya seçin ya da yeni dosya oluşturun. Dosyanın üzerine gelince yeniden adlandırma ve silme, klasörün üzerine gelince
+              o klasörde yeni dosya düğmesi çıkar. Değişiklikler kendi dalınıza gider ve SuperAdmin onayı olmadan ne main'e girer ne de yayınlanır.
+            </p>
           )}
         </section>
       </div>
@@ -464,15 +661,19 @@ export function CodeTab() {
           {proposal.pr ? (
             <div className={`${card} bg-white p-md max-w-[520px] w-full flex flex-col gap-3`}>
               <h3 className="font-semibold text-[16px]">Onaya gönderildi</h3>
-              <p className="text-[13px]">Değişiklik isteği #{proposal.pr.number} açıldı. SuperAdmin onaylayıp birleştirdikten sonra Yayın sekmesinden yayın başlatılabilir (yayın da SuperAdmin onayı ister).</p>
+              <p className="text-[13px]">Değişiklik isteği #{proposal.pr.number} açıldı. SuperAdmin onaylayıp birleştirdikten sonra Yayın sekmesinden yayın istenebilir (yayın da SuperAdmin onayı ister).</p>
               <a href={proposal.pr.html_url} target="_blank" rel="noopener noreferrer" className="text-[13px] text-blue-700 underline">GitHub'da aç</a>
               <button type="button" className={`${primary} self-end`} onClick={() => setProposal(null)}>Tamam</button>
             </div>
           ) : (
             <form onSubmit={submit} className={`${card} bg-white p-md max-w-[560px] w-full flex flex-col gap-3`}>
               <h3 className="font-semibold text-[16px]">Değişiklikleri onaya gönder</h3>
-              <ul className="text-[12px] font-mono bg-surface-container-low rounded p-2 max-h-[140px] overflow-y-auto">
-                {changed.map((file) => <li key={file.path}>{file.path}</li>)}
+              <ul className="text-[12px] font-mono bg-surface-container-low rounded p-2 max-h-[160px] overflow-y-auto">
+                {pending.map((item) => (
+                  <li key={`${item.kind}:${item.path}`}>
+                    <span className={kindTone[item.kind]}>{kindText[item.kind]}</span>: {item.from ? `${item.from} → ` : ''}{item.path}
+                  </li>
+                ))}
               </ul>
               <input required value={proposal.title} onChange={(event) => setProposal({ ...proposal, title: event.target.value })} placeholder="Başlık (ör. Menü sayfasında fiyat düzeltmesi)" className="border border-outline-variant rounded-md px-3 py-2 text-[13px]" />
               <textarea value={proposal.description} onChange={(event) => setProposal({ ...proposal, description: event.target.value })} placeholder="Ne değişti, neden?" rows={4} className="border border-outline-variant rounded-md px-3 py-2 text-[13px]" />
