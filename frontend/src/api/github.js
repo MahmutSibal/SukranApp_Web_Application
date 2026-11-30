@@ -81,7 +81,11 @@ async function gh(path, { method = 'GET', body, raw = false } = {}) {
   if (response.status === 204) return null;
   const data = raw ? await response.text() : await response.json().catch(() => null);
   if (!response.ok) {
-    const message = data?.message ?? `GitHub ${response.status}`;
+    // GitHub ayrıntıyı çoğu zaman errors[] içinde verir (ör. 422: "Can not approve your own pull request").
+    const details = Array.isArray(data?.errors)
+      ? data.errors.map((item) => (typeof item === 'string' ? item : item?.message ?? item?.code)).filter(Boolean).join('; ')
+      : '';
+    const message = `${data?.message ?? `GitHub ${response.status}`}${details ? `: ${details}` : ''}`;
     const hint = response.status === 401
       ? ' (jeton geçersiz ya da süresi dolmuş)'
       : response.status === 403 || response.status === 404
@@ -174,13 +178,26 @@ export const github = {
 
   /** SuperAdmin: onayla ve birleştir (squash). */
   async approveAndMerge(number, comment) {
-    await gh(`${repoPath()}/pulls/${number}/reviews`, { method: 'POST', body: { event: 'APPROVE', body: comment || 'SuperAdmin onayı (Şükran App paneli).' } });
-    return gh(`${repoPath()}/pulls/${number}/merge`, { method: 'PUT', body: { merge_method: 'squash' } });
+    // GitHub kişinin kendi açtığı PR'ı onaylamasına izin vermez (422). Kendi PR'ında onay adımı atlanır;
+    // depo yöneticisi olarak doğrudan birleştirilir. Developer'ların PR'larında onay kaydı düşülür.
+    const [me, pr] = await Promise.all([gh('/user'), gh(`${repoPath()}/pulls/${number}`)]);
+    if (pr.user?.login !== me.login) {
+      await gh(`${repoPath()}/pulls/${number}/reviews`, { method: 'POST', body: { event: 'APPROVE', body: comment || 'SuperAdmin onayı (Şükran App paneli).' } });
+    }
+    // Normal birleştirme (merge commit): uzun ömürlü dallarda geçmiş korunur, sonraki PR'larda sahte çakışma olmaz.
+    return gh(`${repoPath()}/pulls/${number}/merge`, { method: 'PUT', body: { merge_method: 'merge' } });
   },
 
   /** SuperAdmin: reddet ve kapat. */
   async rejectPullRequest(number, reason) {
-    await gh(`${repoPath()}/pulls/${number}/reviews`, { method: 'POST', body: { event: 'REQUEST_CHANGES', body: reason || 'SuperAdmin tarafından reddedildi.' } });
+    const text = reason || 'SuperAdmin tarafından reddedildi.';
+    const [me, pr] = await Promise.all([gh('/user'), gh(`${repoPath()}/pulls/${number}`)]);
+    // Kendi PR'ına "değişiklik iste" verilemez (422): yalnızca yorum bırakılıp kapatılır.
+    if (pr.user?.login !== me.login) {
+      await gh(`${repoPath()}/pulls/${number}/reviews`, { method: 'POST', body: { event: 'REQUEST_CHANGES', body: text } });
+    } else {
+      await gh(`${repoPath()}/issues/${number}/comments`, { method: 'POST', body: { body: `Reddedildi: ${text}` } });
+    }
     return gh(`${repoPath()}/pulls/${number}`, { method: 'PATCH', body: { state: 'closed' } });
   },
 

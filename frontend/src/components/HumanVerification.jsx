@@ -51,7 +51,7 @@ const HumanVerification = forwardRef(function HumanVerification({ onChange }, re
   const widgetIdRef = useRef(null);
   const onChangeRef = useRef(onChange);
   const [loadError, setLoadError] = useState('');
-  const [enabled, setEnabled] = useState(false);
+  const [siteKey, setSiteKey] = useState(null);
 
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -66,21 +66,34 @@ const HumanVerification = forwardRef(function HumanVerification({ onChange }, re
     },
   }), []);
 
+  // 1) Doğrulama açık mı? (site anahtarı backend'den)
   useEffect(() => {
     let cancelled = false;
-
-    loadConfig().then(async (siteKey) => {
+    loadConfig().then((key) => {
       if (cancelled) return;
-      if (!siteKey) {
+      if (!key) {
         onChangeRef.current?.({ required: false, token: '' });
         return;
       }
-
-      setEnabled(true);
       onChangeRef.current?.({ required: true, token: '' });
-      try {
-        const turnstile = await loadScript();
-        if (cancelled || !containerRef.current) return;
+      setSiteKey(key);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // 2) Kutuyu çiz. Kapsayıcı en baştan sayfada durur (yalnızca gizlidir): betik önbellekten anında
+  //    hazır olsa bile (ör. çıkış yapıp giriş sayfasına dönünce) çizilecek yer vardır. Eskiden kapsayıcı
+  //    doğrulama açık olduğu anlaşılana kadar hiç çizilmiyordu; betik önbellekteyken kutu çizilemiyor,
+  //    giriş düğmesi de doğrulama beklediği için kilitli kalıyordu.
+  useEffect(() => {
+    if (!siteKey) return undefined;
+    let cancelled = false;
+
+    loadScript()
+      .then((turnstile) => {
+        if (cancelled || !containerRef.current || widgetIdRef.current != null) return;
         widgetIdRef.current = turnstile.render(containerRef.current, {
           sitekey: siteKey,
           language: 'tr',
@@ -94,24 +107,22 @@ const HumanVerification = forwardRef(function HumanVerification({ onChange }, re
             return false;
           },
         });
-      } catch (error) {
+      })
+      .catch((error) => {
         if (!cancelled) setLoadError(error.message);
-      }
-    });
+      });
 
     return () => {
       cancelled = true;
       if (window.turnstile && widgetIdRef.current != null) {
         window.turnstile.remove(widgetIdRef.current);
-        widgetIdRef.current = null;
       }
+      widgetIdRef.current = null;
     };
-  }, []);
-
-  if (!enabled) return null;
+  }, [siteKey]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, margin: '4px 0 12px' }}>
+    <div style={{ display: siteKey ? 'flex' : 'none', flexDirection: 'column', alignItems: 'center', gap: 6, margin: '4px 0 12px' }}>
       <div ref={containerRef} />
       {loadError && (
         <p role="alert" style={{ fontSize: 12, color: '#93000a', textAlign: 'center' }}>
