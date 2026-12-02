@@ -59,7 +59,7 @@ public sealed class AuthController(IMediator mediator, TurnstileVerifier turnsti
             new RegisterBusinessCommand(
                 request.OwnerName, request.Email, request.Password, request.BusinessName,
                 request.Phone, request.Address, request.Longitude, request.Latitude, request.PhoneVerificationTicket,
-                request.MarketingConsent),
+                request.MarketingConsent, request.FiscalResponsibilityAccepted),
             cancellationToken);
         SetRefreshCookie(result.RefreshToken, result.RefreshTokenExpiresAt);
         return Ok(result);
@@ -187,7 +187,8 @@ public sealed record RegisterBusinessRequest(
     string OwnerName, string Email, string Password, string BusinessName,
     string Phone, string Address, double Longitude, double Latitude,
     string? PhoneVerificationTicket = null,
-    bool MarketingConsent = false);
+    bool MarketingConsent = false,
+    bool FiscalResponsibilityAccepted = false);
 public sealed record LoginUserRequest(string Email, string Password);
 public sealed record ForgotPasswordRequest(string? Email);
 public sealed record ResetPasswordRequest(string? Token, string? NewPassword);

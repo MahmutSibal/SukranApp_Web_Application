@@ -14,5 +14,8 @@ public sealed class RegisterBusinessCommandValidator : AbstractValidator<Registe
         RuleFor(x => x.Address).NotEmpty().MaximumLength(500);
         RuleFor(x => x.Longitude).InclusiveBetween(-180, 180);
         RuleFor(x => x.Latitude).InclusiveBetween(-90, 90);
+        RuleFor(x => x.FiscalResponsibilityAccepted)
+            .Equal(true)
+            .WithMessage("Mali belge (fiş/fatura) düzenleme yükümlülüğünün işletmenize ait olduğunu onaylamalısınız.");
     }
 }

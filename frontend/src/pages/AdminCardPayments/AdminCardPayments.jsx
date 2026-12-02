@@ -4,6 +4,7 @@ import { useToast } from '../../context/ToastContext.jsx';
 import { payTrApi, CardPaymentStatus } from '../../api/paytr.js';
 import { formatKurus } from '../../api/enums.js';
 import { ApiError } from '../../api/client.js';
+import FiscalResponsibilityNotice from '../../components/FiscalResponsibilityNotice.jsx';
 
 const TransferStatus = Object.freeze({ NotApplicable: 0, Pending: 1, Requested: 2, Failed: 3 });
 
@@ -56,6 +57,8 @@ export default function AdminCardPayments() {
           sabah hesabınıza aktarılır. Aktarımdan önce buradan karta iade yapabilirsiniz.
         </p>
       </section>
+
+      <FiscalResponsibilityNotice />
 
       {error && <p className="text-error font-body-md">{error}</p>}
 

@@ -110,6 +110,10 @@ function Register() {
   const [isAgreementAccepted, setIsAgreementAccepted] =
     useState(false);
 
+  // Mali belge (fiş/fatura) yükümlülüğünün işletmeye ait olduğunun ayrı ve zorunlu onayı.
+  // Sunucu da zorunlu tutar ve kabul anını restoran kaydına yazar.
+  const [isFiscalAccepted, setIsFiscalAccepted] = useState(false);
+
   // Kampanya e-postası için isteğe bağlı ve AYRI açık rıza (varsayılan kapalı).
   const [marketingConsent, setMarketingConsent] = useState(false);
 
@@ -163,6 +167,7 @@ function Register() {
 
   const canSubmit =
     isAgreementAccepted &&
+    isFiscalAccepted &&
     isPasswordValid &&
     !isSubmitting;
 
@@ -193,6 +198,13 @@ function Register() {
       return;
     }
 
+    if (!isFiscalAccepted) {
+      setFormError(
+        'Devam etmek için mali belge (fiş/fatura) yükümlülüğünü onaylamalısınız.',
+      );
+      return;
+    }
+
     const formData = new FormData(form);
     const payload = {
       ownerName: String(formData.get('fullName') ?? '').trim(),
@@ -204,6 +216,7 @@ function Register() {
       longitude: Number(formData.get('longitude')) || 0,
       latitude: Number(formData.get('latitude')) || 0,
       marketingConsent,
+      fiscalResponsibilityAccepted: isFiscalAccepted,
     };
 
     // Telefon doğrulaması açıksa hesap AÇILMADAN önce numara doğrulanır.
@@ -669,6 +682,24 @@ function Register() {
                       KVKK Aydınlatma Metni
                     </Link>
                     ’ni okudum.
+                  </span>
+                </label>
+
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={isFiscalAccepted}
+                    onChange={(event) => {
+                      setIsFiscalAccepted(event.target.checked);
+                      setFormError('');
+                    }}
+                    required
+                  />
+
+                  <span>
+                    Satışlarıma ilişkin mali belgeleri (yazar kasa fişi, e-Arşiv, e-Fatura) düzenleme yükümlülüğünün
+                    işletmeme ait olduğunu, Şükran App’in yalnızca yazılım hizmeti sağladığını ve uygulamadaki
+                    kayıtların mali belge yerine geçmediğini kabul ediyorum.
                   </span>
                 </label>
 

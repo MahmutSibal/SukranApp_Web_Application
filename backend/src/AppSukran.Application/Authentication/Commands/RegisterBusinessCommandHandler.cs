@@ -74,6 +74,8 @@ public sealed class RegisterBusinessCommandHandler(
                 Address = request.Address.Trim(),
                 Longitude = request.Longitude,
                 Latitude = request.Latitude,
+                // İspat için: işletme mali belge yükümlülüğünü kayıt anında kabul etti.
+                FiscalResponsibilityAcceptedAt = request.FiscalResponsibilityAccepted ? DateTime.UtcNow : null,
             };
             await restaurantRepository.InsertAsync(restaurant, cancellationToken);
 

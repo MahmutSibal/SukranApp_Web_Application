@@ -100,6 +100,14 @@ const pages = {
         'Ödeme seçeneği sunulan işlemlerde, ödeme yöntemi ve toplam tutar onaydan önce gösterilir. İptal veya iade talebi sipariş numarasıyla ilgili işletmeye ya da uygulamada gösterilen destek kanalına iletilebilir. Ayrıntılar İptal ve İade Politikası’nda açıklanır.',
       ],
       [
+        'İşletmenin mali yükümlülükleri',
+        'Şükran App işletmelere yazılım hizmeti sağlar; satıcı veya vergi mükellefi sıfatıyla işletmenin yerine geçmez. İşletmenin müşterilerine yaptığı satışlara ilişkin ödeme kaydedici cihaz (ÖKC) fişi, e-Arşiv fatura, e-Fatura, e-Adisyon ve benzeri mali belgeleri düzenleme ile bu satışlardan doğan vergileri beyan etme ve ödeme yükümlülüğü tamamen işletmeye aittir. Platform üzerinden kartla tahsil edilen tutarların lisanslı ödeme kuruluşu aracılığıyla işletmeye aktarılması bu yükümlülüğü ortadan kaldırmaz. Şükran App’te tutulan sipariş, adisyon ve ödeme kayıtları mali belge yerine geçmez. İşletme, bu maddeyi kayıt sırasında ayrıca onaylar.',
+      ],
+      [
+        'Şükran App’in düzenlediği belgeler',
+        'Şükran App, sunduğu yazılım hizmeti ve hizmet bedelleri (abonelik ve varsa komisyon) için işletmeye mevzuata uygun fatura düzenler ve mevzuat gereği yapılması zorunlu vergi kesintilerini (stopaj gibi) keserek beyan eder. Şükran App mali müşavirlik veya vergi danışmanlığı hizmeti vermez; işletme, yükümlülüklerinin uygulanması konusunda kendi mali müşavirinden destek almalıdır.',
+      ],
+      [
         'Hizmet sürekliliği ve haklar',
         'Bakım, bağlantı veya teknik arızalar erişimi geçici olarak etkileyebilir. Kullanıcıların mevzuattan doğan hakları saklıdır. Koşullardaki değişiklikler yayımlandıkları tarihten sonraki kullanım için uygulanır ve geçmiş işlemlere ilişkin kazanılmış hakları ortadan kaldırmaz.',
       ],
@@ -114,7 +122,7 @@ const pages = {
       ['Platform hizmet sağlayıcısı', companyInformation],
       [
         'Satıcı ve alıcı',
-        'QR menü üzerinden verilen yiyecek ve içecek siparişinde satıcı, siparişi karşılayan ilgili işletmedir. İşletmenin unvanı, adresi ve iletişim bilgileri işlem öncesinde müşteriye sunulmalıdır. Alıcı, siparişi oluşturan kişidir. Sukran App yazılım hizmetinin doğrudan satıldığı işlemlerde sağlayıcı Şükran App’tir.',
+        'QR menü üzerinden verilen yiyecek ve içecek siparişinde satıcı, siparişi karşılayan ilgili işletmedir. İşletmenin unvanı, adresi ve iletişim bilgileri işlem öncesinde müşteriye sunulmalıdır. Siparişe ilişkin fiş veya fatura, satıcı işletme tarafından düzenlenir. Alıcı, siparişi oluşturan kişidir. Sukran App yazılım hizmetinin doğrudan satıldığı işlemlerde sağlayıcı Şükran App’tir.',
       ],
       [
         'Sözleşmenin konusu ve sipariş özeti',
