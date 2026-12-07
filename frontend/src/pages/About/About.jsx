@@ -1,369 +1,123 @@
-import { useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import Blocks from '../../siteDesign/Blocks.jsx';
+import SmartLink from '../../siteDesign/SmartLink.jsx';
+import { useSiteDesign } from '../../siteDesign/context.js';
+import { ABOUT_SECTIONS } from '../../siteDesign/pageDefaults.js';
+import { isSafeImage } from '../../siteDesign/safeUrl.js';
+import { orderedSections } from '../../siteDesign/sections.js';
+import useReveal from '../../siteDesign/useReveal.js';
 
 import './About.css';
 
-const storyMetrics = [
-  {
-    value: '200+',
-    label: 'Aktif İşletme',
-  },
-  {
-    value: '1M+',
-    label: 'Mutlu Misafir',
-  },
-  {
-    value: '0.8 sn',
-    label: 'Sipariş Hızı',
-  },
-  {
-    value: '%40',
-    label: 'Verimlilik Artışı',
-  },
-];
+const PROBLEM_SIZES = new Set(['large', 'medium', 'wide', 'small', 'full']);
 
-const operationalProblems = [
-  {
-    id: 'delay',
-    icon: 'timer_off',
-    title: 'Sipariş Gecikmeleri',
-    description:
-      'Garsonun siparişi alıp mutfağa iletmesi arasındaki kritik dakikalar, müşteri memnuniyetini doğrudan etkiler.',
-    solution:
-      'Siparişler anında mutfak ekranına düşer ve zaman kaybı en aza iner.',
-    size: 'large',
-    dark: true,
-  },
-  {
-    id: 'communication',
-    icon: 'chat_error',
-    title: 'Hatalı İletişim',
-    description:
-      'Sözlü siparişlerdeki yanlış anlamalar ve unutulan notlar mutfakta karışıklığa neden olur.',
-    solution:
-      'Dijital kayıt sistemiyle her talep net ve eksiksiz şekilde iletilir.',
-    size: 'medium',
-  },
-  {
-    id: 'menu',
-    icon: 'edit_note',
-    title: 'Menü Güncelleme Zorluğu',
-    description:
-      'Fiyat değişiklikleri veya tükenen ürünler için basılı menüleri yenilemek maliyetli ve yavaştır.',
-    solution:
-      'Yönetim panelinden bütün fiyat ve stok bilgileri saniyeler içerisinde güncellenir.',
-    size: 'wide',
-  },
-  {
-    id: 'payment',
-    icon: 'payments',
-    title: 'Ödeme Yavaşlığı',
-    description:
-      'Hesap isteme ve ödeme bekleme süreci müşterinin restoran deneyimini olumsuz etkiler.',
-    solution:
-      'Güvenli online ödeme altyapısıyla masada hızlı ödeme yapılır.',
-    size: 'small',
-    dark: true,
-  },
-  {
-    id: 'data',
-    icon: 'analytics',
-    title: 'Veri Eksikliği',
-    description:
-      'Hangi ürünün ne kadar kazandırdığını bilmeden işletme stratejisi oluşturmak zordur.',
-    solution:
-      'Gerçek zamanlı raporlarla işletmenin performansı ve kârlılığı takip edilir.',
-    size: 'medium',
-  },
-  {
-    id: 'operation',
-    icon: 'hub',
-    title: 'Operasyonel Yük',
-    description:
-      'Mutfak, garson ve yönetim arasındaki iletişim kopukluğu günlük operasyonun verimini düşürür.',
-    solution:
-      'Mutfak, garson ve admin panelleri tek ve kesintisiz bir operasyon akışında birleşir.',
-    size: 'full',
-    dark: true,
-  },
-];
-
-const corporateValues = [
-  {
-    number: '01',
-    title: 'Sadelik',
-    description:
-      'Karmaşık sistemler yerine herkesin kısa sürede anlayabileceği açık ve akıcı arayüzler tasarlıyoruz.',
-  },
-  {
-    number: '02',
-    title: 'Güven',
-    description:
-      'Veri güvenliği ve ödeme süreçlerinde güncel güvenlik standartlarını benimsiyoruz.',
-  },
-  {
-    number: '03',
-    title: 'Sürekli Gelişim',
-    description:
-      'Kullanıcı geri bildirimlerini temel alarak sistemimizi düzenli şekilde geliştiriyoruz.',
-  },
-  {
-    number: '04',
-    title: 'İşletme Odaklılık',
-    description:
-      'Bizim için başarı, çözüm sunduğumuz işletmenin verimlilik ve performans artışıdır.',
-  },
-];
-
-const businessTypes = [
-  {
-    icon: 'local_cafe',
-    title: 'Café ve Bistro',
-    description:
-      'Hızlı masa sirkülasyonunu kolaylaştıran pratik ve modern çözümler.',
-  },
-  {
-    icon: 'dinner_dining',
-    title: 'Fine Dining',
-    description:
-      'Marka prestijini teknolojiyle destekleyen zarif müşteri deneyimi.',
-  },
-  {
-    icon: 'hotel',
-    title: 'Oteller',
-    description:
-      'Oda servisini ve farklı restoran alanlarını tek merkezden yönetme imkânı.',
-  },
-  {
-    icon: 'account_tree',
-    title: 'Zincir Markalar',
-    description:
-      'Şubeler arasında merkezi kontrol, standart operasyon ve ayrıntılı raporlama.',
-  },
-];
-
-const workingSteps = [
-  {
-    number: '1',
-    title: 'Analiz',
-    description:
-      'İşletmenizin mevcut işleyişini, ihtiyaçlarını ve gelişim alanlarını belirliyoruz.',
-  },
-  {
-    number: '2',
-    title: 'Tasarım',
-    description:
-      'Marka kimliğinize ve operasyon yapınıza uygun dijital deneyimi oluşturuyoruz.',
-  },
-  {
-    number: '3',
-    title: 'Geliştirme',
-    description:
-      'İhtiyaç duyduğunuz sistem yapısını güncel teknolojilerle hazırlıyoruz.',
-  },
-  {
-    number: '4',
-    title: 'Test ve Kurulum',
-    description:
-      'Sistemi test ediyor, gerekli tanımlamaları yapıyor ve kullanıma hazırlıyoruz.',
-  },
-  {
-    number: '5',
-    title: 'İyileştirme',
-    description:
-      'Performansı takip ederek ihtiyaçlara göre düzenli geliştirmeler gerçekleştiriyoruz.',
-  },
-];
-
+/** Bütün metin, görsel ve kartlar Tasarımcı panelinden gelir (design.about). */
 function About() {
-  useEffect(() => {
-    const revealElements = document.querySelectorAll(
-      '.about-page [data-reveal]',
-    );
+  const { design } = useSiteDesign();
+  const page = design.about;
+  const { hero, who, story, vision, problems, values, businesses, working, manifesto, finalCta } = page;
+  const img = (src, fallback) => (isSafeImage(src) ? src : fallback);
 
-    if (!('IntersectionObserver' in window)) {
-      revealElements.forEach((element) => {
-        element.classList.add('is-visible');
-      });
+  useReveal('.about-page', [page]);
 
-      return undefined;
-    }
+  const buttons = (data, withArrow) => (
+    <>
+      {data.primaryLabel && (
+        <SmartLink link={data.primaryLink} className="about-button about-button--brass">
+          {data.primaryLabel}
+          {withArrow && <span className="material-symbols-outlined">arrow_forward</span>}
+        </SmartLink>
+      )}
+      {data.secondaryLabel && (
+        <SmartLink link={data.secondaryLink} className="about-button about-button--light-outline">
+          {data.secondaryLabel}
+        </SmartLink>
+      )}
+    </>
+  );
 
-    const observer = new IntersectionObserver(
-      (entries, currentObserver) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) {
-            return;
-          }
-
-          entry.target.classList.add('is-visible');
-          currentObserver.unobserve(entry.target);
-        });
-      },
-      {
-        threshold: 0.12,
-      },
-    );
-
-    revealElements.forEach((element) => {
-      observer.observe(element);
-    });
-
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
-
-  return (
-    <div className="about-page">
-      {/* HERO */}
-
+  const sections = {
+    hero: (
       <section className="about-hero">
-        <img
-          src="/images/hakkimizda-tablet.jpg"
-          alt=""
-          className="about-hero__background"
+        <img src={img(hero.backgroundImage, '/images/hakkimizda-tablet.jpg')} alt="" className="about-hero__background" />
+
+        <div
+          className="about-hero__overlay"
+          style={{ opacity: Math.max(0, Math.min(100, Number(hero.overlayOpacity ?? 100))) / 100 }}
         />
 
-        <div className="about-hero__overlay" />
-
         <div className="about-hero__container">
-          <div
-            className="about-hero__content"
-            data-reveal
-          >
-            <div className="about-eyebrow">
-              <span />
-              <strong>Şükran App Hakkında</strong>
-            </div>
+          <div className="about-hero__content" data-reveal>
+            {hero.eyebrow && (
+              <div className="about-eyebrow">
+                <span />
+                <strong>{hero.eyebrow}</strong>
+              </div>
+            )}
 
             <h1>
-              Restoran Deneyimini
-              <span> Teknolojiyle </span>
-              Yeniden Tasarlıyoruz
+              {hero.titleBefore}
+              {hero.titleAccent && <span> {hero.titleAccent} </span>}
+              {hero.titleAfter}
             </h1>
 
-            <p>
-              Şükran App yalnızca dijital bir çözüm değil;
-              restoranınızın günlük işleyişini sadeleştiren,
-              ekibinizle müşterileriniz arasındaki bağı
-              güçlendiren profesyonel bir ekosistemdir.
-            </p>
+            {hero.description && <p>{hero.description}</p>}
 
-            <div className="about-hero__actions">
-              <Link
-                to="/hizmetler"
-                className="about-button about-button--brass"
-              >
-                Hizmetleri İncele
-
-                <span className="material-symbols-outlined">
-                  arrow_forward
-                </span>
-              </Link>
-
-              <Link
-                to="/iletisim"
-                className="about-button about-button--light-outline"
-              >
-                Sunum Talep Et
-              </Link>
-            </div>
+            <div className="about-hero__actions">{buttons(hero, true)}</div>
           </div>
 
-          <div
-            className="about-hero__visual"
-            data-reveal
-          >
+          <div className="about-hero__visual" data-reveal>
             <div className="about-hero__visual-border" />
 
-            <img
-              src="/images/hakkimizda-tablet.jpg"
-              alt="Modern restoran iç mekânı"
-            />
+            <img src={img(hero.visualImage, '/images/hakkimizda-tablet.jpg')} alt={hero.visualAlt || ''} />
 
-            <div className="about-hero__visual-label">
-              <span className="material-symbols-outlined">
-                verified
-              </span>
+            {(hero.labelSmall || hero.labelStrong) && (
+              <div className="about-hero__visual-label">
+                <span className="material-symbols-outlined">verified</span>
 
-              <div>
-                <small>Yeni Nesil Yaklaşım</small>
-                <strong>Teknoloji ve misafirperverlik</strong>
+                <div>
+                  <small>{hero.labelSmall}</small>
+                  <strong>{hero.labelStrong}</strong>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </section>
+    ),
 
-      {/* BİZ KİMİZ */}
-
+    who: (
       <section className="about-who">
-        <div
-          className="about-who__container"
-          data-reveal
-        >
+        <div className="about-who__container" data-reveal>
           <div className="about-who__heading">
-            <span>Kurumsal Yapımız</span>
-
-            <h2>Biz Kimiz?</h2>
-
+            <span>{who.eyebrow}</span>
+            <h2>{who.title}</h2>
             <div />
           </div>
 
           <div className="about-who__content">
-            <p className="about-who__lead">
-              Şükran App, geleneksel hizmet anlayışını modern
-              teknolojinin hızı ve hassasiyetiyle birleştiren
-              yeni nesil bir restoran işletim sistemidir.
-            </p>
+            {who.lead && <p className="about-who__lead">{who.lead}</p>}
 
             <div className="about-who__columns">
-              <p>
-                Bir QR menüden çok daha fazlasını sunuyoruz.
-                Amacımız işletmelerin dijital dönüşümünü bir yük
-                olmaktan çıkarıp verimliliği artıran sürdürülebilir
-                bir sisteme dönüştürmektir.
-              </p>
-
-              <p>
-                Entegre yapımızla garson, mutfak ve yönetim
-                arasındaki iletişimi güçlendirirken müşterilere
-                hızlı, güvenli ve modern bir sipariş deneyimi
-                sunuyoruz.
-              </p>
+              {who.columnOne && <p>{who.columnOne}</p>}
+              {who.columnTwo && <p>{who.columnTwo}</p>}
             </div>
           </div>
         </div>
       </section>
+    ),
 
-      {/* HİKÂYEMİZ */}
-
+    story: (
       <section className="about-story">
-        <div
-          className="about-story__container"
-          data-reveal
-        >
-          <span className="about-section-eyebrow">
-            Hikâyemiz
-          </span>
+        <div className="about-story__container" data-reveal>
+          {story.eyebrow && <span className="about-section-eyebrow">{story.eyebrow}</span>}
 
-          <h2>Fikirden Ekosisteme</h2>
+          <h2>{story.title}</h2>
 
-          <p>
-            Her şey restoranlardaki sipariş karmaşasını ve
-            iletişim kopukluklarını gözlemlememizle başladı.
-            Basit bir dijital menü fikriyle yola çıktık; ancak
-            gerçek çözümün birbirinden kopuk araçlar değil,
-            birleşik bir sistem olduğunu gördük. Bugün Şükran
-            App; QR siparişten online ödemeye, mutfak
-            ekranlarından gelişmiş yönetim panellerine kadar
-            büyüyen bir restoran ekosistemine dönüştü.
-          </p>
+          {story.text && <p>{story.text}</p>}
 
           <div className="about-story__metrics">
-            {storyMetrics.map((metric) => (
-              <div key={metric.label}>
+            {(story.metrics ?? []).filter((metric) => metric?.label).map((metric, index) => (
+              <div key={`${index}-${metric.label}`}>
                 <strong>{metric.value}</strong>
                 <span>{metric.label}</span>
               </div>
@@ -371,269 +125,182 @@ function About() {
           </div>
         </div>
       </section>
+    ),
 
-      {/* VİZYON VE MİSYON */}
-
+    vision: (
       <section className="about-vision">
         <div className="about-container about-vision__grid">
           <article data-reveal>
-            <span className="material-symbols-outlined">
-              visibility
-            </span>
-
-            <small>Gelecek Hedefimiz</small>
-
-            <h2>Vizyonumuz</h2>
-
-            <p>
-              Restoran teknolojisinde ölçeği ne olursa olsun
-              her işletme için erişilebilir, güvenilir ve
-              sürdürülebilir bir dünya standardı oluşturmak.
-            </p>
+            <span className="material-symbols-outlined">{vision.visionIcon || 'visibility'}</span>
+            <small>{vision.visionEyebrow}</small>
+            <h2>{vision.visionTitle}</h2>
+            <p>{vision.visionText}</p>
           </article>
 
           <article data-reveal>
-            <span className="material-symbols-outlined">
-              rocket_launch
-            </span>
-
-            <small>Günlük Amacımız</small>
-
-            <h2>Misyonumuz</h2>
-
-            <p>
-              Operasyonel süreçleri teknolojiyle
-              sadeleştirirken işletme sahiplerinin kontrolünü
-              artırmak ve müşteri deneyimini daha güçlü hale
-              getirmek.
-            </p>
+            <span className="material-symbols-outlined">{vision.missionIcon || 'rocket_launch'}</span>
+            <small>{vision.missionEyebrow}</small>
+            <h2>{vision.missionTitle}</h2>
+            <p>{vision.missionText}</p>
           </article>
         </div>
       </section>
+    ),
 
-      {/* OPERASYONEL PROBLEMLER */}
-
+    problems: (
       <section className="about-problems">
         <div className="about-container">
-          <div
-            className="about-section-heading"
-            data-reveal
-          >
-            <span>Operasyonel Problemler</span>
-
-            <h2>
-              Restoran Operasyonundaki Gerçek Sorunlara Çözüm
-              Üretiyoruz
-            </h2>
-
-            <p>
-              Geleneksel yöntemlerin yarattığı darboğazları
-              teknolojiyle aşarak işletmenin her noktasında
-              verimliliği ve müşteri memnuniyetini artırıyoruz.
-            </p>
+          <div className="about-section-heading" data-reveal>
+            <span>{problems.eyebrow}</span>
+            <h2>{problems.title}</h2>
+            {problems.description && <p>{problems.description}</p>}
           </div>
 
           <div className="about-problems__grid">
-            {operationalProblems.map((problem) => (
+            {(problems.items ?? []).filter((item) => item?.title).map((item, index) => (
               <article
-                className={`about-problem-card about-problem-card--${problem.size} ${
-                  problem.dark
-                    ? 'about-problem-card--dark'
-                    : ''
+                className={`about-problem-card about-problem-card--${PROBLEM_SIZES.has(item.size) ? item.size : 'medium'} ${
+                  item.dark ? 'about-problem-card--dark' : ''
                 }`}
-                key={problem.id}
+                key={`${index}-${item.title}`}
                 data-reveal
               >
                 <div>
-                  <span className="material-symbols-outlined">
-                    {problem.icon}
-                  </span>
-
-                  <h3>{problem.title}</h3>
-
-                  <p>{problem.description}</p>
+                  <span className="material-symbols-outlined">{item.icon}</span>
+                  <h3>{item.title}</h3>
+                  <p>{item.text}</p>
                 </div>
 
-                <div className="about-problem-card__solution">
-                  <span>Çözüm</span>
-                  <p>{problem.solution}</p>
-                </div>
+                {item.solution && (
+                  <div className="about-problem-card__solution">
+                    <span>{problems.solutionLabel || 'Çözüm'}</span>
+                    <p>{item.solution}</p>
+                  </div>
+                )}
               </article>
             ))}
           </div>
         </div>
       </section>
+    ),
 
-      {/* KURUMSAL DEĞERLER */}
-
+    values: (
       <section className="about-values">
         <div className="about-container">
-          <div
-            className="about-section-heading"
-            data-reveal
-          >
-            <span>İlkelerimiz</span>
-            <h2>Kurumsal Değerlerimiz</h2>
+          <div className="about-section-heading" data-reveal>
+            <span>{values.eyebrow}</span>
+            <h2>{values.title}</h2>
           </div>
 
           <div className="about-values__list">
-            {corporateValues.map((value) => (
-              <article
-                key={value.number}
-                data-reveal
-              >
-                <span>{value.number}</span>
-
-                <h3>{value.title}</h3>
-
-                <p>{value.description}</p>
+            {(values.items ?? []).filter((item) => item?.title).map((item, index) => (
+              <article key={`${index}-${item.title}`} data-reveal>
+                <span>{item.number}</span>
+                <h3>{item.title}</h3>
+                <p>{item.text}</p>
               </article>
             ))}
           </div>
         </div>
       </section>
+    ),
 
-      {/* KİMLER İÇİN */}
-
+    businesses: (
       <section className="about-businesses">
         <div className="about-container">
-          <div
-            className="about-businesses__heading"
-            data-reveal
-          >
-            <span className="about-section-eyebrow">
-              Esnek ve Ölçeklenebilir
-            </span>
+          <div className="about-businesses__heading" data-reveal>
+            {businesses.eyebrow && <span className="about-section-eyebrow">{businesses.eyebrow}</span>}
 
             <h2>
-              Her Ölçekteki
-              <span> Gastronomi </span>
-              İşletmesi İçin
+              {businesses.titleBefore}
+              {businesses.titleAccent && <span> {businesses.titleAccent} </span>}
+              {businesses.titleAfter}
             </h2>
           </div>
 
           <div className="about-businesses__grid">
-            {businessTypes.map((businessType) => (
-              <article
-                key={businessType.title}
-                data-reveal
-              >
-                <span className="material-symbols-outlined">
-                  {businessType.icon}
-                </span>
-
-                <h3>{businessType.title}</h3>
-
-                <p>{businessType.description}</p>
+            {(businesses.items ?? []).filter((item) => item?.title).map((item, index) => (
+              <article key={`${index}-${item.title}`} data-reveal>
+                <span className="material-symbols-outlined">{item.icon}</span>
+                <h3>{item.title}</h3>
+                <p>{item.text}</p>
               </article>
             ))}
           </div>
         </div>
       </section>
+    ),
 
-      {/* NASIL ÇALIŞIYORUZ */}
-
+    working: (
       <section className="about-working">
         <div className="about-container">
-          <div
-            className="about-working__heading"
-            data-reveal
-          >
+          <div className="about-working__heading" data-reveal>
             <div>
-              <span>Ürün Yaklaşımımız</span>
-              <h2>Nasıl Çalışıyoruz?</h2>
+              <span>{working.eyebrow}</span>
+              <h2>{working.title}</h2>
             </div>
 
-            <p>
-              İhtiyaçlarınızı analiz ediyor, işletmenize uygun
-              teknolojik yol haritasını birlikte oluşturuyoruz.
-            </p>
+            {working.description && <p>{working.description}</p>}
           </div>
 
           <div className="about-working__steps">
             <div className="about-working__line" />
 
-            {workingSteps.map((workingStep) => (
-              <article
-                key={workingStep.number}
-                data-reveal
-              >
-                <span>{workingStep.number}</span>
-
-                <h3>{workingStep.title}</h3>
-
-                <p>{workingStep.description}</p>
+            {(working.steps ?? []).filter((step) => step?.title).map((step, index) => (
+              <article key={`${index}-${step.title}`} data-reveal>
+                <span>{step.number}</span>
+                <h3>{step.title}</h3>
+                <p>{step.text}</p>
               </article>
             ))}
           </div>
         </div>
       </section>
+    ),
 
-      {/* MANİFESTO */}
-
+    manifesto: (
       <section className="about-manifesto">
         <div className="about-manifesto__decoration" />
 
-        <div
-          className="about-manifesto__content"
-          data-reveal
-        >
-          <span className="material-symbols-outlined">
-            format_quote
-          </span>
+        <div className="about-manifesto__content" data-reveal>
+          <span className="material-symbols-outlined">format_quote</span>
 
           <blockquote>
-            Teknolojiyi restoranların işleyişini
-            karmaşıklaştırmak için değil,
-            <strong> sadeleştirmek </strong>
-            için kullanıyoruz.
+            {manifesto.textBefore}
+            {manifesto.textAccent && <strong> {manifesto.textAccent} </strong>}
+            {manifesto.textAfter}
           </blockquote>
 
-          <div>
-            <span />
-            <small>Şükran App Manifestosu</small>
-            <span />
-          </div>
+          {manifesto.signature && (
+            <div>
+              <span />
+              <small>{manifesto.signature}</small>
+              <span />
+            </div>
+          )}
         </div>
       </section>
+    ),
 
-      {/* SON CTA */}
-
+    finalCta: (
       <section className="about-final-cta">
-        <div
-          className="about-final-cta__card"
-          data-reveal
-        >
+        <div className="about-final-cta__card" data-reveal>
           <div>
-            <span className="about-section-eyebrow">
-              Birlikte Büyüyelim
-            </span>
-
-            <h2>Geleceği Beraber İnşa Edelim</h2>
-
-            <p>
-              İşletmenizi bir sonraki seviyeye taşımak için
-              Şükran App deneyimiyle tanışın.
-            </p>
+            {finalCta.eyebrow && <span className="about-section-eyebrow">{finalCta.eyebrow}</span>}
+            <h2>{finalCta.title}</h2>
+            {finalCta.description && <p>{finalCta.description}</p>}
           </div>
 
-          <div className="about-final-cta__actions">
-            <Link
-              to="/hizmetler"
-              className="about-button about-button--brass"
-            >
-              Hizmetleri İncele
-            </Link>
-
-            <Link
-              to="/iletisim"
-              className="about-button about-button--light-outline"
-            >
-              Sunum Talep Et
-            </Link>
-          </div>
+          <div className="about-final-cta__actions">{buttons(finalCta, false)}</div>
         </div>
       </section>
+    ),
+  };
+
+  return (
+    <div className="about-page">
+      {orderedSections(sections, page, ABOUT_SECTIONS, 'about')}
+      <Blocks blocks={page.extraBlocks} scope="block:about" />
     </div>
   );
 }

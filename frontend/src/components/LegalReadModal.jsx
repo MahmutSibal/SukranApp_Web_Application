@@ -53,9 +53,9 @@ function LegalReadDialog({ title, documents, onAccept, onClose }) {
         aria-labelledby="legal-read-title"
         className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
       >
-        <header className="flex items-start justify-between gap-3 bg-[#002819] px-5 py-4 text-white">
+        <header className="flex items-start justify-between gap-3 bg-th-brand-dark px-5 py-4 text-white">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-widest text-[#FED65B]">{company.name}</p>
+            <p className="text-[11px] font-bold uppercase tracking-widest text-th-accent-light">{company.name}</p>
             <h2 id="legal-read-title" className="mt-1 text-lg font-bold">
               {title}
             </h2>
@@ -73,13 +73,13 @@ function LegalReadDialog({ title, documents, onAccept, onClose }) {
             return (
               <article key={path} className="space-y-4">
                 <div>
-                  <h3 className="text-base font-bold text-[#002819]">{page.title}</h3>
-                  {!sections && <p className="mt-1 text-sm text-[#404943]">{page.intro}</p>}
+                  <h3 className="text-base font-bold text-th-brand-dark">{page.title}</h3>
+                  {!sections && <p className="mt-1 text-sm text-th-muted-strong">{page.intro}</p>}
                 </div>
                 {list.map(([heading, content]) => (
                   <section key={heading}>
-                    <h4 className="border-l-4 border-[#FED65B] pl-3 text-sm font-bold text-[#002819]">{heading}</h4>
-                    <p className="mt-1.5 break-words text-sm leading-6 text-[#404943]">{content}</p>
+                    <h4 className="border-l-4 border-th-accent-light pl-3 text-sm font-bold text-th-brand-dark">{heading}</h4>
+                    <p className="mt-1.5 break-words text-sm leading-6 text-th-muted-strong">{content}</p>
                   </section>
                 ))}
               </article>
@@ -87,7 +87,7 @@ function LegalReadDialog({ title, documents, onAccept, onClose }) {
           })}
         </div>
 
-        <footer className="border-t border-[#DFE4E0] px-5 py-4">
+        <footer className="border-t border-th-line px-5 py-4">
           {!reachedEnd && (
             <p className="mb-2 text-xs text-[#5B635D]">Onaylamak için metni sonuna kadar okuyun.</p>
           )}
@@ -95,7 +95,7 @@ function LegalReadDialog({ title, documents, onAccept, onClose }) {
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-[#DFE4E0] px-4 py-2.5 text-sm font-semibold text-[#404943] hover:bg-[#F1F4F2]"
+              className="rounded-xl border border-th-line px-4 py-2.5 text-sm font-semibold text-th-muted-strong hover:bg-[#F1F4F2]"
             >
               Vazgeç
             </button>
@@ -103,7 +103,7 @@ function LegalReadDialog({ title, documents, onAccept, onClose }) {
               type="button"
               disabled={!reachedEnd}
               onClick={onAccept}
-              className="rounded-xl bg-[#002819] px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-xl bg-th-brand-dark px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
             >
               Okudum, anladım, kabul ediyorum
             </button>

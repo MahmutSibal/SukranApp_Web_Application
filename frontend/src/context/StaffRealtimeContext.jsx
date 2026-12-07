@@ -69,8 +69,8 @@ function StaffAlerts({ calls, notices, onDismissCall, onDismissNotice, onOpenNot
       aria-live="assertive"
     >
       {calls.map((call) => (
-        <div key={call.key} className="flex items-center gap-3 rounded-xl border-2 border-[#D4AF37] bg-[#1A1A1A] p-3 text-white shadow-2xl">
-          <span className="material-symbols-outlined animate-pulse text-3xl text-[#D4AF37]">
+        <div key={call.key} className="flex items-center gap-3 rounded-xl border-2 border-th-accent bg-th-ink p-3 text-white shadow-2xl">
+          <span className="material-symbols-outlined animate-pulse text-3xl text-th-accent">
             {call.reason === 1 ? 'receipt_long' : 'room_service'}
           </span>
           <div className="min-w-0 flex-1">
@@ -85,15 +85,15 @@ function StaffAlerts({ calls, notices, onDismissCall, onDismissNotice, onOpenNot
           <button
             type="button"
             onClick={() => onDismissCall(call.tableNo)}
-            className="shrink-0 rounded-lg bg-[#D4AF37] px-3 py-1.5 text-xs font-bold text-[#1A1A1A]"
+            className="shrink-0 rounded-lg bg-th-accent px-3 py-1.5 text-xs font-bold text-th-ink"
           >
             Tamam
           </button>
         </div>
       ))}
       {notices.map((notice) => (
-        <div key={notice.id} className="flex items-center gap-3 rounded-xl border border-neutral-700 bg-[#1A1A1A] p-3 text-white shadow-2xl">
-          <span className="material-symbols-outlined text-3xl text-[#D4AF37]">{notice.icon}</span>
+        <div key={notice.id} className="flex items-center gap-3 rounded-xl border border-neutral-700 bg-th-ink p-3 text-white shadow-2xl">
+          <span className="material-symbols-outlined text-3xl text-th-accent">{notice.icon}</span>
           <button type="button" onClick={() => onOpenNotice(notice)} className="min-w-0 flex-1 text-left">
             <p className="text-sm font-bold">{notice.title}</p>
             {notice.body && <p className="text-xs text-neutral-400">{notice.body}</p>}

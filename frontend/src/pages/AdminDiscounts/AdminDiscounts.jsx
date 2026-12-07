@@ -94,7 +94,7 @@ export default function AdminDiscounts() {
             type="checkbox"
             checked={form.enabled}
             onChange={(event) => setForm((prev) => ({ ...prev, enabled: event.target.checked }))}
-            className="h-6 w-6 accent-[#002819]"
+            className="h-6 w-6 accent-th-brand-dark"
           />
         </label>
 
@@ -141,7 +141,7 @@ export default function AdminDiscounts() {
             step={5}
             value={form.busyThresholdPercent}
             onChange={(event) => setForm((prev) => ({ ...prev, busyThresholdPercent: Number(event.target.value) }))}
-            className="mt-3 w-full accent-[#002819]"
+            className="mt-3 w-full accent-th-brand-dark"
           />
           <p className="mt-1 text-body-sm text-on-surface-variant">
             Masaların %{form.busyThresholdPercent} kadarı doluyken yeni açılan masalara indirim verilmez.

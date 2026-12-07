@@ -10,6 +10,7 @@ const HOME_BY_ROLE = {
   [ROLES.RestaurantOwner]: '/admin',
   [ROLES.SuperAdmin]: '/super-admin',
   [ROLES.Developer]: '/developer',
+  [ROLES.Designer]: '/designer',
   [ROLES.Kitchen]: '/kitchen',
   [ROLES.Waiter]: '/kitchen',
 };
@@ -20,6 +21,7 @@ const ROLE_LABEL = {
   [ROLES.Kitchen]: 'Mutfak Personeli',
   [ROLES.Waiter]: 'Garson',
   [ROLES.Developer]: 'Developer',
+  [ROLES.Designer]: 'Tasarımcı',
   [ROLES.Customer]: 'Müşteri',
 };
 

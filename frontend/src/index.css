@@ -1,6 +1,26 @@
-
-
-
+/* Tema değişkenlerinin varsayılanları (Tasarımcı teması yüklenince <html> üzerine yazılır).
+   Değerler "R G B" biçimindedir: Tailwind opaklık ekleyebilsin (bg-th-brand/10). */
+:root {
+  --t-brand: 6 64 43;
+  --t-brandDark: 0 40 25;
+  --t-accent: 212 175 55;
+  --t-accentLight: 254 214 91;
+  --t-background: 248 249 250;
+  --t-surface: 255 255 255;
+  --t-text: 25 28 29;
+  --t-ink: 26 26 26;
+  --t-muted: 89 99 93;
+  --t-mutedStrong: 64 73 67;
+  --t-line: 223 228 224;
+  --t-heading-font: 'Montserrat', sans-serif;
+  --t-body-font: 'Inter', sans-serif;
+  --t-heading-weight: 700;
+  --t-radius: 12px;
+  --t-radius-scale: 1;
+  --t-button-radius: 8px;
+  --t-base-font-size: 16px;
+  --t-content-width: 1280px;
+}
 
 body {
   margin: 0;

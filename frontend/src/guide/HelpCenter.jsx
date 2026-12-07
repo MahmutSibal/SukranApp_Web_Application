@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { ROLE_LABEL } from '../api/roles.js';
 import { ROLE_GUIDES, findPageGuide, guidesForRole } from './guideContent.js';
+import { useSiteDesign } from '../siteDesign/context.js';
 
 /**
  * Etkileşimli kullanım kılavuzu. Uygulamanın her sayfasında bir "?" düğmesi gösterir:
@@ -158,7 +159,7 @@ function Tour({ steps, onClose }) {
           <button
             type="button"
             onClick={() => (isLast ? onClose() : setIndex((value) => value + 1))}
-            className="px-4 py-1.5 rounded-md bg-[#06402b] text-white text-[13px] font-semibold"
+            className="px-4 py-1.5 rounded-md bg-th-brand text-white text-[13px] font-semibold"
           >
             {isLast ? 'Turu bitir' : 'İleri'}
           </button>
@@ -193,7 +194,7 @@ function GuideSection({ guide, onStartTour }) {
           <ol className="flex flex-col gap-2">
             {guide.steps.map((step, index) => (
               <li key={step} className="flex gap-3 text-[14px] text-slate-700 leading-relaxed">
-                <span className="flex-none w-6 h-6 rounded-full bg-[#06402b] text-white text-[12px] font-semibold flex items-center justify-center">
+                <span className="flex-none w-6 h-6 rounded-full bg-th-brand text-white text-[12px] font-semibold flex items-center justify-center">
                   {index + 1}
                 </span>
                 <span>{step}</span>
@@ -232,7 +233,15 @@ function GuideSection({ guide, onStartTour }) {
   );
 }
 
+/** Tasarım önizlemesinde (iframe) ve Tasarım Stüdyosunda kılavuz gösterilmez. */
 export default function HelpCenter() {
+  const { isPreview } = useSiteDesign();
+  const { pathname } = useLocation();
+  if (isPreview || pathname.startsWith('/designer')) return null;
+  return <HelpCenterInner />;
+}
+
+function HelpCenterInner() {
   const location = useLocation();
   const { user } = useAuth();
   const role = user?.role ?? null;
@@ -300,7 +309,7 @@ function HelpCenterForPage({ pageGuide, role }) {
               <p className="font-semibold">{pageGuide.title}</p>
               <p className="text-slate-600 mt-1">Bu sayfa nasıl kullanılır? Kılavuza ve etkileşimli tura göz atın.</p>
               <div className="flex gap-2 mt-2">
-                <button type="button" onClick={openDrawer} className="px-3 py-1 rounded-md bg-[#06402b] text-white font-semibold">
+                <button type="button" onClick={openDrawer} className="px-3 py-1 rounded-md bg-th-brand text-white font-semibold">
                   Göster
                 </button>
                 <button type="button" onClick={dismissHint} className="px-3 py-1 rounded-md border border-slate-300">
@@ -312,7 +321,7 @@ function HelpCenterForPage({ pageGuide, role }) {
           <button
             type="button"
             onClick={() => (isOpen ? setIsOpen(false) : openDrawer())}
-            className="w-12 h-12 rounded-full bg-[#06402b] text-white shadow-lg hover:scale-105 transition-transform flex items-center justify-center"
+            className="w-12 h-12 rounded-full bg-th-brand text-white shadow-lg hover:scale-105 transition-transform flex items-center justify-center"
             aria-label="Kullanım kılavuzu"
             title="Kullanım kılavuzu"
           >
@@ -325,7 +334,7 @@ function HelpCenterForPage({ pageGuide, role }) {
         <div className="fixed inset-0 z-[1600]">
           <button type="button" className="absolute inset-0 bg-slate-900/40" aria-label="Kılavuzu kapat" onClick={() => setIsOpen(false)} />
           <aside className="absolute right-0 top-0 h-full w-full max-w-[440px] bg-white shadow-2xl flex flex-col" role="dialog" aria-label="Kullanım kılavuzu">
-            <div className="px-5 py-4 bg-[#06402b] text-white flex items-start justify-between gap-3">
+            <div className="px-5 py-4 bg-th-brand text-white flex items-start justify-between gap-3">
               <div>
                 <p className="text-[12px] opacity-80">Şükran App</p>
                 <h2 className="font-semibold text-[18px]">Kullanım Kılavuzu</h2>
@@ -343,7 +352,7 @@ function HelpCenterForPage({ pageGuide, role }) {
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Kılavuzda ara (ör. QR kod, personel, iade)"
-                  className="w-full pl-10 pr-3 py-2 rounded-lg border border-slate-300 text-[14px] outline-none focus:border-[#06402b]"
+                  className="w-full pl-10 pr-3 py-2 rounded-lg border border-slate-300 text-[14px] outline-none focus:border-th-brand"
                 />
               </div>
               {!search && (
@@ -360,7 +369,7 @@ function HelpCenterForPage({ pageGuide, role }) {
                         setTab(key);
                         setSelectedGuide(null);
                       }}
-                      className={`px-3 py-2 text-[13px] font-semibold border-b-2 -mb-px ${tab === key ? 'border-[#06402b] text-[#06402b]' : 'border-transparent text-slate-500'}`}
+                      className={`px-3 py-2 text-[13px] font-semibold border-b-2 -mb-px ${tab === key ? 'border-th-brand text-th-brand' : 'border-transparent text-slate-500'}`}
                     >
                       {label}
                     </button>
@@ -407,7 +416,7 @@ function HelpCenterForPage({ pageGuide, role }) {
               ) : shownGuide ? (
                 <div className="flex flex-col gap-4">
                   {selectedGuide && selectedGuide !== pageGuide && (
-                    <button type="button" onClick={() => setSelectedGuide(null)} className="self-start text-[13px] text-[#06402b] font-semibold inline-flex items-center gap-1">
+                    <button type="button" onClick={() => setSelectedGuide(null)} className="self-start text-[13px] text-th-brand font-semibold inline-flex items-center gap-1">
                       <span className="material-symbols-outlined text-[18px]">arrow_back</span>
                       Bu sayfanın kılavuzuna dön
                     </button>
@@ -417,7 +426,7 @@ function HelpCenterForPage({ pageGuide, role }) {
                     onStartTour={() => (shownGuide === pageGuide ? startTour(shownGuide) : undefined)}
                   />
                   {selectedGuide && selectedGuide !== pageGuide && selectedGuide.link && (
-                    <Link to={selectedGuide.link} onClick={() => setIsOpen(false)} className="self-start px-4 py-2 rounded-lg border border-[#06402b] text-[#06402b] text-[14px] font-semibold">
+                    <Link to={selectedGuide.link} onClick={() => setIsOpen(false)} className="self-start px-4 py-2 rounded-lg border border-th-brand text-th-brand text-[14px] font-semibold">
                       Bu sayfaya git
                     </Link>
                   )}
@@ -440,14 +449,14 @@ function GuideList({ guides, onSelect, showLinks = false }) {
     <ul className="flex flex-col gap-2">
       {guides.map((guide) => (
         <li key={guide.id}>
-          <div className="w-full rounded-lg border border-slate-200 hover:border-[#06402b] p-3 flex items-start gap-3">
-            <span className="material-symbols-outlined text-[#06402b]">{guide.icon ?? 'article'}</span>
+          <div className="w-full rounded-lg border border-slate-200 hover:border-th-brand p-3 flex items-start gap-3">
+            <span className="material-symbols-outlined text-th-brand">{guide.icon ?? 'article'}</span>
             <button type="button" onClick={() => onSelect(guide)} className="flex-1 text-left">
               <p className="font-semibold text-[14px] text-slate-900">{guide.title}</p>
               <p className="text-[12px] text-slate-500 line-clamp-2">{guide.summary}</p>
             </button>
             {showLinks && guide.link && (
-              <Link to={guide.link} className="text-[12px] text-[#06402b] font-semibold whitespace-nowrap">Git</Link>
+              <Link to={guide.link} className="text-[12px] text-th-brand font-semibold whitespace-nowrap">Git</Link>
             )}
           </div>
         </li>

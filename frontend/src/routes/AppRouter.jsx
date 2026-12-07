@@ -20,6 +20,9 @@ import { ROLES } from '../api/auth.js';
 
 import PublicLayout from '../layouts/PublicLayout/PublicLayout.jsx';
 import Home from '../pages/Home/Home.jsx';
+import CustomPage from '../pages/CustomPage/CustomPage.jsx';
+import DesignerPanel from '../pages/Designer/DesignerPanel.jsx';
+import SuperAdminDesign from '../pages/SuperAdminDesign/SuperAdminDesign.jsx';
 import Services from '../pages/Services/Services.jsx';
 import About from '../pages/About/About.jsx';
 import Contact from '../pages/Contact/Contact.jsx';
@@ -188,6 +191,7 @@ export default function AppRouter() {
 <Route path="kampanya-bildirimleri" element={<LegalPage />} />
 <Route path="cerez-politikasi" element={<LegalPage />} />
 <Route path="kampanya-iptal" element={<CampaignUnsubscribe />} />
+          <Route path="sayfa/:slug" element={<CustomPage />} />
         </Route>
 
         {/* Navbar ve footer kullanılmayan üyelik sayfaları */}
@@ -353,6 +357,10 @@ export default function AppRouter() {
         </Route>
 
         {/* Developer paneli: yalnızca Developer rolü (girişte iki adımlı doğrulama zorunlu) */}
+        <Route element={<ProtectedRoute roles={[ROLES.Designer, ROLES.SuperAdmin]} />}>
+          <Route path="/designer" element={<DesignerPanel />} />
+        </Route>
+
         <Route element={<ProtectedRoute roles={[ROLES.Developer]} />}>
           <Route path="/developer" element={<DeveloperPanel />} />
         </Route>
@@ -417,6 +425,7 @@ export default function AppRouter() {
           <Route path="plans" element={<SuperAdminPlans />} />
           <Route path="campaigns" element={<SuperAdminCampaigns />} />
           <Route path="approvals" element={<SuperAdminApprovals />} />
+          <Route path="design" element={<SuperAdminDesign />} />
         </Route>
         </Route>
 

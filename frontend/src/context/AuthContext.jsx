@@ -18,6 +18,8 @@ export function homePathForRole(role) {
       return '/super-admin';
     case ROLES.Developer:
       return '/developer';
+    case ROLES.Designer:
+      return '/designer';
     case ROLES.RestaurantOwner:
       return '/admin';
     case ROLES.Kitchen:

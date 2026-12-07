@@ -10,6 +10,8 @@ export const ROLES = {
   Waiter: 16,
   // Teknik ekip: yalnızca Developer paneli (sunucu ve servis sağlığı).
   Developer: 32,
+  // Tasarımcı: herkese açık sitenin görünümü ve içeriği (yayın SuperAdmin onayıyla).
+  Designer: 64,
 };
 
 export const authApi = {

@@ -7,6 +7,7 @@ import PhoneVerificationDialog from '../../components/PhoneVerificationDialog.js
 import HumanVerification from '../../components/HumanVerification.jsx';
 import LegalReadModal from '../../components/LegalReadModal.jsx';
 import { phoneVerificationApi } from '../../api/phoneVerification.js';
+import { useSiteDesign } from '../../siteDesign/context.js';
 import './Register.css';
 
 /** Onay kutularının okutulacak metinleri. */
@@ -29,39 +30,6 @@ const READ_MODALS = {
     documents: [{ path: '/kampanya-bildirimleri' }],
   },
 };
-
-const registerBenefits = [
-  {
-    icon: 'speed',
-    title: 'Hızlı Kurulum',
-    description:
-      'Teknik karmaşayla uğraşmadan kısa sürede kullanıma başlayın.',
-  },
-  {
-    icon: 'qr_code_2',
-    title: 'QR Menü',
-    description:
-      'Müşterilerinize temassız ve modern bir menü deneyimi sunun.',
-  },
-  {
-    icon: 'account_balance_wallet',
-    title: 'Güvenli Online Ödeme',
-    description:
-      'Sipariş ödemelerini güvenli altyapı üzerinden alın.',
-  },
-  {
-    icon: 'soup_kitchen',
-    title: 'Mutfak ve Garson Panelleri',
-    description:
-      'Sipariş hazırlama ve servis sürecini tek sistemde yönetin.',
-  },
-  {
-    icon: 'monitoring',
-    title: 'Anlık Raporlama',
-    description:
-      'Gelir, sipariş ve işletme performansınızı kolayca takip edin.',
-  },
-];
 
 function calculatePasswordStrength(password) {
   if (!password) {
@@ -120,6 +88,11 @@ function Register() {
   const [captcha, setCaptcha] = useState({ required: false, token: '' });
   const captchaRef = useRef(null);
   const navigate = useNavigate();
+  const { design } = useSiteDesign();
+  const content = design.auth?.register ?? {};
+  const brandName = design.site?.name || 'Şükran App';
+  const brandLogo = design.site?.logo || '/sukranapp.webp?v=3';
+  const overlay = Math.max(40, Math.min(100, Number(content.overlayOpacity ?? 100))) / 100;
   const [password, setPassword] = useState('');
 
   // Şifre tekrarı sorulmaz: "göster" düğmesi ve güç göstergesi yazım hatasını
@@ -306,56 +279,45 @@ function Register() {
     <main className="register-page">
       {/* SOL MARKA ALANI */}
 
-      <section className="register-showcase">
+      <section className="register-showcase" data-design-id="auth:register" data-design-label="Kayıt tanıtım alanı">
         <img
-          src="/images/kayit-restoran.jpg"
+          src={content.showcaseImage || '/images/kayit-restoran.jpg'}
           alt=""
           className="register-showcase__background"
         />
 
-        <div className="register-showcase__overlay" />
+        <div className="register-showcase__overlay" style={{ opacity: overlay }} />
 
         <div className="register-showcase__content">
           <div className="register-showcase__top">
             <Link
               to="/"
               className="register-brand"
-              aria-label="Şükran App ana sayfa"
+              aria-label={`${brandName} ana sayfa`}
             >
-              <img
-                src="/sukranapp.webp?v=3"
-                alt="Şükran App"
-              />
+              <img src={brandLogo} alt={brandName} />
 
-              <span>Şükran App</span>
+              <span>{brandName}</span>
             </Link>
 
-            <span className="register-showcase__badge">
-              Yeni Nesil Restoran Yönetimi
-            </span>
+            {content.badge && <span className="register-showcase__badge">{content.badge}</span>}
           </div>
 
           <div className="register-showcase__main">
-            <span className="register-showcase__eyebrow">
-              İşletmenizi Geleceğe Taşıyın
-            </span>
+            {content.eyebrow && <span className="register-showcase__eyebrow">{content.eyebrow}</span>}
 
             <h1>
-              Restoranınızın Dijital Dönüşümünü
-              <span> Bugün Başlatın</span>
+              {content.title}
+              {content.titleAccent && <span> {content.titleAccent}</span>}
             </h1>
 
-            <p className="register-showcase__description">
-              QR menü, güvenli ödeme, mutfak ve garson
-              panelleriyle işletmenizin bütün operasyonunu tek
-              sistemde yönetin.
-            </p>
+            {content.description && <p className="register-showcase__description">{content.description}</p>}
 
             <div className="register-benefits">
-              {registerBenefits.map((benefit) => (
+              {(content.benefits ?? []).filter((benefit) => benefit?.title).map((benefit, index) => (
                 <div
                   className="register-benefit"
-                  key={benefit.title}
+                  key={`${index}-${benefit.title}`}
                 >
                   <span className="register-benefit__icon">
                     <span className="material-symbols-outlined">
@@ -365,7 +327,7 @@ function Register() {
 
                   <div>
                     <strong>{benefit.title}</strong>
-                    <p>{benefit.description}</p>
+                    {benefit.text && <p>{benefit.text}</p>}
                   </div>
                 </div>
               ))}
@@ -377,9 +339,7 @@ function Register() {
               lock
             </span>
 
-            <span>
-              Bilgileriniz güvenli şekilde korunur.
-            </span>
+            <span>{content.showcaseNote}</span>
           </div>
         </div>
       </section>
@@ -395,7 +355,7 @@ function Register() {
             arrow_back
           </span>
 
-          Ana Sayfaya Dön
+          {content.homeLabel || 'Ana Sayfaya Dön'}
         </Link>
 
         <div className="register-form-wrapper">
@@ -404,31 +364,25 @@ function Register() {
               to="/"
               className="register-brand"
             >
-              <img
-                src="/sukranapp.webp?v=3"
-                alt="Şükran App"
-              />
+              <img src={brandLogo} alt={brandName} />
 
-              <span>Şükran App</span>
+              <span>{brandName}</span>
             </Link>
           </div>
 
           <div className="register-form-card">
-            <header className="register-form-card__header">
-              <span>İşletme Hesabı Oluşturun</span>
+            <header className="register-form-card__header" data-design-id="auth:register:form" data-design-label="Kayıt formu başlığı">
+              {content.formEyebrow && <span>{content.formEyebrow}</span>}
 
-              <h2>Şükran App’e Kayıt Olun</h2>
+              <h2>{content.formTitle}</h2>
 
-              <p>
-                İşletme bilgilerinizi girerek hesabınızı
-                oluşturun.
-              </p>
+              {content.formSubtitle && <p>{content.formSubtitle}</p>}
 
               <div className="register-form-card__login">
-                Zaten hesabınız var mı?
+                {content.loginPrompt}
 
                 <Link to="/giris-yap">
-                  Giriş Yap
+                  {content.loginLabel || 'Giriş Yap'}
                 </Link>
               </div>
             </header>
@@ -786,15 +740,13 @@ function Register() {
                 encrypted
               </span>
 
-              <span>
-                Bağlantınız güvenli şekilde şifrelenmektedir.
-              </span>
+              <span>{content.secureNote}</span>
             </div>
 
           </div>
 
           <p className="register-mobile-copyright">
-            © 2026 Şükran App. Tüm hakları saklıdır.
+            © {new Date().getFullYear()} {brandName}. Tüm hakları saklıdır.
           </p>
         </div>
       </section>

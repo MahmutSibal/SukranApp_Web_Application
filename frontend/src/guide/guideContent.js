@@ -16,7 +16,7 @@ const OWNER = [ROLES.RestaurantOwner];
 const STAFF = [ROLES.Kitchen, ROLES.Waiter];
 const SUPER = [ROLES.SuperAdmin];
 const DEV = [ROLES.Developer];
-const SIGNED_IN = [ROLES.RestaurantOwner, ROLES.Kitchen, ROLES.Waiter, ROLES.SuperAdmin, ROLES.Developer, ROLES.Customer];
+const SIGNED_IN = [ROLES.RestaurantOwner, ROLES.Kitchen, ROLES.Waiter, ROLES.SuperAdmin, ROLES.Developer, ROLES.Designer, ROLES.Customer];
 
 const SIDEBAR_STEP = {
   selector: 'aside nav',

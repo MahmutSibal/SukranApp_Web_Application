@@ -58,7 +58,7 @@ export default function RecoveryCodesView({ codes, onDone, doneLabel = 'Kaydetti
         type="button"
         onClick={onDone}
         disabled={!saved}
-        className="px-4 py-2 rounded-lg bg-[#06402b] text-white text-[14px] font-semibold disabled:opacity-40"
+        className="px-4 py-2 rounded-lg bg-th-brand text-white text-[14px] font-semibold disabled:opacity-40"
       >
         {doneLabel}
       </button>

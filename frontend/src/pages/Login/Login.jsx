@@ -6,22 +6,9 @@ import { ApiError } from '../../api/client.js';
 import { EMAIL_PATTERN, loginErrorMessage } from './loginErrors.js';
 import HumanVerification from '../../components/HumanVerification.jsx';
 import TwoFactorCard from '../../components/TwoFactorCard.jsx';
+import { useSiteDesign } from '../../siteDesign/context.js';
+import SmartLink from '../../siteDesign/SmartLink.jsx';
 import './Login.css';
-
-const loginFeatures = [
-  {
-    icon: 'verified_user',
-    text: 'Güvenli hesap erişimi',
-  },
-  {
-    icon: 'badge',
-    text: 'Rol bazlı panel yönetimi',
-  },
-  {
-    icon: 'devices',
-    text: 'Tüm cihazlardan tam kontrol',
-  },
-];
 
 const SLOW_LOGIN_MS = 6000;
 
@@ -29,6 +16,11 @@ export default function Login({ recovery = false, resetPassword = false }) {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const { design } = useSiteDesign();
+  const content = design.auth?.login ?? {};
+  const brandName = design.site?.name || 'Şükran App';
+  const brandLogo = design.site?.logo || '/sukranapp.webp?v=3';
+  const overlay = Math.max(40, Math.min(100, Number(content.overlayOpacity ?? 100))) / 100;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
@@ -113,46 +105,39 @@ export default function Login({ recovery = false, resetPassword = false }) {
 
   return (
     <main className="login-page">
-      <section className="login-showcase">
+      <section className="login-showcase" data-design-id="auth:login" data-design-label="Giriş tanıtım alanı">
         <img
           className="login-showcase__background"
-          src="/images/giris-restoran.jpg"
+          src={content.showcaseImage || '/images/giris-restoran.jpg'}
           alt=""
           aria-hidden="true"
         />
 
-        <div className="login-showcase__overlay" />
+        <div className="login-showcase__overlay" style={{ opacity: overlay }} />
 
         <div className="login-showcase__content">
           <div className="login-showcase__top">
-            <Link className="login-brand" to="/" aria-label="Şükran ana sayfa">
-              <img src="/sukranapp.webp?v=3" alt="Şükran App" />
-              <span>Şükran App</span>
+            <Link className="login-brand" to="/" aria-label={`${brandName} ana sayfa`}>
+              <img src={brandLogo} alt={brandName} />
+              <span>{brandName}</span>
             </Link>
 
-            <span className="login-showcase__badge">
-              Güvenli Yönetim Paneli
-            </span>
+            {content.badge && <span className="login-showcase__badge">{content.badge}</span>}
           </div>
 
           <div className="login-showcase__main">
-            <div className="login-showcase__eyebrow">
-              Restoran Yönetim Merkezi
-            </div>
+            {content.eyebrow && <div className="login-showcase__eyebrow">{content.eyebrow}</div>}
 
             <h1>
-              İşletmenizin kontrolü
-              <span>yeniden elinizde.</span>
+              {content.title}
+              {content.titleAccent && <span>{content.titleAccent}</span>}
             </h1>
 
-            <p className="login-showcase__description">
-              Siparişlerinizi, masalarınızı, ürünlerinizi ve ekip
-              operasyonunuzu tek panelden yönetmeye devam edin.
-            </p>
+            {content.description && <p className="login-showcase__description">{content.description}</p>}
 
             <div className="login-features">
-              {loginFeatures.map((feature) => (
-                <div className="login-feature" key={feature.text}>
+              {(content.features ?? []).filter((feature) => feature?.text).map((feature, index) => (
+                <div className="login-feature" key={`${index}-${feature.text}`}>
                   <span className="login-feature__icon">
                     <span
                       className="material-symbols-outlined"
@@ -167,14 +152,16 @@ export default function Login({ recovery = false, resetPassword = false }) {
               ))}
             </div>
 
-            <div className="login-system-status">
-              <span className="login-system-status__indicator" />
-              <span>Tüm sistemler çalışıyor</span>
-            </div>
+            {content.showStatus !== false && content.statusText && (
+              <div className="login-system-status">
+                <span className="login-system-status__indicator" />
+                <span>{content.statusText}</span>
+              </div>
+            )}
           </div>
 
           <p className="login-showcase__footer">
-            © {new Date().getFullYear()} Şükran App. Tüm hakları saklıdır.
+            © {new Date().getFullYear()} {brandName}. Tüm hakları saklıdır.
           </p>
         </div>
       </section>
@@ -184,14 +171,14 @@ export default function Login({ recovery = false, resetPassword = false }) {
           <span className="material-symbols-outlined" aria-hidden="true">
             arrow_back
           </span>
-          <span>Ana sayfaya dön</span>
+          <span>{content.homeLabel || 'Ana sayfaya dön'}</span>
         </Link>
 
         <div className="login-form-wrapper">
           <div className="login-mobile-brand">
             <Link className="login-brand" to="/">
-              <img src="/sukranapp.webp?v=3" alt="Şükran App" />
-              <span>Şükran App</span>
+              <img src={brandLogo} alt={brandName} />
+              <span>{brandName}</span>
             </Link>
           </div>
 
@@ -211,18 +198,16 @@ export default function Login({ recovery = false, resetPassword = false }) {
   />
 ) : (
   <div className="login-form-card">
-            <header className="login-form-card__header">
-              <span>Tekrar hoş geldiniz</span>
+            <header className="login-form-card__header" data-design-id="auth:login:form" data-design-label="Giriş formu başlığı">
+              {content.formEyebrow && <span>{content.formEyebrow}</span>}
 
-              <h2>Şükran App’e giriş yapın</h2>
+              <h2>{content.formTitle}</h2>
 
-              <p>
-                İşletme hesabınıza güvenli şekilde erişin.
-              </p>
+              {content.formSubtitle && <p>{content.formSubtitle}</p>}
 
               <div className="login-form-card__register">
-                <span>Henüz hesabınız yok mu?</span>
-                <Link to="/kayit-ol">Kayıt ol</Link>
+                <span>{content.registerPrompt}</span>
+                <Link to="/kayit-ol">{content.registerLabel || 'Kayıt ol'}</Link>
               </div>
             </header>
 
@@ -424,15 +409,12 @@ export default function Login({ recovery = false, resetPassword = false }) {
                 shield
               </span>
 
-              <p>
-                Hesabınızın rolüne göre Yönetim, Mutfak veya Garson
-                paneline yönlendirilirsiniz.
-              </p>
+              <p>{content.roleHint}</p>
             </div>
 
                         <p className="login-support">
-              Giriş yapmakta sorun mu yaşıyorsunuz?
-              <Link to="/iletisim">Destek ekibine ulaşın</Link>
+              {content.supportText}
+              <SmartLink link={content.supportLink || '/iletisim'}>{content.supportLabel}</SmartLink>
             </p>
           </div>
           )}
@@ -445,13 +427,11 @@ export default function Login({ recovery = false, resetPassword = false }) {
               lock_person
             </span>
 
-            <span>
-              Bağlantınız güvenli şekilde şifrelenmektedir
-            </span>
+            <span>{content.secureNote}</span>
           </div>
 
           <p className="login-mobile-copyright">
-            © {new Date().getFullYear()} Şükran App. Tüm hakları
+            © {new Date().getFullYear()} {brandName}. Tüm hakları
             saklıdır.
           </p>
         </div>

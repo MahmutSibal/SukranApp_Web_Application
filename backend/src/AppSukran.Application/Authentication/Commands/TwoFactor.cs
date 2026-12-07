@@ -12,7 +12,7 @@ namespace AppSukran.Application.Authentication.Commands;
 // İki adımlı doğrulama (TOTP / Google Authenticator).
 //
 // Kimin için:
-// - SuperAdmin ve Developer: ZORUNLU. İlk girişte kurulur.
+// - SuperAdmin, Developer ve Designer: ZORUNLU. İlk girişte kurulur.
 // - İşletme sahibi: İSTEĞE BAĞLI. Hesabım sayfasından açılır; açıksa her girişte kod sorulur.
 // - Diğer roller: yok.
 //
@@ -38,7 +38,7 @@ public sealed class TwoFactorRequiredException(string ticket, bool setupRequired
 public static class TwoFactorPolicy
 {
     /// <summary>İki adımlı doğrulamanın zorunlu olduğu roller.</summary>
-    public static bool IsRequiredFor(UserRole role) => role is UserRole.SuperAdmin or UserRole.Developer;
+    public static bool IsRequiredFor(UserRole role) => role is UserRole.SuperAdmin or UserRole.Developer or UserRole.Designer;
 
     /// <summary>İki adımlı doğrulamayı kullanabilen roller (zorunlu + isteğe bağlı).</summary>
     public static bool IsAvailableFor(UserRole role) => IsRequiredFor(role) || role == UserRole.RestaurantOwner;

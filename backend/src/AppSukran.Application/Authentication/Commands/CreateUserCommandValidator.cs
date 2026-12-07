@@ -14,16 +14,17 @@ public sealed class CreateUserCommandValidator : AbstractValidator<CreateUserCom
         // sahip ataması restoran oluşturulurken yapılır.
         RuleFor(x => x.Role).IsInEnum().NotEqual(UserRole.SuperAdmin);
 
-        // Developer hesabı altyapı bilgisini görür: yönetici hesabı kadar güçlü şifre istenir.
-        When(x => x.Role == UserRole.Developer, () =>
+        // Developer altyapı bilgisini görür, Tasarımcı herkese açık sayfaları düzenler:
+        // ikisi için de yönetici hesabı kadar güçlü şifre istenir ve restorana bağlanmazlar.
+        When(x => x.Role is UserRole.Developer or UserRole.Designer, () =>
         {
             RuleFor(x => x.Password)
-                .MinimumLength(12).WithMessage("Developer şifresi en az 12 karakter olmalı.")
+                .MinimumLength(12).WithMessage("Bu hesap türünde şifre en az 12 karakter olmalı.")
                 .Matches("[a-z]").WithMessage("Şifre en az bir küçük harf içermeli.")
                 .Matches("[A-Z]").WithMessage("Şifre en az bir büyük harf içermeli.")
                 .Matches("[0-9]").WithMessage("Şifre en az bir rakam içermeli.")
                 .Matches("[^a-zA-Z0-9]").WithMessage("Şifre en az bir özel karakter içermeli.");
-            RuleFor(x => x.RestaurantId).Empty().WithMessage("Developer hesabı bir restorana bağlanmaz.");
+            RuleFor(x => x.RestaurantId).Empty().WithMessage("Developer ve Tasarımcı hesabı bir restorana bağlanmaz.");
         });
     }
 }
