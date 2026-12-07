@@ -43,6 +43,7 @@ import AdminOrderHistory from '../pages/AdminOrderHistory/AdminOrderHistory.jsx'
 import AdminDailyReports from '../pages/AdminDailyReports/AdminDailyReports.jsx';
 import AdminTransactions from '../pages/AdminTransactions/AdminTransactions.jsx';
 import BusinessProfile from '../pages/BusinessProfile/BusinessProfile.jsx';
+import AdminDiscounts from '../pages/AdminDiscounts/AdminDiscounts.jsx';
 import AdminEvents from '../pages/AdminEvents/AdminEvents.jsx';
 import AdminSubscription from '../pages/AdminSubscription/AdminSubscription.jsx';
 import AdminBilling from '../pages/AdminBilling/AdminBilling.jsx';
@@ -288,6 +289,7 @@ export default function AppRouter() {
   element={<AdminSupport />}
 />
 
+          <Route path="discounts" element={<AdminDiscounts />} />
           <Route
             path="events"
             element={<AdminEvents />}

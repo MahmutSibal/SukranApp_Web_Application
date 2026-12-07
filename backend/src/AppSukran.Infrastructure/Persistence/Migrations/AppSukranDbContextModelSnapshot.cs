@@ -757,6 +757,9 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
 
+                    b.Property<bool>("HasCardPayments")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("HasDetailedReports")
                         .HasColumnType("bit");
 
@@ -764,6 +767,9 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit");
 
                     b.Property<bool>("HasOrdering")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("HasQuietHourDiscount")
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsHighlighted")
@@ -1396,9 +1402,15 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
                             b1.Property<string>("OrderItemId")
                                 .HasColumnType("nvarchar(450)");
 
+                            b1.Property<int>("DiscountPercent")
+                                .HasColumnType("int");
+
                             b1.Property<string>("Extras")
                                 .IsRequired()
                                 .HasColumnType("nvarchar(max)");
+
+                            b1.Property<long>("ListPrice")
+                                .HasColumnType("bigint");
 
                             b1.Property<string>("MenuItemId")
                                 .IsRequired()
@@ -1425,6 +1437,10 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
                             b1.Property<long>("Price")
                                 .HasColumnType("bigint");
 
+                            b1.Property<string>("SourceOrderItemId")
+                                .HasMaxLength(32)
+                                .HasColumnType("nvarchar(32)");
+
                             b1.Property<int>("Status")
                                 .HasColumnType("int");
 
@@ -1443,6 +1459,37 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("AppSukran.Domain.Entities.Restaurant", b =>
                 {
+                    b.OwnsOne("AppSukran.Domain.Entities.RestaurantDiscountSettings", "Discount", b1 =>
+                        {
+                            b1.Property<string>("RestaurantId")
+                                .HasColumnType("nvarchar(32)");
+
+                            b1.Property<int>("BusyThresholdPercent")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("int")
+                                .HasDefaultValue(50)
+                                .HasColumnName("DiscountBusyThresholdPercent");
+
+                            b1.Property<bool>("Enabled")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("bit")
+                                .HasDefaultValue(false)
+                                .HasColumnName("DiscountEnabled");
+
+                            b1.Property<int>("Percent")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("int")
+                                .HasDefaultValue(10)
+                                .HasColumnName("DiscountPercent");
+
+                            b1.HasKey("RestaurantId");
+
+                            b1.ToTable("Restaurants");
+
+                            b1.WithOwner()
+                                .HasForeignKey("RestaurantId");
+                        });
+
                     b.OwnsOne("AppSukran.Domain.Entities.RestaurantFinancials", "Financials", b1 =>
                         {
                             b1.Property<string>("RestaurantId")
@@ -1482,6 +1529,9 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
                             b1.Property<DateTime?>("SessionClosedAt")
                                 .HasColumnType("datetime2");
 
+                            b1.Property<int?>("SessionDiscountPercent")
+                                .HasColumnType("int");
+
                             b1.Property<DateTime?>("SessionOpenedAt")
                                 .HasColumnType("datetime2");
 
@@ -1505,6 +1555,9 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("RestaurantId");
                         });
+
+                    b.Navigation("Discount")
+                        .IsRequired();
 
                     b.Navigation("Financials")
                         .IsRequired();

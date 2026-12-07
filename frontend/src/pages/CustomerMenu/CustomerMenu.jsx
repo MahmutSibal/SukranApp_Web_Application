@@ -13,13 +13,15 @@ import {
   customerWaiterApi,
   WaiterCallReason,
 } from '../../api/customer.js';
-import { OrderSessionStatus, OrderItemStatus, ORDER_ITEM_STATUS_LABEL, formatKurus } from '../../api/enums.js';
+import { OrderSessionStatus, OrderItemStatus, PaymentStatus, ORDER_ITEM_STATUS_LABEL, formatKurus } from '../../api/enums.js';
 import { RefundMethod } from '../../api/refunds.js';
 import { toPage, MAX_PAGE_SIZE } from '../../api/pagination.js';
 import PayTrBadge from '../../components/PayTrBadge.jsx';
 import CustomerReadyPrompt from '../../components/CustomerReadyPrompt.jsx';
+import { discountsApi, applyDiscount } from '../../api/discounts.js';
 import { CardPaymentStatus, waitForCardPayment, readPaymentReturnParams, clearPaymentReturnParams, currentReturnPath, toPaymentUrl } from '../../api/paytr.js';
 import LOGO from '../../assets/img/sukranapp.webp';
+import { readGuest, saveGuestName, rememberOrder, myOrderItemIds, equalShare, isUnpaid, itemModesAvailable } from './billSplit.js';
 
 const ALL = '__all__';
 const LOW_STOCK = 5;
@@ -203,6 +205,17 @@ export default function CustomerMenu() {
     if (session) loadOrders();
   }, [session, loadOrders]);
 
+  // Sakin saat indirimi: masa açılırken belirlenir, oturum boyunca sabittir. Fiyatı sunucu
+  // hesaplar; burada yalnızca müşteriye doğru tutarı göstermek için okunur.
+  const [discountPercent, setDiscountPercent] = useState(0);
+  useEffect(() => {
+    if (!session?.accessToken) return;
+    discountsApi
+      .getMyTable()
+      .then((result) => setDiscountPercent(result?.percent ?? 0))
+      .catch(() => setDiscountPercent(0));
+  }, [session?.accessToken, session?.tableSessionId]);
+
   // Mutfak sipariş durumunu güncellediğinde bildirim gelir; sunucu QR token'ındaki
   // role bakıp bağlantıyı yalnızca BU masanın grubuna alır.
   useOrderRealtime({
@@ -216,7 +229,8 @@ export default function CustomerMenu() {
 
   const menuById = useMemo(() => new Map(menuItems.map((item) => [item.id, item])), [menuItems]);
   const cartCount = cart.reduce((sum, line) => sum + line.qty, 0);
-  const cartTotal = cart.reduce((sum, line) => sum + (line.basePrice + line.extrasPrice) * line.qty, 0);
+  // Sunucuyla aynı: indirim her bir ürünün (ekstralar dahil) birim fiyatına uygulanır.
+  const cartTotal = cart.reduce((sum, line) => sum + applyDiscount(line.basePrice + line.extrasPrice, discountPercent) * line.qty, 0);
 
   const go = (next) => {
     setAccountOpen(false);
@@ -352,6 +366,7 @@ export default function CustomerMenu() {
           cart={cart}
           cartCount={cartCount}
           cartTotal={cartTotal}
+          discountPercent={discountPercent}
           activeOrderCount={orders.length}
           accountOpen={accountOpen}
           onToggleAccount={() => setAccountOpen((open) => !open)}
@@ -367,6 +382,7 @@ export default function CustomerMenu() {
           header={header('Sipariş Sepetiniz', `Masa ${tableNo} • ${cartCount} ürün`)}
           cart={cart}
           total={cartTotal}
+          discountPercent={discountPercent}
           menuById={menuById}
           tableNo={tableNo}
           session={session}
@@ -426,6 +442,7 @@ export default function CustomerMenu() {
         <ProductSheet
           menuItem={product.menuItem}
           editing={product.editing}
+          discountPercent={discountPercent}
           onClose={() => setProduct(null)}
           onSave={saveProduct}
         />
@@ -531,6 +548,7 @@ function MenuScreen({
   cart,
   cartCount,
   cartTotal,
+  discountPercent,
   activeOrderCount,
   accountOpen,
   onToggleAccount,
@@ -649,6 +667,16 @@ function MenuScreen({
           </div>
         </div>
 
+        {discountPercent > 0 && (
+          <div className="mx-3 mt-3 flex items-center gap-3 rounded-xl bg-[#06402B] px-3 py-2.5 text-white shadow-sm">
+            <span className="material-symbols-outlined text-2xl text-[#D4AF37]">sell</span>
+            <div>
+              <p className="font-['Montserrat',sans-serif] text-sm font-extrabold">Bu masaya özel %{discountPercent} indirim</p>
+              <p className="text-[11px] text-white/80">Sakin saat indirimi tüm ürünlerde geçerli; fiyatlar indirimli gösteriliyor.</p>
+            </div>
+          </div>
+        )}
+
         {categoryList.length > 1 && (
           <div className="border-b border-[#DFE4E0]/40 bg-white px-3 py-3">
             <div className="mb-2 flex items-center justify-between">
@@ -684,6 +712,7 @@ function MenuScreen({
                       item={item}
                       qty={qtyInCart(item.id)}
                       plainLine={plainLine(item.id)}
+                      discountPercent={discountPercent}
                       onOpen={() => onOpenProduct(item)}
                       onChangeQty={onChangeQty}
                     />
@@ -783,7 +812,7 @@ function StockBadge({ item }) {
   );
 }
 
-function ProductCard({ item, qty, plainLine, onOpen, onChangeQty }) {
+function ProductCard({ item, qty, plainLine, discountPercent = 0, onOpen, onChangeQty }) {
   const soldOut = isSoldOut(item);
   const extraNames = extrasOf(item).map((extra) => extra.name);
   const hasExtras = extraNames.length > 0;
@@ -826,8 +855,9 @@ function ProductCard({ item, qty, plainLine, onOpen, onChangeQty }) {
         <div className="mt-2 flex items-center justify-between border-t border-[#DFE4E0]/40 pt-1">
           <div>
             <span className={`font-['Montserrat',sans-serif] text-sm font-extrabold ${soldOut ? 'text-neutral-400' : 'text-[#191C1D]'}`}>
-              {formatKurus(item.price)}
+              {formatKurus(applyDiscount(item.price, discountPercent))}
             </span>
+            {discountPercent > 0 && <span className="ml-1 text-[10px] text-neutral-400 line-through">{formatKurus(item.price)}</span>}
             <StockBadge item={item} />
           </div>
           {soldOut ? (
@@ -852,7 +882,7 @@ function ProductCard({ item, qty, plainLine, onOpen, onChangeQty }) {
 
 // --- Ürün detayı ---------------------------------------------------------------
 
-function ProductSheet({ menuItem, editing, onClose, onSave }) {
+function ProductSheet({ menuItem, editing, discountPercent = 0, onClose, onSave }) {
   const extras = extrasOf(menuItem);
   const [selected, setSelected] = useState(() => editing?.extras ?? []);
   const [qty, setQty] = useState(() => editing?.qty ?? 1);
@@ -890,7 +920,10 @@ function ProductSheet({ menuItem, editing, onClose, onSave }) {
           <div>
             <div className="flex items-baseline justify-between gap-3">
               <h2 className="font-['Montserrat',sans-serif] text-base font-extrabold text-[#191C1D]">{menuItem.name}</h2>
-              <span className="shrink-0 font-['Montserrat',sans-serif] text-lg font-extrabold text-[#06402B]">{formatKurus(menuItem.price)}</span>
+              <span className="shrink-0 text-right font-['Montserrat',sans-serif] text-lg font-extrabold text-[#06402B]">
+                {formatKurus(applyDiscount(menuItem.price, discountPercent))}
+                {discountPercent > 0 && <span className="ml-1.5 text-xs font-semibold text-neutral-400 line-through">{formatKurus(menuItem.price)}</span>}
+              </span>
             </div>
             {base.length > 0 && <p className="mt-1 text-xs leading-relaxed text-[#59635D]">İçindekiler: {base.join(', ')}</p>}
             {menuItem.recipe && <p className="mt-1 text-xs leading-relaxed text-[#59635D]">{menuItem.recipe}</p>}
@@ -934,7 +967,7 @@ function ProductSheet({ menuItem, editing, onClose, onSave }) {
             className="flex h-11 flex-1 items-center justify-between rounded-xl bg-[#D4AF37] px-4 font-['Montserrat',sans-serif] text-xs font-extrabold text-[#1A1A1A] shadow-md transition-transform active:scale-[0.98]"
           >
             <span>{editing ? 'Güncelle' : 'Sepete Ekle'}</span>
-            <span>{formatKurus((menuItem.price + extraTotal) * qty)}</span>
+            <span>{formatKurus(applyDiscount(menuItem.price + extraTotal, discountPercent) * qty)}</span>
           </button>
         </div>
       </div>
@@ -944,10 +977,13 @@ function ProductSheet({ menuItem, editing, onClose, onSave }) {
 
 // --- Sepet ----------------------------------------------------------------------
 
-function CartScreen({ header, cart, total, menuById, tableNo, session, restaurantId, onChangeQty, onEdit, onClear, onOrdered }) {
+function CartScreen({ header, cart, total, discountPercent = 0, menuById, tableNo, session, restaurantId, onChangeQty, onEdit, onClear, onOrdered }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
+  // Hesabı bölüşürken masadakiler kimin ne sipariş ettiğini bu adla görür (isteğe bağlı).
+  const [guestName, setGuestName] = useState(() => readGuest(session?.tableSessionId).name);
   const baseTotal = cart.reduce((sum, line) => sum + line.basePrice * line.qty, 0);
+  const listTotal = cart.reduce((sum, line) => sum + (line.basePrice + line.extrasPrice) * line.qty, 0);
 
   const submit = async () => {
     if (cart.length === 0) return;
@@ -956,15 +992,17 @@ function CartScreen({ header, cart, total, menuById, tableNo, session, restauran
     try {
       // Ad ve fiyat sunucuda ürün kaydından hesaplanır; istemci yalnızca ürün ve ek malzeme seçimini gönderir.
       const items = cart.flatMap((line) =>
-        Array.from({ length: line.qty }, () => ({ menuItemId: line.menuItemId, extras: line.extras, orderedBy: 'Müşteri' })),
+        Array.from({ length: line.qty }, () => ({ menuItemId: line.menuItemId, extras: line.extras, orderedBy: guestName.trim() || 'Misafir' })),
       );
-      await customerOrdersApi.create({
+      saveGuestName(session.tableSessionId, guestName.trim());
+      const orderId = await customerOrdersApi.create({
         restaurantId,
         tableNo: Number(tableNo),
         tableSessionId: session.tableSessionId,
         qrToken: session.qrToken,
         items,
       });
+      rememberOrder(session.tableSessionId, typeof orderId === 'string' ? orderId : orderId?.id);
       onOrdered();
     } catch (err) {
       setError(err.message ?? 'Sipariş gönderilemedi.');
@@ -1034,12 +1072,35 @@ function CartScreen({ header, cart, total, menuById, tableNo, session, restauran
               </div>
               <div className="flex justify-between text-[11px] text-[#59635D]">
                 <span>Ekstra Seçenekler</span>
-                <span>{formatKurus(total - baseTotal)}</span>
+                <span>{formatKurus(listTotal - baseTotal)}</span>
               </div>
+              {discountPercent > 0 && (
+                <div className="flex justify-between text-[11px] font-semibold text-[#06402B]">
+                  <span>Sakin saat indirimi (%{discountPercent})</span>
+                  <span>-{formatKurus(listTotal - total)}</span>
+                </div>
+              )}
               <div className="flex justify-between border-t border-[#DFE4E0] pt-2 font-['Montserrat',sans-serif] text-sm font-extrabold text-[#191C1D]">
                 <span>Genel Toplam</span>
                 <span className="text-base text-[#06402B]">{formatKurus(total)}</span>
               </div>
+            </Card>
+            <Card>
+              <label className="block text-xs font-semibold text-[#191C1D]">
+                Adınız (isteğe bağlı)
+                <input
+                  type="text"
+                  value={guestName}
+                  maxLength={60}
+                  autoComplete="given-name"
+                  onChange={(event) => setGuestName(event.target.value)}
+                  placeholder="Ör. Ayşe"
+                  className="mt-1 w-full rounded-xl border border-[#DFE4E0] bg-[#F8F9FA] px-3 py-2 text-sm text-[#191C1D] focus:border-[#D4AF37] focus:outline-none"
+                />
+              </label>
+              <p className="mt-1 text-[10px] leading-relaxed text-[#59635D]">
+                Masadaki arkadaşlarınız hesabı bölüşürken siparişlerinizi bu adla görür. Kendi siparişlerinizi bu telefondan tek dokunuşla ödeyebilirsiniz.
+              </p>
             </Card>
             <ErrorText>{error}</ErrorText>
           </div>
@@ -1202,21 +1263,42 @@ function BillScreen({ header, session, restaurantId, tableNo, orders, ordersLoad
   const allItems = useMemo(() => orders.flatMap((order) => order.items ?? []), [orders]);
   const total = allItems.reduce((sum, item) => sum + item.price, 0);
   const remaining = orders.reduce((sum, order) => sum + (order.remainingAmount ?? 0), 0);
+  const tableSessionId = session?.tableSessionId;
+  const myIds = useMemo(() => myOrderItemIds(orders, tableSessionId), [orders, tableSessionId]);
+
+  // Bölüşme: tamamı, kendi siparişlerim, ürün seçerek ya da kişi sayısına eşit.
+  const [mode, setMode] = useState('all');
+  const [selected, setSelected] = useState(() => new Set());
+  const [people, setPeople] = useState(2);
+
+  // Masada herkes aynı hesabı görür; başkası ödedikçe kalan tutar burada da güncellenir.
+  const billId = bill?.id;
+  useEffect(() => {
+    if (!billId) return undefined;
+    const timer = setInterval(() => {
+      customerBillsApi
+        .getById(billId)
+        .then((fresh) => fresh && setBill(fresh))
+        .catch(() => {});
+    }, 8000);
+    return () => clearInterval(timer);
+  }, [billId]);
 
   const requestBill = async () => {
     if (allItems.length === 0) return;
     setIsProcessing(true);
     setError('');
     try {
-      const billId = await customerBillsApi.create({
+      // Masanın açık hesabı varsa aynısı döner (yeni siparişler eklenmiş hâliyle).
+      const id = await customerBillsApi.create({
         restaurantId,
         tableNo: Number(tableNo),
         tableSessionId: session.tableSessionId,
         qrToken: session.qrToken,
       });
-      // Tutarı sunucu belirler: daha önce ödenmiş kalemler düşülür.
-      const created = await customerBillsApi.getById(billId).catch(() => null);
-      setBill({ id: billId, remainingAmount: created?.remainingAmount ?? remaining });
+      const created = await customerBillsApi.getById(id);
+      setBill(created ?? { id, items: [], remainingAmount: remaining });
+      setSelected(new Set());
     } catch (err) {
       setError(err.message ?? 'Hesap oluşturulamadı.');
     } finally {
@@ -1224,8 +1306,37 @@ function BillScreen({ header, session, restaurantId, tableNo, orders, ordersLoad
     }
   };
 
+  const billItems = bill?.items ?? [];
+  const processingTotal = billItems.filter((item) => item.paymentStatus === PaymentStatus.Processing).reduce((sum, item) => sum + item.price, 0);
+  const payable = bill ? Math.max(0, bill.remainingAmount - processingTotal) : 0;
+  const itemModesOk = bill ? itemModesAvailable(bill) : false;
+  const mineItems = billItems.filter((item) => isUnpaid(item) && myIds.has(item.sourceOrderItemId));
+  const activeMode = !itemModesOk && (mode === 'mine' || mode === 'items') ? 'all' : mode;
+
+  let payItemIds = [];
+  let payAmount = payable;
+  if (activeMode === 'mine') {
+    payItemIds = mineItems.map((item) => item.orderItemId);
+    payAmount = mineItems.reduce((sum, item) => sum + item.price, 0);
+  } else if (activeMode === 'items') {
+    const chosen = billItems.filter((item) => isUnpaid(item) && selected.has(item.orderItemId));
+    payItemIds = chosen.map((item) => item.orderItemId);
+    payAmount = chosen.reduce((sum, item) => sum + item.price, 0);
+  } else if (activeMode === 'equal') {
+    payAmount = equalShare(payable, people);
+  }
+
+  const toggleItem = (id) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
   const pay = async () => {
     if (!bill) return;
+    if (payAmount < 100) return setError('Ödenecek bir tutar seçin (kartla en az 1,00 TL).');
     if (buyer.fullName.trim().length < 3) return setError('Ad soyadınızı girin.');
     // PayTR e-postada Türkçe karakter kabul etmiyor.
     if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(buyer.email.trim())) {
@@ -1241,6 +1352,8 @@ function BillScreen({ header, session, restaurantId, tableNo, orders, ordersLoad
       // PayTR'nin kendi sayfasında girilir; uygulamamıza hiç gelmez.
       const started = await customerPaymentsApi.startCardPayment({
         billId: bill.id,
+        ...(payItemIds.length > 0 ? { itemIds: payItemIds } : {}),
+        ...(activeMode === 'equal' ? { amount: payAmount } : {}),
         email: buyer.email.trim(),
         fullName: buyer.fullName.trim(),
         address: buyer.address.trim(),
@@ -1251,6 +1364,7 @@ function BillScreen({ header, session, restaurantId, tableNo, orders, ordersLoad
     } catch (err) {
       setError(err.message ?? 'Ödeme başlatılamadı.');
       setIsProcessing(false);
+      customerBillsApi.getById(bill.id).then((fresh) => fresh && setBill(fresh)).catch(() => {});
     }
   };
 
@@ -1268,6 +1382,30 @@ function BillScreen({ header, session, restaurantId, tableNo, orders, ordersLoad
     </label>
   );
 
+  const itemStatus = (item) => {
+    if (item.paymentStatus === PaymentStatus.Paid) return <span className="text-[10px] font-bold text-emerald-700">Ödendi</span>;
+    if (item.paymentStatus === PaymentStatus.Processing) return <span className="text-[10px] font-bold text-amber-600">Ödeniyor</span>;
+    return null;
+  };
+
+  const modeButton = (key, icon, label, disabled = false) => (
+    <button
+      key={key}
+      type="button"
+      disabled={disabled}
+      onClick={() => {
+        setMode(key);
+        setError('');
+      }}
+      className={`flex flex-col items-center gap-0.5 rounded-xl border px-1 py-2 text-[11px] font-bold transition-colors disabled:opacity-40 ${
+        activeMode === key ? 'border-[#D4AF37] bg-[#FFF8E1] text-[#1A1A1A]' : 'border-[#DFE4E0] bg-white text-[#59635D]'
+      }`}
+    >
+      <span className="material-symbols-outlined text-lg">{icon}</span>
+      {label}
+    </button>
+  );
+
   let body;
   if (checkingPayment) {
     body = <p className="p-6 text-center text-sm text-[#59635D]">Ödemeniz kontrol ediliyor, lütfen bekleyin...</p>;
@@ -1276,6 +1414,7 @@ function BillScreen({ header, session, restaurantId, tableNo, orders, ordersLoad
       <div className="p-8 text-center">
         <span className="material-symbols-outlined text-6xl text-emerald-600">check_circle</span>
         <p className="mt-2 font-['Montserrat',sans-serif] text-base font-bold text-[#191C1D]">Ödemeniz alındı, afiyet olsun!</p>
+        <p className="mt-1 text-xs text-[#59635D]">Hesabı bölüşüyorsanız kalan tutarı masadaki arkadaşlarınız kendi telefonlarından ödeyebilir.</p>
       </div>
     );
   } else if (!ordersLoaded) {
@@ -1287,7 +1426,7 @@ function BillScreen({ header, session, restaurantId, tableNo, orders, ordersLoad
         <p className="p-6 text-center text-sm text-[#59635D]">Ödenecek aktif bir siparişiniz yok.</p>
       </div>
     );
-  } else {
+  } else if (!bill) {
     body = (
       <div className="space-y-3">
         <Card>
@@ -1306,57 +1445,139 @@ function BillScreen({ header, session, restaurantId, tableNo, orders, ordersLoad
             <span>Toplam</span>
             <span>{formatKurus(total)}</span>
           </div>
-          {(bill ? bill.remainingAmount : remaining) !== total && (
-            <div className="mt-1 flex justify-between text-xs font-bold text-[#06402B]">
-              <span>Ödenecek (ödenmiş ürünler düşüldü)</span>
-              <span>{formatKurus(bill ? bill.remainingAmount : remaining)}</span>
-            </div>
-          )}
+        </Card>
+        <ErrorText>{error}</ErrorText>
+        <PrimaryButton onClick={requestBill} disabled={isProcessing}>
+          <span className="material-symbols-outlined text-lg">receipt_long</span>
+          {isProcessing ? 'Hazırlanıyor...' : 'Hesabı Göster ve Bölüş'}
+        </PrimaryButton>
+        <p className="text-center text-[10px] text-[#59635D]">Masadaki herkes aynı hesabı görür; dilerseniz her biriniz kendi payını kendi telefonundan öder.</p>
+        <button type="button" onClick={onCallWaiter} className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#1A1A1A] bg-white text-sm font-bold text-[#1A1A1A]">
+          <span className="material-symbols-outlined text-lg">room_service</span>
+          Nakit / Masada Ödeme İçin Garson Çağır
+        </button>
+      </div>
+    );
+  } else {
+    const showChecks = activeMode === 'items';
+    body = (
+      <div className="space-y-3">
+        <Card>
+          <ul className="space-y-1.5">
+            {billItems.map((item) => {
+              const mine = myIds.has(item.sourceOrderItemId);
+              const highlight = (activeMode === 'mine' && mine && isUnpaid(item)) || (showChecks && selected.has(item.orderItemId));
+              const row = (
+                <>
+                  <span className="flex min-w-0 items-start gap-2">
+                    {showChecks && (
+                      <input
+                        type="checkbox"
+                        className="mt-0.5 accent-[#D4AF37]"
+                        checked={selected.has(item.orderItemId)}
+                        disabled={!isUnpaid(item)}
+                        onChange={() => toggleItem(item.orderItemId)}
+                      />
+                    )}
+                    <span className={`min-w-0 ${isUnpaid(item) ? '' : 'text-neutral-400 line-through'}`}>
+                      {item.name}
+                      {item.extras?.length > 0 && <span className="block text-[10px] text-[#06402B]">+ {item.extras.join(', ')}</span>}
+                      <span className="block text-[10px] text-[#59635D]">{mine ? 'Siz' : item.orderedBy || 'Misafir'}</span>
+                    </span>
+                  </span>
+                  <span className="flex shrink-0 flex-col items-end">
+                    <span className="font-semibold">{formatKurus(item.price)}</span>
+                    {itemStatus(item)}
+                  </span>
+                </>
+              );
+              return (
+                <li key={item.orderItemId} className={`rounded-lg px-1.5 py-1 text-xs ${highlight ? 'bg-[#FFF8E1]' : ''}`}>
+                  {showChecks && isUnpaid(item) ? (
+                    <label className="flex cursor-pointer justify-between gap-2">{row}</label>
+                  ) : (
+                    <div className="flex justify-between gap-2">{row}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <div className="mt-2 flex justify-between border-t border-[#DFE4E0] pt-2 text-xs text-[#59635D]">
+            <span>Hesap toplamı</span>
+            <span>{formatKurus(bill.totalAmount ?? total)}</span>
+          </div>
+          <div className="mt-1 flex justify-between font-['Montserrat',sans-serif] text-sm font-extrabold">
+            <span>Kalan</span>
+            <span className="text-[#06402B]">{formatKurus(bill.remainingAmount)}</span>
+          </div>
         </Card>
 
-        <ErrorText>{error}</ErrorText>
-
-        {!bill ? (
-          <>
-            <PrimaryButton onClick={requestBill} disabled={isProcessing}>
-              <span className="material-symbols-outlined text-lg">receipt_long</span>
-              {isProcessing ? 'Hazırlanıyor...' : 'Hesabı İste'}
-            </PrimaryButton>
-            <button type="button" onClick={onCallWaiter} className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#1A1A1A] bg-white text-sm font-bold text-[#1A1A1A]">
-              <span className="material-symbols-outlined text-lg">room_service</span>
-              Nakit / Masada Ödeme İçin Garson Çağır
-            </button>
-          </>
-        ) : onlinePayment === false ? (
-          <>
-            <p className="rounded-xl border border-[#DFE4E0] bg-white p-3 text-xs text-[#59635D]">
-              Bu işletmede kartla online ödeme şu anda kullanılamıyor. Ödeme için garsonunuzu çağırabilirsiniz.
-            </p>
-            <PrimaryButton onClick={onCallWaiter}>
-              <span className="material-symbols-outlined text-lg">room_service</span>
-              Hesap İçin Garson Çağır
-            </PrimaryButton>
-          </>
+        {bill.remainingAmount <= 0 ? (
+          <Card className="text-center text-sm font-bold text-emerald-700">Hesabın tamamı ödendi. Teşekkür ederiz!</Card>
         ) : (
           <>
             <Card className="space-y-2.5">
-              <p className="text-[11px] font-bold text-[#59635D]">İletişim bilgileriniz (ödeme için zorunludur)</p>
-              {field('fullName', 'Ad Soyad', 'text', 'name', 'Ad Soyad')}
-              {field('email', 'E-posta', 'email', 'email', 'ornek@mail.com')}
-              {field('address', 'Adres', 'text', 'street-address', 'Mahalle, sokak, no, ilçe / il')}
-              {field('phone', 'Telefon', 'tel', 'tel', '05xx xxx xx xx')}
-              <p className="text-[10px] leading-relaxed text-[#59635D]">
-                Kart bilgilerinizi bir sonraki adımda PayTR&apos;nin güvenli ödeme sayfasında gireceksiniz; Şükran App kart bilgilerinizi görmez ve
-                saklamaz. Nakit ödemek isterseniz garsonunuzu çağırın.
-              </p>
+              <p className="text-[11px] font-bold text-[#59635D]">Nasıl ödemek istersiniz?</p>
+              <div className="grid grid-cols-4 gap-1.5">
+                {modeButton('all', 'receipt_long', 'Tamamı')}
+                {modeButton('mine', 'person', 'Benimkiler', !itemModesOk || mineItems.length === 0)}
+                {modeButton('items', 'touch_app', 'Ürün Seç', !itemModesOk)}
+                {modeButton('equal', 'group', 'Eşit Böl')}
+              </div>
+              {!itemModesOk && (
+                <p className="text-[10px] text-[#59635D]">Hesabın bir kısmı eşit bölüşülerek ödendi; kalan tutar artık tutar olarak ödenebilir.</p>
+              )}
+              {activeMode === 'mine' && (
+                <p className="text-[11px] text-[#59635D]">Bu telefondan verdiğiniz ve henüz ödenmemiş {mineItems.length} ürün.</p>
+              )}
+              {activeMode === 'items' && <p className="text-[11px] text-[#59635D]">Ödemek istediğiniz ürünleri listeden işaretleyin.</p>}
+              {activeMode === 'equal' && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-[#59635D]">Kalan tutar kaç kişiye bölünsün?</span>
+                  <QtyControl value={people} onMinus={() => setPeople((n) => Math.max(1, n - 1))} onPlus={() => setPeople((n) => Math.min(20, n + 1))} />
+                </div>
+              )}
+              <div className="flex justify-between border-t border-[#DFE4E0] pt-2 font-['Montserrat',sans-serif] text-sm font-extrabold">
+                <span>{activeMode === 'equal' ? 'Kişi başı' : 'Ödeyeceğiniz'}</span>
+                <span className="text-[#06402B]">{formatKurus(payAmount)}</span>
+              </div>
+              {processingTotal > 0 && <p className="text-[10px] text-amber-700">Masadan biri şu anda {formatKurus(processingTotal)} tutarında ödeme yapıyor.</p>}
             </Card>
-            <div className="flex justify-center">
-              <PayTrBadge compact />
-            </div>
-            <PrimaryButton onClick={pay} disabled={isProcessing}>
-              <span className="material-symbols-outlined text-lg">lock</span>
-              {isProcessing ? 'Güvenli ödeme sayfası açılıyor...' : `${formatKurus(bill.remainingAmount)} Kartla Öde`}
-            </PrimaryButton>
+
+            <ErrorText>{error}</ErrorText>
+
+            {onlinePayment === false ? (
+              <>
+                <p className="rounded-xl border border-[#DFE4E0] bg-white p-3 text-xs text-[#59635D]">
+                  Bu işletmede kartla online ödeme şu anda kullanılamıyor. Ödeme için garsonunuzu çağırabilirsiniz; bölüşmeyi garsonunuza söylemeniz yeterli.
+                </p>
+                <PrimaryButton onClick={onCallWaiter}>
+                  <span className="material-symbols-outlined text-lg">room_service</span>
+                  Hesap İçin Garson Çağır
+                </PrimaryButton>
+              </>
+            ) : (
+              <>
+                <Card className="space-y-2.5">
+                  <p className="text-[11px] font-bold text-[#59635D]">İletişim bilgileriniz (ödeme için zorunludur)</p>
+                  {field('fullName', 'Ad Soyad', 'text', 'name', 'Ad Soyad')}
+                  {field('email', 'E-posta', 'email', 'email', 'ornek@mail.com')}
+                  {field('address', 'Adres', 'text', 'street-address', 'Mahalle, sokak, no, ilçe / il')}
+                  {field('phone', 'Telefon', 'tel', 'tel', '05xx xxx xx xx')}
+                  <p className="text-[10px] leading-relaxed text-[#59635D]">
+                    Kart bilgilerinizi bir sonraki adımda PayTR&apos;nin güvenli ödeme sayfasında gireceksiniz; Şükran App kart bilgilerinizi görmez ve
+                    saklamaz. Nakit ödemek isterseniz garsonunuzu çağırın.
+                  </p>
+                </Card>
+                <div className="flex justify-center">
+                  <PayTrBadge compact />
+                </div>
+                <PrimaryButton onClick={pay} disabled={isProcessing || payAmount < 100}>
+                  <span className="material-symbols-outlined text-lg">lock</span>
+                  {isProcessing ? 'Güvenli ödeme sayfası açılıyor...' : `${formatKurus(payAmount)} Kartla Öde`}
+                </PrimaryButton>
+              </>
+            )}
           </>
         )}
       </div>

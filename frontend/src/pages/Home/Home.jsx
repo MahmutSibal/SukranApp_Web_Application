@@ -66,6 +66,46 @@ const platformFeatures = [
   },
 ];
 
+/** Şükran App'i rakiplerden ayıran özellikler (hepsi üründe çalışır durumda). */
+const uniqueFeatures = [
+  {
+    icon: 'payments',
+    title: 'Masada hesabı bölüp kartla ödeme',
+    description:
+      'Masadaki herkes aynı hesabı kendi telefonunda görür: kendi siparişlerini, seçtiği ürünleri ya da kişi başı eşit payını kartla öder. Para, komisyon ve vergi kesintisi yapılarak doğrudan işletmenize aktarılır.',
+  },
+  {
+    icon: 'verified',
+    title: 'Sadece gerçekten yiyenlerden yorum',
+    description:
+      'Yorumu yalnızca masada QR menüden sipariş vermiş müşteri yazabilir. Rakiplerden veya hiç gelmemiş kişilerden sahte yorum gelmez.',
+  },
+  {
+    icon: 'sell',
+    title: 'Sakin saat indirimi',
+    description:
+      'Restoran yoğun değilken açılan masalara otomatik indirim uygulanır, salon dolunca kendiliğinden kapanır. Boş saatlerde müşteri çeker, yoğun saatte kazancınızdan vazgeçmezsiniz.',
+  },
+  {
+    icon: 'undo',
+    title: 'Masadan iade talebi',
+    description:
+      'Müşteri yaşadığı sorunu masadan bildirir, iade yöntemini seçer. Talep anında panelinize düşer, sonuç müşterinin telefonuna bildirim olarak gider.',
+  },
+  {
+    icon: 'notifications_active',
+    title: 'Uygulama indirmeden bildirim',
+    description:
+      'Müşteri yalnızca QR okutur, “Siparişiniz hazır” bildirimini telefonunda alır. Garson ve mutfak çağrıları ve yeni siparişleri anında görür.',
+  },
+  {
+    icon: 'verified_user',
+    title: 'Yoğun akşamda bile kesintisiz',
+    description:
+      'Ana sunucuda sorun olursa sistem kendiliğinden yedek sunucuya geçer. Mutfak ekranı siparişi kaçırmaz, servis durmaz.',
+  },
+];
+
 /**
  * Paket adı, açıklaması, fiyatı, indirimi, kart maddeleri ve "öne çıkan" işareti
  * SuperAdmin > Paketler'den yönetilir ve backend'den gelir (GET /api/subscriptions/plans).
@@ -456,6 +496,29 @@ function Home() {
 
             <div className="home-bento__line" />
           </article>
+        </div>
+      </section>
+
+      {/* NEDEN ŞÜKRAN APP */}
+
+      <section id="farkimiz" className="home-section home-unique">
+        <div className="home-section-heading" data-reveal>
+          <span className="home-eyebrow">Neden Şükran App?</span>
+          <h2>Sıradan Bir QR Menü Değil</h2>
+          <p>
+            Menü göstermenin ötesinde: ödemeyi masada böler, yorumları doğrular, boş saatlerinizi doldurur ve servis
+            hiç durmaz.
+          </p>
+        </div>
+
+        <div className="home-unique__grid" data-reveal>
+          {uniqueFeatures.map((feature) => (
+            <article className="home-unique__card" key={feature.title}>
+              <span className="material-symbols-outlined">{feature.icon}</span>
+              <h3>{feature.title}</h3>
+              <p>{feature.description}</p>
+            </article>
+          ))}
         </div>
       </section>
 

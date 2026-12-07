@@ -20,5 +20,5 @@ public sealed class GetBillsByRestaurantQueryHandler(IUnitOfWork unitOfWork, IRe
         => new(bill.Id, bill.RestaurantId, bill.TableNo, bill.SessionStatus, bill.Items.Select(MapItem).ToList(), bill.TotalAmount, bill.RemainingAmount, bill.CreatedAt);
 
     private static OrderItemResponse MapItem(OrderItem item)
-        => new(item.OrderItemId, item.MenuItemId, item.Name, item.Price, item.OrderedBy, item.Status, item.PaymentStatus, item.Extras);
+        => new(item.OrderItemId, item.MenuItemId, item.Name, item.Price, item.OrderedBy, item.Status, item.PaymentStatus, item.Extras, item.ListPrice, item.DiscountPercent, item.SourceOrderItemId);
 }

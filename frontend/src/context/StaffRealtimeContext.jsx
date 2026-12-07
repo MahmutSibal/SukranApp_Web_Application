@@ -64,7 +64,7 @@ function StaffAlerts({ calls, notices, onDismissCall, onDismissNotice, onOpenNot
   if (!calls.length && !notices.length) return null;
   return (
     <div
-      className="fixed right-4 top-4 z-[100] flex w-[min(360px,calc(100vw-2rem))] flex-col gap-2"
+      className="fixed bottom-4 left-4 z-[100] flex max-h-[calc(100vh-2rem)] w-[min(360px,calc(100vw-2rem))] flex-col-reverse gap-2 overflow-y-auto"
       role="alert"
       aria-live="assertive"
     >

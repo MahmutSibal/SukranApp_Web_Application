@@ -1808,3 +1808,66 @@
     min-height: 190px;
   }
 }
+/* NEDEN ŞÜKRAN APP */
+.home-unique {
+  padding-top: 32px;
+}
+
+.home-unique__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.home-unique__card {
+  padding: 28px 24px;
+  border: 1px solid var(--public-outline-variant);
+  border-radius: 20px;
+  background: var(--public-surface);
+  box-shadow: var(--public-shadow-small);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.home-unique__card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--public-shadow-large);
+}
+
+.home-unique__card .material-symbols-outlined {
+  display: inline-flex;
+  width: 52px;
+  height: 52px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  color: var(--public-secondary);
+  background: var(--public-primary-container);
+  font-size: 28px;
+}
+
+.home-unique__card h3 {
+  margin: 18px 0 8px;
+  color: var(--public-primary);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.home-unique__card p {
+  margin: 0;
+  color: var(--public-on-surface-variant);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+@media (max-width: 1024px) {
+  .home-unique__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .home-unique__grid {
+    grid-template-columns: 1fr;
+  }
+}

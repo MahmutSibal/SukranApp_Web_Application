@@ -43,6 +43,10 @@ public sealed class PlanSetting : AggregateRoot
 
     public bool HasEvents { get; set; }
 
+    public bool HasCardPayments { get; set; } = true;
+
+    public bool HasQuietHourDiscount { get; set; } = true;
+
     public int? MaxTables { get; set; }
 
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

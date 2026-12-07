@@ -193,11 +193,13 @@ export default function AdminSubscription() {
             )}
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-3 border-t border-outline-variant">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 pt-3 border-t border-outline-variant">
             <Feature label="Masa Limiti" value={subscription.maxTables ? `${subscription.maxTables} masa` : 'Sınırsız'} />
             <Feature label="Mutfak/Garson Paneli" value={subscription.hasStaffPanels ? 'Var' : 'Yok'} />
             <Feature label="Detaylı Rapor" value={subscription.hasDetailedReports ? 'Var' : 'Yok'} />
             <Feature label="Etkinlik Panosu" value={subscription.hasEvents ? 'Var' : 'Yok'} />
+            <Feature label="Kartla Ödeme ve Bölüşme" value={subscription.hasCardPayments === false ? 'Yok' : 'Var'} />
+            <Feature label="Sakin Saat İndirimi" value={subscription.hasQuietHourDiscount === false ? 'Yok' : 'Var'} />
           </div>
 
           {/* Deneme sürümünde de iptal edilebilmeli: kullanıcı ücretlendirilmeden
@@ -307,6 +309,8 @@ export default function AdminSubscription() {
                         ? `${plan.features.maxKitchenPanels} mutfak + ${plan.features.maxWaiterPanels} garson paneli`
                         : 'Mutfak ve garson paneli yok'}
                   </PlanFeature>
+                  <PlanFeature ok={plan.features.hasCardPayments !== false}>Masadan kartla ödeme ve hesap bölüşme</PlanFeature>
+                  <PlanFeature ok={plan.features.hasQuietHourDiscount !== false}>Sakin saat indirimi</PlanFeature>
                   <PlanFeature ok={plan.features.hasDetailedReports}>Detaylı raporlama</PlanFeature>
                   <PlanFeature ok={plan.features.hasEvents}>Etkinlik panosu</PlanFeature>
                   {plan.allowsTrial && (

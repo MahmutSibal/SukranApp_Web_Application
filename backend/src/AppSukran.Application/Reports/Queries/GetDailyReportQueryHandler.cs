@@ -2,6 +2,7 @@ using System.Globalization;
 using AppSukran.Application.Abstractions.Persistence;
 using AppSukran.Application.Abstractions.Security;
 using AppSukran.Application.Common.Models;
+using AppSukran.Application.Common.Security;
 using AppSukran.Domain.Entities;
 using MediatR;
 
@@ -9,7 +10,8 @@ namespace AppSukran.Application.Reports.Queries;
 
 public sealed class GetDailyReportQueryHandler(
     IUnitOfWork unitOfWork,
-    ICurrentUserService currentUserService)
+    ICurrentUserService currentUserService,
+    ISubscriptionGuard subscriptionGuard)
     : IRequestHandler<GetDailyReportQuery, DailyReportResponse>
 {
     public async Task<DailyReportResponse> Handle(GetDailyReportQuery request, CancellationToken cancellationToken)
@@ -19,6 +21,9 @@ public sealed class GetDailyReportQueryHandler(
         {
             throw new UnauthorizedAccessException("Current user is not associated with a restaurant.");
         }
+
+        // Günlük rapor "Detaylı raporlama" özelliğidir; paketinde yoksa 402 döner.
+        await subscriptionGuard.EnsureFeatureAsync(restaurantId, SubscriptionFeature.DetailedReports, cancellationToken);
 
         var day = ParseDate(request.Date);
 

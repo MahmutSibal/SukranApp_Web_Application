@@ -5,6 +5,7 @@ using AppSukran.Application.Abstractions.Security;
 using AppSukran.Application.Common.Security;
 using AppSukran.Domain.Entities;
 using AppSukran.Domain.Enums;
+using AppSukran.Domain.Subscriptions;
 using MediatR;
 
 namespace AppSukran.Application.Orders.Commands;
@@ -69,11 +70,15 @@ public sealed class CreateOrderCommandHandler(IUnitOfWork unitOfWork, IOrderReal
                     ?? throw new InvalidOperationException($"{menuItem.Name} için \"{extra}\" seçilemez.");
             }
 
+            // Masa açılırken belirlenen sakin saat indirimi (ekstralar dahil tutara).
+            var discountPercent = table.SessionDiscountPercent ?? 0;
             orderItems.Add(new OrderItem
             {
                 MenuItemId = menuItem.Id,
                 Name = menuItem.Name,
-                Price = price,
+                ListPrice = price,
+                DiscountPercent = discountPercent,
+                Price = QuietHourDiscount.Apply(price, discountPercent),
                 Extras = extras,
                 OrderedBy = (requested.OrderedBy ?? string.Empty).Trim(),
                 Status = OrderItemStatus.Pending,

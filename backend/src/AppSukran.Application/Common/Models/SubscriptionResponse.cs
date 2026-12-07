@@ -26,7 +26,9 @@ public sealed record SubscriptionResponse(
     bool HasStaffPanels,
     bool HasDetailedReports,
     bool HasEvents,
-    IReadOnlyCollection<SubscriptionPaymentResponse> Payments);
+    IReadOnlyCollection<SubscriptionPaymentResponse> Payments,
+    bool HasCardPayments = true,
+    bool HasQuietHourDiscount = true);
 
 public sealed record SubscriptionPaymentResponse(
     string Id,
@@ -76,7 +78,9 @@ public sealed record PlanFeaturesResponse(
     bool HasStaffPanels,
     bool HasDetailedReports,
     bool HasEvents,
-    int? MaxTables);
+    int? MaxTables,
+    bool HasCardPayments = true,
+    bool HasQuietHourDiscount = true);
 
 /// <summary>Belirli bir paket + dönem için backend'in hesapladığı fiyat.</summary>
 public sealed record PriceQuoteResponse(

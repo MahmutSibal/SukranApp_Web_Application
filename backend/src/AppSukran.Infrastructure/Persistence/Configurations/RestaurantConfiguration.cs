@@ -25,6 +25,14 @@ public sealed class RestaurantConfiguration : IEntityTypeConfiguration<Restauran
             financials.Property(f => f.MonthlyProfit).HasColumnName("MonthlyProfit");
         });
 
+        builder.OwnsOne(restaurant => restaurant.Discount, discount =>
+        {
+            discount.Property(d => d.Enabled).HasColumnName("DiscountEnabled").HasDefaultValue(false);
+            discount.Property(d => d.Percent).HasColumnName("DiscountPercent").HasDefaultValue(10);
+            discount.Property(d => d.BusyThresholdPercent).HasColumnName("DiscountBusyThresholdPercent").HasDefaultValue(50);
+        });
+        builder.Navigation(restaurant => restaurant.Discount).IsRequired();
+
         builder.OwnsMany(restaurant => restaurant.Tables, table =>
         {
             table.ToTable("RestaurantTables");

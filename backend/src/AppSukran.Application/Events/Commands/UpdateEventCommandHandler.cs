@@ -1,5 +1,6 @@
 using AppSukran.Application.Abstractions.Persistence;
 using AppSukran.Application.Abstractions.Security;
+using AppSukran.Application.Common.Security;
 using AppSukran.Domain.Entities;
 using MediatR;
 
@@ -7,7 +8,8 @@ namespace AppSukran.Application.Events.Commands;
 
 public sealed class UpdateEventCommandHandler(
     IUnitOfWork unitOfWork,
-    ICurrentUserService currentUserService) : IRequestHandler<UpdateEventCommand>
+    ICurrentUserService currentUserService,
+    ISubscriptionGuard subscriptionGuard) : IRequestHandler<UpdateEventCommand>
 {
     public async Task Handle(UpdateEventCommand request, CancellationToken cancellationToken)
     {
@@ -16,6 +18,8 @@ public sealed class UpdateEventCommandHandler(
         {
             throw new UnauthorizedAccessException("Current user is not associated with a restaurant.");
         }
+
+        await subscriptionGuard.EnsureFeatureAsync(restaurantId, SubscriptionFeature.Events, cancellationToken);
 
         var repository = unitOfWork.Repository<Event>();
         var ev = await repository.GetByIdAsync(request.EventId, cancellationToken)
