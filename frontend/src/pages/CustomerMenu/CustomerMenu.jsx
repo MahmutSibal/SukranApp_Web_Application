@@ -17,6 +17,7 @@ import { OrderSessionStatus, OrderItemStatus, ORDER_ITEM_STATUS_LABEL, formatKur
 import { RefundMethod } from '../../api/refunds.js';
 import { toPage, MAX_PAGE_SIZE } from '../../api/pagination.js';
 import PayTrBadge from '../../components/PayTrBadge.jsx';
+import CustomerReadyPrompt from '../../components/CustomerReadyPrompt.jsx';
 import { CardPaymentStatus, waitForCardPayment, readPaymentReturnParams, clearPaymentReturnParams, currentReturnPath, toPaymentUrl } from '../../api/paytr.js';
 import LOGO from '../../assets/img/sukranapp.webp';
 
@@ -74,6 +75,36 @@ export default function CustomerMenu() {
 
   const [session, setSession] = useState(null);
   const [restaurant, setRestaurant] = useState(null);
+
+  // "Ana ekrana ekle" ile kurulan uygulama site ana sayfasını değil bu menüyü açsın:
+  // menüdeyken sayfanın manifest'i bu menüye özel bir kopyayla değiştirilir, çıkınca geri alınır.
+  useEffect(() => {
+    const link = document.querySelector('link[rel="manifest"]');
+    if (!link || !restaurantId || !tableNo) return undefined;
+    const original = link.getAttribute('href');
+    const origin = window.location.origin;
+    const name = restaurant?.name ? `${restaurant.name} Menü` : 'Şükran App Menü';
+    const manifest = {
+      name,
+      short_name: name.length > 24 ? 'Menü' : name,
+      lang: 'tr',
+      start_url: `${origin}/menu/${encodeURIComponent(restaurantId)}/${encodeURIComponent(tableNo)}`,
+      scope: `${origin}/`,
+      display: 'standalone',
+      background_color: '#182912',
+      theme_color: '#182912',
+      icons: [
+        { src: `${origin}/icon-192.png?v=2`, sizes: '192x192', type: 'image/png' },
+        { src: `${origin}/icon-512.png?v=2`, sizes: '512x512', type: 'image/png' },
+      ],
+    };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' }));
+    link.setAttribute('href', url);
+    return () => {
+      link.setAttribute('href', original);
+      URL.revokeObjectURL(url);
+    };
+  }, [restaurantId, tableNo, restaurant?.name]);
   const [categories, setCategories] = useState([]);
   const [menuItems, setMenuItems] = useState([]);
   const [cart, setCart] = useState([]);
@@ -360,6 +391,7 @@ export default function CustomerMenu() {
           menuById={menuById}
           onRepeat={repeatOrder}
           onBill={() => go('bill')}
+          sessionKey={session?.tableSessionId ?? ''}
         />
       )}
 
@@ -1035,13 +1067,14 @@ const TRACK_STEPS = [
   { label: 'Masaya Teslim Edildi', reached: (stage) => stage >= OrderItemStatus.Delivered },
 ];
 
-function OrdersScreen({ header, orders, loaded, menuById, onRepeat, onBill }) {
+function OrdersScreen({ header, orders, loaded, menuById, onRepeat, onBill, sessionKey }) {
   const sorted = useMemo(() => [...orders].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)), [orders]);
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-[#F8F9FA]">
       {header}
       <div className="hide-scrollbar flex-1 space-y-3 overflow-y-auto p-3 pb-8">
+        {loaded && sorted.some((order) => orderStage(order) < OrderItemStatus.Ready) && <CustomerReadyPrompt sessionKey={sessionKey} />}
         {!loaded ? (
           <p className="p-6 text-center text-sm text-[#59635D]">Yükleniyor...</p>
         ) : sorted.length === 0 ? (

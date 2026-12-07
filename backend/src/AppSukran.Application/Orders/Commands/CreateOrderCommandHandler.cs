@@ -9,7 +9,7 @@ using MediatR;
 
 namespace AppSukran.Application.Orders.Commands;
 
-public sealed class CreateOrderCommandHandler(IUnitOfWork unitOfWork, IOrderRealtimePublisher orderRealtimePublisher, IAuditLogService auditLogService, ICurrentUserService currentUserService, IRestaurantAccessGuard restaurantAccessGuard, ISubscriptionGuard subscriptionGuard)
+public sealed class CreateOrderCommandHandler(IUnitOfWork unitOfWork, IOrderRealtimePublisher orderRealtimePublisher, IAuditLogService auditLogService, ICurrentUserService currentUserService, IRestaurantAccessGuard restaurantAccessGuard, ISubscriptionGuard subscriptionGuard, IPushNotifier pushNotifier)
     : IRequestHandler<CreateOrderCommand, string>
 {
     public async Task<string> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
@@ -125,7 +125,23 @@ public sealed class CreateOrderCommandHandler(IUnitOfWork unitOfWork, IOrderReal
         }
 
         await orderRealtimePublisher.PublishOrderCreatedAsync(order, cancellationToken);
+        pushNotifier.Notify(new PushNotification(
+            order.RestaurantId,
+            $"Yeni sipariş: Masa {order.TableNo}",
+            Summarize(orderItems),
+            $"order-{order.Id}",
+            StaffRoles: PushAudiences.AllStaff));
         await auditLogService.RecordAsync("OrderCreated", nameof(Order), order.Id, $"Restaurant {order.RestaurantId}, Table {order.TableNo}.", currentUserService.UserId, cancellationToken);
         return order.Id;
+    }
+
+    /// <summary>Bildirim metni: "2x Ayran, Lahmacun ve 3 ürün daha".</summary>
+    private static string Summarize(List<OrderItem> items)
+    {
+        var groups = items.GroupBy(item => item.Name)
+            .Select(group => group.Count() > 1 ? $"{group.Count()}x {group.Key}" : group.Key)
+            .ToList();
+        var text = string.Join(", ", groups.Take(3));
+        return groups.Count > 3 ? $"{text} ve {groups.Count - 3} ürün daha" : text;
     }
 }

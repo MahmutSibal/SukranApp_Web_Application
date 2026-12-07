@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
+import PushToggle from '../../components/PushToggle.jsx';
 import '../KitchenLayout/KitchenLayout.css';
 
 const menuItems = [
@@ -65,8 +66,6 @@ export default function KitchenLayout() {
   const navigate = useNavigate();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const [isNotificationsEnabled, setIsNotificationsEnabled] = useState(true);
-
   const handleLogout = async () => {
     setIsProfileOpen(false);
     await logout();
@@ -79,10 +78,6 @@ export default function KitchenLayout() {
 
   const toggleProfile = () => {
     setIsProfileOpen((prev) => !prev);
-  };
-
-  const toggleNotifications = () => {
-    setIsNotificationsEnabled((prev) => !prev);
   };
 
   return (
@@ -132,29 +127,7 @@ export default function KitchenLayout() {
           </div>
 
           <div className="flex items-center gap-2 md:gap-3 ml-3">
-            <button
-              type="button"
-              onClick={toggleNotifications}
-              className={`h-10 px-3 md:px-4 rounded-full border transition-all flex items-center gap-2 font-label-md text-label-sm ${
-                isNotificationsEnabled
-                  ? 'bg-primary-container text-on-primary-container border-primary-container'
-                  : 'bg-surface-container-low text-on-surface-variant border-outline-variant hover:bg-surface-container-high'
-              }`}
-              aria-label="Bildirimleri aç veya kapat"
-              title={
-                isNotificationsEnabled
-                  ? 'Bildirimler açık'
-                  : 'Bildirimler kapalı'
-              }
-            >
-              <span className="material-symbols-outlined text-[20px]">
-                {isNotificationsEnabled ? 'notifications_active' : 'notifications_off'}
-              </span>
-
-              <span className="hidden md:inline">
-                {isNotificationsEnabled ? 'Bildirim Açık' : 'Bildirim Kapalı'}
-              </span>
-            </button>
+            <PushToggle />
 
             <div className="relative">
               <button

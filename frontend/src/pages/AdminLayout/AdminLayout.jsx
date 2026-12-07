@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
+import PushToggle from '../../components/PushToggle.jsx';
 import './AdminLayout.css';
 
 const menuItems = [
@@ -132,6 +133,10 @@ export default function AdminLayout() {
                 type="text"
               />
             </div>
+          </div>
+
+          <div className="ml-3">
+            <PushToggle />
           </div>
 
           <div className="relative ml-3">

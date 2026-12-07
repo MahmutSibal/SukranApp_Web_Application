@@ -17,6 +17,7 @@ public sealed class AppSukranDbContext : DbContext
 
     public DbSet<User> Users => Set<User>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<WebPushSubscription> WebPushSubscriptions => Set<WebPushSubscription>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<Restaurant> Restaurants => Set<Restaurant>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();

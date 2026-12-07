@@ -34,7 +34,8 @@ public sealed class CallWaiterCommandValidator : AbstractValidator<CallWaiterCom
 public sealed class CallWaiterCommandHandler(
     IUnitOfWork unitOfWork,
     ICurrentUserService currentUserService,
-    IOrderRealtimePublisher realtimePublisher) : IRequestHandler<CallWaiterCommand>
+    IOrderRealtimePublisher realtimePublisher,
+    IPushNotifier pushNotifier) : IRequestHandler<CallWaiterCommand>
 {
     public async Task Handle(CallWaiterCommand request, CancellationToken cancellationToken)
     {
@@ -57,5 +58,11 @@ public sealed class CallWaiterCommandHandler(
         await realtimePublisher.PublishWaiterCalledAsync(
             new WaiterCallNotification(restaurantId, tableNo.Value, request.Reason, note, DateTime.UtcNow),
             cancellationToken);
+        pushNotifier.Notify(new PushNotification(
+            restaurantId,
+            request.Reason == WaiterCallReason.Bill ? $"Masa {tableNo.Value} hesap istiyor" : $"Masa {tableNo.Value} garson çağırıyor",
+            note ?? "Masaya uğrayın.",
+            $"waiter-{tableNo.Value}",
+            StaffRoles: PushAudiences.FloorStaff));
     }
 }
