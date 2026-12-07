@@ -130,7 +130,8 @@ public sealed class CreateOrderCommandHandler(IUnitOfWork unitOfWork, IOrderReal
             $"Yeni sipariş: Masa {order.TableNo}",
             Summarize(orderItems),
             $"order-{order.Id}",
-            StaffRoles: PushAudiences.AllStaff));
+            StaffRoles: PushAudiences.AllStaff,
+            InApp: false)); // Ekranda zaten "Yeni sipariş" kartı çıkıyor (orderCreated olayı).
         await auditLogService.RecordAsync("OrderCreated", nameof(Order), order.Id, $"Restaurant {order.RestaurantId}, Table {order.TableNo}.", currentUserService.UserId, cancellationToken);
         return order.Id;
     }

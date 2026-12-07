@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { connectOrderHub } from '../api/realtime.js';
+import { useStaffRealtime } from '../context/StaffRealtimeContext.jsx';
 
 /**
  * Sipariş ekranlarını canlı tutar.
@@ -20,8 +21,12 @@ import { connectOrderHub } from '../api/realtime.js';
  *   Masadan garson çağrıldığında (personel ekranları).
  * @returns {{ status: 'connected'|'reconnecting'|'disconnected' }}
  */
-export function useOrderRealtime({ enabled, onChange, getAccessToken, onRefundChange, onWaiterCalled }) {
-  const [status, setStatus] = useState('disconnected');
+export function useOrderRealtime({ enabled, onChange, getAccessToken, onRefundChange, onWaiterCalled, onNotification }) {
+  const [ownStatus, setStatus] = useState('disconnected');
+  // Personel düzeni içindeysek (Admin/Mutfak) düzenin açtığı bağlantıyı paylaşırız;
+  // QR müşterisi kendi token'ıyla ayrı bağlanır.
+  const shared = useStaffRealtime();
+  const useShared = Boolean(shared) && !getAccessToken;
 
   // Callback'i ref'te tutuyoruz: her render'da yeni bir işlev gelse bile
   // bağlantı yeniden kurulmasın. Bağımlılığa konsaydı hub sürekli kapanıp açılırdı.
@@ -39,6 +44,11 @@ export function useOrderRealtime({ enabled, onChange, getAccessToken, onRefundCh
   useEffect(() => {
     onWaiterCalledRef.current = onWaiterCalled;
   }, [onWaiterCalled]);
+
+  const onNotificationRef = useRef(onNotification);
+  useEffect(() => {
+    onNotificationRef.current = onNotification;
+  }, [onNotification]);
 
   const tokenRef = useRef(getAccessToken);
   useEffect(() => {
@@ -60,8 +70,7 @@ export function useOrderRealtime({ enabled, onChange, getAccessToken, onRefundCh
       }, 250);
     };
 
-    const { stop } = connectOrderHub({
-      ...(tokenRef.current ? { getAccessToken: () => tokenRef.current() } : {}),
+    const handlers = {
       onOrderCreated: yenidenYukle,
       onOrderUpdated: yenidenYukle,
       onRefundRequestChanged: () => {
@@ -69,6 +78,7 @@ export function useOrderRealtime({ enabled, onChange, getAccessToken, onRefundCh
       },
       // Masadan garson çağrısı: yalnızca personel bağlantılarına gelir.
       onWaiterCalled: (call) => onWaiterCalledRef.current?.(call),
+      onNotification: (notice) => onNotificationRef.current?.(notice),
       // Bağlantının koptuğu sürede yayınlanan olaylar geri gelmez; yeniden
       // bağlanınca listeyi baştan çekmek tek doğru telafi.
       onReconnected: () => {
@@ -76,13 +86,27 @@ export function useOrderRealtime({ enabled, onChange, getAccessToken, onRefundCh
         Promise.resolve(onRefundChangeRef.current?.()).catch(() => {});
       },
       onStatusChange: setStatus,
+    };
+
+    if (useShared) {
+      const unsubscribe = shared.subscribe(handlers);
+      return () => {
+        clearTimeout(timer);
+        unsubscribe();
+      };
+    }
+
+    const { stop } = connectOrderHub({
+      ...(tokenRef.current ? { getAccessToken: () => tokenRef.current() } : {}),
+      ...handlers,
     });
 
     return () => {
       clearTimeout(timer);
       stop();
     };
-  }, [enabled]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, useShared, shared?.subscribe]);
 
-  return { status };
+  return { status: useShared ? shared.status : ownStatus };
 }

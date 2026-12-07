@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 
 import PayTrBadge from '../../components/PayTrBadge.jsx';
+import { openCookiePreferences } from '../../privacy/cookieConsent.js';
 import './PublicLayout.css';
 
 const navigationItems = [
@@ -222,6 +223,10 @@ function PublicLayout() {
               <Link to="/iptal-ve-iade-politikasi">
   İptal ve İade Politikası
 </Link>
+              <Link to="/cerez-politikasi">Çerez Politikası</Link>
+              <button type="button" onClick={openCookiePreferences} className="text-left">
+                Çerez Tercihleri
+              </button>
             </div>
 
             <div className="public-footer__column">

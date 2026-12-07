@@ -505,7 +505,13 @@
   cursor: pointer;
 }
 
-.register-consents a {
+.register-consents a,
+.register-consent-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
   color: var(--register-emerald);
   font-weight: 700;
   text-decoration: underline;
@@ -513,7 +519,8 @@
   text-underline-offset: 3px;
 }
 
-.register-consents a:hover {
+.register-consents a:hover,
+.register-consent-link:hover {
   text-decoration-color: currentColor;
 }
 

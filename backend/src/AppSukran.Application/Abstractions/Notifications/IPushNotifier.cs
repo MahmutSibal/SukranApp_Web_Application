@@ -3,7 +3,8 @@ using AppSukran.Domain.Enums;
 namespace AppSukran.Application.Abstractions.Notifications;
 
 /// <summary>
-/// Cihazlara, uygulama kapalıyken de ulaşan bildirim (Web Push) gönderir.
+/// Bildirim gönderir: açık ekranlarda anlık uyarı (SignalR "notification" olayı) ve
+/// uygulama kapalıyken de cihaza ulaşan bildirim (Web Push).
 /// Notify hiçbir zaman beklemez ve hata fırlatmaz: mesaj bir kuyruğa bırakılır, arka planda gönderilir.
 /// Bildirim gönderilemese bile sipariş, garson çağrısı gibi asıl işlem etkilenmez.
 /// </summary>
@@ -25,7 +26,11 @@ public sealed record PushNotification(
     string Tag,
     IReadOnlyCollection<UserRole>? StaffRoles = null,
     string? UserId = null,
-    int? TableNo = null);
+    int? TableNo = null,
+    bool InApp = true);
+
+// InApp=false: ekranda zaten kendine özel bir uyarısı olan olaylar (yeni sipariş, garson çağrısı,
+// müşterinin iade durumu) için çift uyarı çıkmasın; yalnızca cihaz bildirimi gönderilir.
 
 public static class PushAudiences
 {

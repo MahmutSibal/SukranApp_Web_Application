@@ -7,8 +7,10 @@ using AppSukran.Application.Abstractions.Notifications;
 using AppSukran.Domain.Entities;
 using AppSukran.Domain.Enums;
 using AppSukran.Infrastructure.Persistence;
+using AppSukran.Infrastructure.Realtime;
 using Lib.Net.Http.WebPush;
 using Lib.Net.Http.WebPush.Authentication;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -71,7 +73,8 @@ public sealed class WebPushQueue(IOptions<WebPushSettings> settings, ILogger<Web
 
     public void Notify(PushNotification notification)
     {
-        if (!settings.Value.Enabled) return;
+        // Cihaz bildirimi kapalı olsa da ekran uyarısı gönderilir.
+        if (!settings.Value.Enabled && !notification.InApp) return;
         if (!channel.Writer.TryWrite(notification))
         {
             logger.LogWarning("[Push] Kuyruğa yazılamadı: {Tag}", notification.Tag);
@@ -84,6 +87,7 @@ public sealed class WebPushDispatchWorker(
     WebPushQueue queue,
     IServiceScopeFactory scopeFactory,
     IHttpClientFactory httpClientFactory,
+    IHubContext<OrderHub> hubContext,
     IOptions<WebPushSettings> settings,
     ILogger<WebPushDispatchWorker> logger) : BackgroundService
 {
@@ -114,10 +118,22 @@ public sealed class WebPushDispatchWorker(
     private async Task DispatchAsync(PushNotification notification, CancellationToken cancellationToken)
     {
         var options = settings.Value;
-        if (!options.Enabled) return;
-
         using var scope = scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppSukranDbContext>();
+
+        if (notification.InApp)
+        {
+            try
+            {
+                await SendInAppAsync(notification, db, cancellationToken);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                logger.LogWarning("[Bildirim] Ekran uyarısı gönderilemedi ({Tag}): {Message}", notification.Tag, exception.Message);
+            }
+        }
+
+        if (!options.Enabled) return;
         var subscriptions = db.Set<WebPushSubscription>();
         var expired = new List<WebPushSubscription>();
         List<Target> targets;
@@ -212,15 +228,64 @@ public sealed class WebPushDispatchWorker(
             notification.Tag, delivered.Count, expired.Count);
     }
 
-    /// <summary>Bildirime dokununca açılacak sayfa: personelin rolüne göre.</summary>
-    private static string StaffUrl(UserRole role, string tag)
+    /// <summary>
+    /// Açık ekranlara anlık uyarı: masadaki müşteriye, hedef kullanıcıya ya da hedef rollerin
+    /// gruplarına. Gruplar token'dan türetildiği için başka restoranın ekranına ulaşamaz.
+    /// </summary>
+    private async Task SendInAppAsync(PushNotification notification, AppSukranDbContext db, CancellationToken cancellationToken)
     {
-        var waiterCall = tag.StartsWith("waiter-", StringComparison.Ordinal);
-        if (role == UserRole.RestaurantOwner)
+        object Payload(string url) => new { title = notification.Title, body = notification.Body, tag = notification.Tag, url };
+
+        if (notification.TableNo is int tableNo)
         {
-            return waiterCall ? "/admin/tables" : "/admin/orders/active";
+            await hubContext.Clients.Group(OrderGroups.Table(notification.RestaurantId, tableNo))
+                .SendAsync("notification", Payload($"/menu/{notification.RestaurantId}/{tableNo}"), cancellationToken);
+            return;
         }
 
-        return waiterCall ? "/kitchen/tables" : "/kitchen/orders/active";
+        if (notification.UserId is not null)
+        {
+            var role = await db.Users
+                .Where(user => user.Id == notification.UserId && user.RestaurantId == notification.RestaurantId)
+                .Select(user => (UserRole?)user.Role)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (role is not null)
+            {
+                await hubContext.Clients.User(notification.UserId)
+                    .SendAsync("notification", Payload(StaffUrl(role.Value, notification.Tag)), cancellationToken);
+            }
+
+            return;
+        }
+
+        foreach (var role in notification.StaffRoles ?? [])
+        {
+            await hubContext.Clients.Group(OrderGroups.Role(notification.RestaurantId, role.ToString()))
+                .SendAsync("notification", Payload(StaffUrl(role, notification.Tag)), cancellationToken);
+        }
+    }
+
+    /// <summary>Bildirime dokununca açılacak sayfa: etikete (olay türü) ve personelin rolüne göre.</summary>
+    private static string StaffUrl(UserRole role, string tag)
+    {
+        var kind = tag.Split('-', 2)[0];
+        if (role == UserRole.RestaurantOwner)
+        {
+            return kind switch
+            {
+                "waiter" => "/admin/tables",
+                "payment" => "/admin/card-payments",
+                "support" => "/admin/support",
+                "subscription" => "/admin/subscription",
+                _ => "/admin/orders/active",
+            };
+        }
+
+        return kind switch
+        {
+            "waiter" or "payment" => "/kitchen/tables",
+            "support" => "/kitchen/support",
+            _ => "/kitchen/orders/active",
+        };
     }
 }

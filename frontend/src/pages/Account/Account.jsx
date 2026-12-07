@@ -272,13 +272,13 @@ export default function Account() {
           <Card
             icon="delete_forever"
             title="Hesabımı sil"
-            subtitle={isOwner ? 'İşletme hesabınız için silme talebi oluşturulur.' : 'Bu işlem geri alınamaz.'}
+            subtitle={isOwner ? 'İşletmeniz ve tüm personel hesapları hemen silinir. Geri alınamaz.' : 'Bu işlem geri alınamaz.'}
             danger
           >
             <form autoComplete="off" onSubmit={handleDelete} className="flex flex-col gap-3">
               <p className="text-sm text-neutral-600 leading-relaxed">
                 {isOwner
-                  ? 'Aboneliğiniz ve hakedişleriniz kapatıldıktan sonra kişisel verileriniz silinir. Fatura ve ödeme kayıtları yasal saklama süresi boyunca tutulur.'
+                  ? 'Hesabınız ve işletmenize bağlı tüm garson ve mutfak hesapları hemen silinir; personel oturumları kapanır. İşletmeniz kapatılır: aboneliğiniz sona erer, QR kodlarınız çalışmaz ve müşteriler sipariş veremez. Sipariş, fatura ve ödeme kayıtları yasal saklama süresi boyunca tutulur ama artık kimseyi tanımlamaz. Bekleyen bir hakediş veya iade varsa ekibimiz kayıtlı işletme bilgileriniz üzerinden işlemi tamamlar.'
                   : 'Adınız, e-postanız, telefonunuz ve adresiniz kalıcı olarak silinir; yorumlarınızda isminiz yerine “Silinmiş kullanıcı” görünür.'}
               </p>
               <div className="flex flex-col gap-1.5">
@@ -308,7 +308,7 @@ export default function Account() {
                 disabled={isDeleting || !deletePassword}
                 className="self-start rounded-xl bg-red-700 px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
               >
-                {isDeleting ? 'İşleniyor…' : isOwner ? 'Silme Talebi Gönder' : 'Hesabımı Kalıcı Olarak Sil'}
+                {isDeleting ? 'İşleniyor…' : isOwner ? 'İşletmeyi ve Hesapları Kalıcı Olarak Sil' : 'Hesabımı Kalıcı Olarak Sil'}
               </button>
             </form>
           </Card>

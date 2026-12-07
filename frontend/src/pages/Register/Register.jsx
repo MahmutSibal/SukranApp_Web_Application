@@ -5,8 +5,30 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { ApiError } from '../../api/client.js';
 import PhoneVerificationDialog from '../../components/PhoneVerificationDialog.jsx';
 import HumanVerification from '../../components/HumanVerification.jsx';
+import LegalReadModal from '../../components/LegalReadModal.jsx';
 import { phoneVerificationApi } from '../../api/phoneVerification.js';
 import './Register.css';
+
+/** Onay kutularının okutulacak metinleri. */
+const READ_MODALS = {
+  agreement: {
+    title: 'Kullanım Koşulları ve KVKK Aydınlatma Metni',
+    documents: [{ path: '/kullanim-kosullari' }, { path: '/kvkk' }],
+  },
+  fiscal: {
+    title: 'Mali belge yükümlülüğü',
+    documents: [
+      {
+        path: '/kullanim-kosullari',
+        sections: (heading) => heading === 'İşletmenin mali yükümlülükleri' || heading.includes('düzenlediği belgeler'),
+      },
+    ],
+  },
+  marketing: {
+    title: 'Kampanya Bildirimleri',
+    documents: [{ path: '/kampanya-bildirimleri' }],
+  },
+};
 
 const registerBenefits = [
   {
@@ -124,6 +146,9 @@ function Register() {
     useState(false);
 
   const [formError, setFormError] = useState('');
+  // Onay kutuları doğrudan işaretlenmez: metin pencerede okunur, "Okudum, anladım,
+  // kabul ediyorum" ile işaretlenir. Kaldırmak her zaman serbesttir.
+  const [readModal, setReadModal] = useState(null);
 
   // Telefon doğrulaması bekleyen kayıt verisi. Dolu ise doğrulama penceresi açılır.
   const [pendingRegistration, setPendingRegistration] = useState(null);
@@ -657,30 +682,21 @@ function Register() {
                     type="checkbox"
                     checked={isAgreementAccepted}
                     onChange={(event) => {
-                      setIsAgreementAccepted(
-                        event.target.checked,
-                      );
+                      if (event.target.checked) setReadModal('agreement');
+                      else setIsAgreementAccepted(false);
                       setFormError('');
                     }}
                     required
                   />
 
                   <span>
-                    <Link
-                      to="/kullanim-kosullari"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
+                    <button type="button" className="register-consent-link" onClick={(event) => { event.preventDefault(); setReadModal('agreement'); }}>
                       Kullanım Koşulları
-                    </Link>
+                    </button>
                     ’nı kabul ediyorum;{' '}
-                    <Link
-                      to="/kvkk"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
+                    <button type="button" className="register-consent-link" onClick={(event) => { event.preventDefault(); setReadModal('agreement'); }}>
                       KVKK Aydınlatma Metni
-                    </Link>
+                    </button>
                     ’ni okudum.
                   </span>
                 </label>
@@ -690,7 +706,8 @@ function Register() {
                     type="checkbox"
                     checked={isFiscalAccepted}
                     onChange={(event) => {
-                      setIsFiscalAccepted(event.target.checked);
+                      if (event.target.checked) setReadModal('fiscal');
+                      else setIsFiscalAccepted(false);
                       setFormError('');
                     }}
                     required
@@ -707,24 +724,35 @@ function Register() {
                   <input
                     type="checkbox"
                     checked={marketingConsent}
-                    onChange={(event) =>
-                      setMarketingConsent(event.target.checked)
-                    }
+                    onChange={(event) => {
+                      if (event.target.checked) setReadModal('marketing');
+                      else setMarketingConsent(false);
+                    }}
                   />
 
                   <span>
                     Kampanya ve duyuru e-postaları almak istiyorum (isteğe bağlı;{' '}
-                    <Link
-                      to="/kampanya-bildirimleri"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
+                    <button type="button" className="register-consent-link" onClick={(event) => { event.preventDefault(); setReadModal('marketing'); }}>
                       bilgilendirme
-                    </Link>
+                    </button>
                     ).
                   </span>
                 </label>
               </div>
+
+              <LegalReadModal
+                open={readModal !== null}
+                title={READ_MODALS[readModal]?.title ?? ''}
+                documents={READ_MODALS[readModal]?.documents ?? []}
+                onClose={() => setReadModal(null)}
+                onAccept={() => {
+                  if (readModal === 'agreement') setIsAgreementAccepted(true);
+                  if (readModal === 'fiscal') setIsFiscalAccepted(true);
+                  if (readModal === 'marketing') setMarketingConsent(true);
+                  setReadModal(null);
+                  setFormError('');
+                }}
+              />
 
               <HumanVerification ref={captchaRef} onChange={setCaptcha} />
 

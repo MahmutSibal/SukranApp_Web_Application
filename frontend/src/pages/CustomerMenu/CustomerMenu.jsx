@@ -30,6 +30,7 @@ const LEGAL_LINKS = [
   ['/kullanim-kosullari', 'Kullanım Koşulları'],
   ['/mesafeli-satis-sozlesmesi', 'Mesafeli Satış Sözleşmesi'],
   ['/iptal-ve-iade-politikasi', 'İptal ve İade Politikası'],
+  ['/cerez-politikasi', 'Çerez Politikası'],
 ];
 
 const ACCOUNT_MENU = [
@@ -209,6 +210,8 @@ export default function CustomerMenu() {
     onChange: loadOrders,
     getAccessToken: () => getCustomerSession()?.accessToken ?? '',
     onRefundChange: () => showNotice('İade talebinizin durumu güncellendi.'),
+    // Ör. "Siparişiniz hazır: Lahmacun hazırlandı, birazdan masanıza gelecek."
+    onNotification: (notice) => notice?.title && showNotice(notice.body ? `${notice.title}: ${notice.body}` : notice.title),
   });
 
   const menuById = useMemo(() => new Map(menuItems.map((item) => [item.id, item])), [menuItems]);

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import PushToggle from '../../components/PushToggle.jsx';
+import { StaffRealtimeProvider } from '../../context/StaffRealtimeContext.jsx';
 import './AdminLayout.css';
 
 const menuItems = [
@@ -90,6 +91,7 @@ export default function AdminLayout() {
   };
 
   return (
+    <StaffRealtimeProvider ordersPath="/admin/orders/active">
     <div className="bg-background text-on-background font-body-md antialiased overflow-x-hidden min-h-screen flex">
       <aside className="bg-surface border-r border-outline-variant shadow-sm fixed left-0 top-0 h-screen w-[280px] z-50 hidden lg:flex flex-col">
         <SidebarMenu />
@@ -217,5 +219,6 @@ export default function AdminLayout() {
         </main>
       </div>
     </div>
+    </StaffRealtimeProvider>
   );
 }

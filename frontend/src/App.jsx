@@ -2,6 +2,7 @@ import AppRouter from './routes/AppRouter';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { ToastProvider } from './context/ToastContext.jsx';
 import ToastContainer from './components/ToastContainer.jsx';
+import CookieConsent from './components/CookieConsent.jsx';
 
 function App() {
   return (
@@ -10,6 +11,7 @@ function App() {
       <AuthProvider>
         <AppRouter />
         <ToastContainer />
+        <CookieConsent />
       </AuthProvider>
     </ToastProvider>
   );

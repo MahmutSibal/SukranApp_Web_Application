@@ -63,6 +63,7 @@ public sealed class CallWaiterCommandHandler(
             request.Reason == WaiterCallReason.Bill ? $"Masa {tableNo.Value} hesap istiyor" : $"Masa {tableNo.Value} garson çağırıyor",
             note ?? "Masaya uğrayın.",
             $"waiter-{tableNo.Value}",
-            StaffRoles: PushAudiences.FloorStaff));
+            StaffRoles: PushAudiences.FloorStaff,
+            InApp: false)); // Ekranda zaten garson çağrısı kartı çıkıyor (waiterCalled olayı).
     }
 }

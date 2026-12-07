@@ -35,13 +35,13 @@ public sealed class UpdateOrderItemStatusCommandHandler(IUnitOfWork unitOfWork, 
 
         if (becameReady)
         {
-            // Garsona servis, masadaki müşteriye "hazır" bildirimi. Aynı siparişin bildirimleri tek kartta birleşir.
+            // Salona (garson ve işletme sahibi) servis, masadaki müşteriye "hazır" bildirimi. Aynı siparişin bildirimleri tek kartta birleşir.
             pushNotifier.Notify(new PushNotification(
                 order.RestaurantId,
                 $"Servise hazır: Masa {order.TableNo}",
                 $"{item.Name} hazır.",
                 $"ready-{order.Id}",
-                StaffRoles: [UserRole.Waiter]));
+                StaffRoles: PushAudiences.FloorStaff));
             pushNotifier.Notify(new PushNotification(
                 order.RestaurantId,
                 "Siparişiniz hazır",

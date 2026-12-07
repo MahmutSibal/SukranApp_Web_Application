@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using AppSukran.Application.Abstractions.Integrations;
 using AppSukran.Application.Abstractions.Logging;
+using AppSukran.Application.Abstractions.Notifications;
 using AppSukran.Application.Abstractions.Payments;
 using AppSukran.Application.Abstractions.Persistence;
 using AppSukran.Application.Abstractions.Security;
@@ -302,6 +303,7 @@ public sealed class HandlePayTrCallbackCommandHandler(
     IUnitOfWork unitOfWork,
     IPayTrService payTr,
     IPosBridgeService posBridgeService,
+    IPushNotifier pushNotifier,
     IAuditLogService auditLogService)
     : IRequestHandler<HandlePayTrCallbackCommand, bool>
 {
@@ -314,6 +316,8 @@ public sealed class HandlePayTrCallbackCommandHandler(
             return false;
         }
 
+        // Bildirim kayıt kesinleştikten (commit) sonra gönderilir.
+        PushNotification? notifyPayment = null;
         await unitOfWork.BeginTransactionAsync(cancellationToken);
         try
         {
@@ -368,11 +372,34 @@ public sealed class HandlePayTrCallbackCommandHandler(
 
             await payments.ReplaceAsync(payment, cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
+
+            if (payment.Status == CardPaymentStatus.Succeeded && !payment.TestMode)
+            {
+                var amount = $"₺{(payment.PaidTotalMinor ?? payment.AmountMinor) / 100m:N2}";
+                notifyPayment = payment.Purpose == CardPaymentPurpose.TableBill
+                    ? new PushNotification(
+                        payment.RestaurantId,
+                        $"Masa {payment.TableNo} kartla ödedi",
+                        $"{amount} tutarında ödeme alındı.",
+                        $"payment-{payment.MerchantOid}",
+                        StaffRoles: PushAudiences.FloorStaff)
+                    : new PushNotification(
+                        payment.RestaurantId,
+                        "Abonelik ödemeniz alındı",
+                        $"{amount} tutarındaki ödemeniz için teşekkürler; aboneliğiniz aktif.",
+                        $"subscription-{payment.MerchantOid}",
+                        StaffRoles: [UserRole.RestaurantOwner]);
+            }
         }
         catch
         {
             await unitOfWork.RollbackAsync(cancellationToken);
             throw;
+        }
+
+        if (notifyPayment is not null)
+        {
+            pushNotifier.Notify(notifyPayment);
         }
 
         await auditLogService.RecordAsync(

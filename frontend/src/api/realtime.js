@@ -43,6 +43,7 @@ export function connectOrderHub({
   onOrderUpdated,
   onRefundRequestChanged,
   onWaiterCalled,
+  onNotification,
   onReconnected,
   onStatusChange,
 } = {}) {
@@ -76,6 +77,8 @@ export function connectOrderHub({
     // İade talebi açıldı/sonuçlandı; olay yalnızca kimlik ve durum taşır, liste API'den çekilir.
     if (onRefundRequestChanged) created.on('refundRequestChanged', onRefundRequestChanged);
     if (onWaiterCalled) created.on('waiterCalled', onWaiterCalled);
+    // Genel uyarı: { title, body, tag, url } (iade talebi, kart ödemesi, servise hazır, destek yanıtı...).
+    if (onNotification) created.on('notification', onNotification);
 
     created.onreconnecting(() => {
       if (!isCurrent()) return;
@@ -137,6 +140,8 @@ export function connectOrderHub({
       connection?.off('orderCreated');
       connection?.off('orderUpdated');
       connection?.off('refundRequestChanged');
+      connection?.off('waiterCalled');
+      connection?.off('notification');
       connection?.stop().catch(() => {});
     },
   };
