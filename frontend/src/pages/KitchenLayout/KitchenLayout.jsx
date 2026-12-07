@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
+import PushToggle from '../../components/PushToggle.jsx';
+import { StaffRealtimeProvider } from '../../context/StaffRealtimeContext.jsx';
 import '../KitchenLayout/KitchenLayout.css';
 
 const menuItems = [
@@ -65,8 +67,6 @@ export default function KitchenLayout() {
   const navigate = useNavigate();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const [isNotificationsEnabled, setIsNotificationsEnabled] = useState(true);
-
   const handleLogout = async () => {
     setIsProfileOpen(false);
     await logout();
@@ -81,11 +81,8 @@ export default function KitchenLayout() {
     setIsProfileOpen((prev) => !prev);
   };
 
-  const toggleNotifications = () => {
-    setIsNotificationsEnabled((prev) => !prev);
-  };
-
   return (
+    <StaffRealtimeProvider ordersPath="/kitchen/orders/active">
     <div className="bg-background text-on-background font-body-md antialiased overflow-x-hidden min-h-screen flex">
       <aside className="bg-surface border-r border-outline-variant shadow-sm fixed left-0 top-0 h-screen w-[280px] z-50 hidden lg:flex flex-col">
         <SidebarMenu />
@@ -132,29 +129,7 @@ export default function KitchenLayout() {
           </div>
 
           <div className="flex items-center gap-2 md:gap-3 ml-3">
-            <button
-              type="button"
-              onClick={toggleNotifications}
-              className={`h-10 px-3 md:px-4 rounded-full border transition-all flex items-center gap-2 font-label-md text-label-sm ${
-                isNotificationsEnabled
-                  ? 'bg-primary-container text-on-primary-container border-primary-container'
-                  : 'bg-surface-container-low text-on-surface-variant border-outline-variant hover:bg-surface-container-high'
-              }`}
-              aria-label="Bildirimleri aç veya kapat"
-              title={
-                isNotificationsEnabled
-                  ? 'Bildirimler açık'
-                  : 'Bildirimler kapalı'
-              }
-            >
-              <span className="material-symbols-outlined text-[20px]">
-                {isNotificationsEnabled ? 'notifications_active' : 'notifications_off'}
-              </span>
-
-              <span className="hidden md:inline">
-                {isNotificationsEnabled ? 'Bildirim Açık' : 'Bildirim Kapalı'}
-              </span>
-            </button>
+            <PushToggle />
 
             <div className="relative">
               <button
@@ -224,5 +199,6 @@ export default function KitchenLayout() {
         </main>
       </div>
     </div>
+    </StaffRealtimeProvider>
   );
 }

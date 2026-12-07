@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { authApi, ROLES } from '../api/auth.js';
 import { profileApi } from '../api/profile.js';
 import { getTokens, setTokens, clearTokens, onUnauthorized } from '../api/client.js';
+import { disablePush } from '../pwa/push.js';
 
 const AuthContext = createContext(null);
 
@@ -17,6 +18,8 @@ export function homePathForRole(role) {
       return '/super-admin';
     case ROLES.Developer:
       return '/developer';
+    case ROLES.Designer:
+      return '/designer';
     case ROLES.RestaurantOwner:
       return '/admin';
     case ROLES.Kitchen:
@@ -103,6 +106,8 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     const tokens = getTokens();
+    // Çıkışta bu cihazın bildirim aboneliği silinir: cihaz başka birine geçerse eski hesabın bildirimleri gelmez.
+    await disablePush('staff').catch(() => undefined);
     try {
       if (tokens?.refreshToken) {
         await authApi.logout(tokens.refreshToken);

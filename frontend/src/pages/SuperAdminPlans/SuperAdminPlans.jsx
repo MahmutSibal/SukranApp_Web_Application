@@ -44,6 +44,8 @@ function toForm(plan) {
     maxWaiterPanels: limitInput(plan.features.maxWaiterPanels),
     hasDetailedReports: plan.features.hasDetailedReports,
     hasEvents: plan.features.hasEvents,
+    hasCardPayments: plan.features.hasCardPayments ?? true,
+    hasQuietHourDiscount: plan.features.hasQuietHourDiscount ?? true,
     maxTables: limitInput(plan.features.maxTables),
   };
 }
@@ -116,6 +118,8 @@ function PlanCard({ plan, annualDiscountPercent, onSaved }) {
         maxWaiterPanels: limitValue(form.maxWaiterPanels),
         hasDetailedReports: form.hasDetailedReports,
         hasEvents: form.hasEvents,
+        hasCardPayments: form.hasCardPayments,
+        hasQuietHourDiscount: form.hasQuietHourDiscount,
         maxTables: form.maxTables === '' ? null : Math.max(1, Math.trunc(Number(form.maxTables))),
       });
       setForm(toForm(saved));
@@ -214,6 +218,8 @@ function PlanCard({ plan, annualDiscountPercent, onSaved }) {
           <div className="grid content-start gap-2">
             <Check label="Detaylı raporlar" checked={form.hasDetailedReports} onChange={set('hasDetailedReports')} />
             <Check label="Etkinlikler" checked={form.hasEvents} onChange={set('hasEvents')} />
+            <Check label="Masadan kartla ödeme ve hesap bölüşme" checked={form.hasCardPayments} onChange={set('hasCardPayments')} />
+            <Check label="Sakin saat indirimi" checked={form.hasQuietHourDiscount} onChange={set('hasQuietHourDiscount')} />
           </div>
         </div>
       </fieldset>

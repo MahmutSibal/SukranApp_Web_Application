@@ -1,5 +1,6 @@
 using AppSukran.Application.Abstractions.Payments;
 using AppSukran.Application.Abstractions.Persistence;
+using AppSukran.Application.Common.Security;
 using AppSukran.Domain.Entities;
 using MediatR;
 
@@ -15,7 +16,8 @@ public sealed record GetOnlinePaymentStatusQuery(string RestaurantId) : IRequest
 
 public sealed class GetOnlinePaymentStatusQueryHandler(
     IUnitOfWork unitOfWork,
-    IPaymentPlatformInfo platformInfo)
+    IPaymentPlatformInfo platformInfo,
+    ISubscriptionGuard subscriptionGuard)
     : IRequestHandler<GetOnlinePaymentStatusQuery, OnlinePaymentStatusResponse>
 {
     public async Task<OnlinePaymentStatusResponse> Handle(
@@ -38,6 +40,8 @@ public sealed class GetOnlinePaymentStatusQueryHandler(
         var settings = await unitOfWork.Repository<RestaurantPaymentSettings>()
             .GetByIdAsync(request.RestaurantId, cancellationToken);
 
-        return new OnlinePaymentStatusResponse(settings is { OnlinePaymentEnabled: true });
+        // Paket kartla ödemeyi içermiyorsa (ör. Bronz'a geçildiyse) QR menüde seçenek gösterilmez.
+        return new OnlinePaymentStatusResponse(settings is { OnlinePaymentEnabled: true }
+            && await subscriptionGuard.HasFeatureAsync(request.RestaurantId, SubscriptionFeature.CardPayments, cancellationToken));
     }
 }

@@ -29,12 +29,12 @@ export default function CampaignUnsubscribe() {
   }
 
   return (
-    <div className="bg-[#F8F9FA] px-4 py-8 sm:py-14">
-      <article className="mx-auto max-w-xl overflow-hidden rounded-2xl border border-[#DFE4E0] bg-white p-6 shadow-sm sm:p-9">
-        <h1 className="text-2xl font-bold text-[#002819]">Kampanya bildirimleri</h1>
+    <div className="bg-th-bg px-4 py-8 sm:py-14">
+      <article className="mx-auto max-w-xl overflow-hidden rounded-2xl border border-th-line bg-white p-6 shadow-sm sm:p-9">
+        <h1 className="text-2xl font-bold text-th-brand-dark">Kampanya bildirimleri</h1>
 
         {!hasLink && (
-          <p className="mt-3 text-sm leading-7 text-[#404943]">
+          <p className="mt-3 text-sm leading-7 text-th-muted-strong">
             Bağlantı eksik ya da geçersiz. E-postadaki bağlantıyı yeniden açın ya da hesabınızdaki
             “Hesabım” sayfasından tercihinizi değiştirin.
           </p>
@@ -42,7 +42,7 @@ export default function CampaignUnsubscribe() {
 
         {hasLink && state.status !== 'done' && (
           <>
-            <p className="mt-3 text-sm leading-7 text-[#404943]">
+            <p className="mt-3 text-sm leading-7 text-th-muted-strong">
               Şükran App kampanya e-postalarını almaktan vazgeçmek için aşağıdaki düğmeye basın. Hesabınız ve
               işlemsel e-postalar (doğrulama kodu, şifre sıfırlama vb.) etkilenmez.
             </p>
@@ -50,7 +50,7 @@ export default function CampaignUnsubscribe() {
               type="button"
               onClick={unsubscribe}
               disabled={state.status === 'saving'}
-              className="mt-5 rounded-lg bg-[#002819] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+              className="mt-5 rounded-lg bg-th-brand-dark px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
             >
               {state.status === 'saving' ? 'İşleniyor…' : 'Kampanya e-postalarını almak istemiyorum'}
             </button>
@@ -61,12 +61,12 @@ export default function CampaignUnsubscribe() {
         )}
 
         {state.status === 'done' && (
-          <p role="status" className="mt-3 text-sm leading-7 text-[#002819]">
+          <p role="status" className="mt-3 text-sm leading-7 text-th-brand-dark">
             Tercihiniz kaydedildi; artık kampanya e-postası göndermeyeceğiz.
           </p>
         )}
 
-        <Link to="/" className="mt-6 inline-block text-sm font-semibold text-[#002819] underline">
+        <Link to="/" className="mt-6 inline-block text-sm font-semibold text-th-brand-dark underline">
           Ana sayfaya dön
         </Link>
       </article>

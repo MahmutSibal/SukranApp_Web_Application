@@ -757,6 +757,9 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
 
+                    b.Property<bool>("HasCardPayments")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("HasDetailedReports")
                         .HasColumnType("bit");
 
@@ -764,6 +767,9 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit");
 
                     b.Property<bool>("HasOrdering")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("HasQuietHourDiscount")
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsHighlighted")
@@ -987,6 +993,9 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("FiscalResponsibilityAcceptedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<double>("Latitude")
                         .HasColumnType("float");
 
@@ -1112,6 +1121,151 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId", "RestaurantId");
 
                     b.ToTable("Reviews");
+                });
+
+            modelBuilder.Entity("AppSukran.Domain.Entities.SiteDesign", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DraftJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DraftUpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DraftUpdatedByUserId")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<bool?>("LastReviewApproved")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("LastReviewNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("LastReviewedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PendingJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PendingNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("PendingSubmittedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PendingSubmittedByUserId")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PublishedByUserId")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("PublishedJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("PublishedVersion")
+                        .HasColumnType("int");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SiteDesigns", (string)null);
+                });
+
+            modelBuilder.Entity("AppSukran.Domain.Entities.SiteDesignVersion", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("ApprovedByUserId")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Json")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("PublishedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SubmittedByUserId")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Number")
+                        .IsUnique();
+
+                    b.ToTable("SiteDesignVersions", (string)null);
+                });
+
+            modelBuilder.Entity("AppSukran.Domain.Entities.SiteMediaItem", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("UploadedByUserId")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SiteMediaItems", (string)null);
                 });
 
             modelBuilder.Entity("AppSukran.Domain.Entities.Subscription", b =>
@@ -1315,6 +1469,70 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("AppSukran.Domain.Entities.WebPushSubscription", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("Auth")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Endpoint")
+                        .IsRequired()
+                        .HasMaxLength(1024)
+                        .HasColumnType("nvarchar(1024)");
+
+                    b.Property<string>("EndpointHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime?>("LastSuccessAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("P256dh")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("RestaurantId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<int?>("TableNo")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TableSessionId")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EndpointHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("RestaurantId", "TableNo");
+
+                    b.ToTable("WebPushSubscriptions");
+                });
+
             modelBuilder.Entity("AppSukran.Domain.Entities.Bill", b =>
                 {
                     b.HasBaseType("AppSukran.Domain.Entities.Order");
@@ -1329,9 +1547,15 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
                             b1.Property<string>("OrderItemId")
                                 .HasColumnType("nvarchar(450)");
 
+                            b1.Property<int>("DiscountPercent")
+                                .HasColumnType("int");
+
                             b1.Property<string>("Extras")
                                 .IsRequired()
                                 .HasColumnType("nvarchar(max)");
+
+                            b1.Property<long>("ListPrice")
+                                .HasColumnType("bigint");
 
                             b1.Property<string>("MenuItemId")
                                 .IsRequired()
@@ -1358,6 +1582,10 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
                             b1.Property<long>("Price")
                                 .HasColumnType("bigint");
 
+                            b1.Property<string>("SourceOrderItemId")
+                                .HasMaxLength(32)
+                                .HasColumnType("nvarchar(32)");
+
                             b1.Property<int>("Status")
                                 .HasColumnType("int");
 
@@ -1376,6 +1604,37 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("AppSukran.Domain.Entities.Restaurant", b =>
                 {
+                    b.OwnsOne("AppSukran.Domain.Entities.RestaurantDiscountSettings", "Discount", b1 =>
+                        {
+                            b1.Property<string>("RestaurantId")
+                                .HasColumnType("nvarchar(32)");
+
+                            b1.Property<int>("BusyThresholdPercent")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("int")
+                                .HasDefaultValue(50)
+                                .HasColumnName("DiscountBusyThresholdPercent");
+
+                            b1.Property<bool>("Enabled")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("bit")
+                                .HasDefaultValue(false)
+                                .HasColumnName("DiscountEnabled");
+
+                            b1.Property<int>("Percent")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("int")
+                                .HasDefaultValue(10)
+                                .HasColumnName("DiscountPercent");
+
+                            b1.HasKey("RestaurantId");
+
+                            b1.ToTable("Restaurants");
+
+                            b1.WithOwner()
+                                .HasForeignKey("RestaurantId");
+                        });
+
                     b.OwnsOne("AppSukran.Domain.Entities.RestaurantFinancials", "Financials", b1 =>
                         {
                             b1.Property<string>("RestaurantId")
@@ -1415,6 +1674,9 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
                             b1.Property<DateTime?>("SessionClosedAt")
                                 .HasColumnType("datetime2");
 
+                            b1.Property<int?>("SessionDiscountPercent")
+                                .HasColumnType("int");
+
                             b1.Property<DateTime?>("SessionOpenedAt")
                                 .HasColumnType("datetime2");
 
@@ -1438,6 +1700,9 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("RestaurantId");
                         });
+
+                    b.Navigation("Discount")
+                        .IsRequired();
 
                     b.Navigation("Financials")
                         .IsRequired();

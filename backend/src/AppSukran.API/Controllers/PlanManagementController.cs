@@ -37,7 +37,9 @@ public sealed class PlanManagementController(IMediator mediator) : ControllerBas
             request.MaxWaiterPanels,
             request.HasDetailedReports,
             request.HasEvents,
-            request.MaxTables), cancellationToken));
+            request.MaxTables,
+            request.HasCardPayments ?? true,
+            request.HasQuietHourDiscount ?? true), cancellationToken));
 
     [HttpPost("{plan}/reset")]
     public async Task<ActionResult<PlanAdminResponse>> Reset(SubscriptionPlan plan, CancellationToken cancellationToken)
@@ -62,6 +64,8 @@ public sealed record UpdatePlanRequest(
     int? MaxWaiterPanels,
     bool HasDetailedReports,
     bool HasEvents,
-    int? MaxTables);
+    int? MaxTables,
+    bool? HasCardPayments = null,
+    bool? HasQuietHourDiscount = null);
 
 public sealed record UpdatePlanCatalogSettingsRequest(int AnnualDiscountPercent, int TrialDays);

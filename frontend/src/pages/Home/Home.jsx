@@ -1,70 +1,13 @@
-import { useEffect, useState } from 'react';
+import { cloneElement, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { subscriptionsApi } from '../../api/subscriptions.js';
+import Blocks from '../../siteDesign/Blocks.jsx';
+import SmartLink from '../../siteDesign/SmartLink.jsx';
+import { isSafeImage } from '../../siteDesign/safeUrl.js';
+import { useSiteDesign } from '../../siteDesign/context.js';
+import { HOME_SECTIONS } from '../../siteDesign/defaultDesign.js';
 import './Home.css';
-
-const processSteps = [
-  {
-    icon: 'qr_code_scanner',
-    title: 'QR Kod Tara',
-  },
-  {
-    icon: 'menu_book',
-    title: 'Menüyü İncele',
-  },
-  {
-    icon: 'touch_app',
-    title: 'Sipariş Ver',
-  },
-  {
-    icon: 'payments',
-    title: 'Ödemeyi Tamamla',
-  },
-  {
-    icon: 'restaurant',
-    title: 'Mutfağa İlet',
-  },
-];
-
-const platformFeatures = [
-  {
-    icon: 'soup_kitchen',
-    title: 'Mutfak Paneli',
-    description:
-      'Siparişleri anlık görüntüleyin, hazırlık sürecini yönetin ve mutfak akışını düzenli şekilde takip edin.',
-  },
-  {
-    icon: 'admin_panel_settings',
-    title: 'Yönetim Paneli',
-    description:
-      'Masaları, ürünleri, kategorileri, personelleri ve sipariş geçmişini tek merkezden yönetin.',
-  },
-  {
-    icon: 'room_service',
-    title: 'Garson Paneli',
-    description:
-      'Masa çağrılarını, teslimat bekleyen siparişleri ve servis sürecini daha hızlı yönetin.',
-  },
-  {
-    icon: 'monitoring',
-    title: 'Sistem Takibi',
-    description:
-      'İşletmenizde gerçekleşen sipariş hareketlerini ve operasyonel süreci anlık olarak izleyin.',
-  },
-  {
-    icon: 'payments',
-    title: 'Anlık Kazanç Takibi',
-    description:
-      'Günlük gelir, sipariş yoğunluğu ve genel işletme performansını kolayca görüntüleyin.',
-  },
-  {
-    icon: 'bolt',
-    title: 'Kolay Kurulum',
-    description:
-      'Teknik karmaşayla uğraşmadan sisteminizi kısa sürede kullanmaya başlayın.',
-  },
-];
 
 /**
  * Paket adı, açıklaması, fiyatı, indirimi, kart maddeleri ve "öne çıkan" işareti
@@ -79,34 +22,12 @@ const planButtonText = {
 /** Enterprise "İletişime Geç" butonunun yönlendirileceği WhatsApp hattı. */
 const ENTERPRISE_WHATSAPP = import.meta.env.VITE_ENTERPRISE_WHATSAPP ?? '';
 
-const faqItems = [
-  {
-    id: 'installation',
-    question: 'Kurulum süreci ne kadar sürer?',
-    answer:
-      'İşletme ve menü bilgileriniz hazırsa sistem ortalama 1–2 iş günü içerisinde kullanıma alınabilir. Kurulum boyunca gerekli tanımlamalar konusunda ekibimiz size destek olur.',
-  },
-  {
-    id: 'hardware',
-    question: 'Ek bir donanım satın almam gerekir mi?',
-    answer:
-      'Hayır. Şükran App modern telefon, tablet ve bilgisayarlarda tarayıcı üzerinden çalışır. Mevcut cihazlarınızı kullanarak sistemi yönetebilirsiniz.',
-  },
-  {
-    id: 'payment',
-    question: 'Müşteri ödemeleri güvenli mi?',
-    answer:
-      'Evet. Kartlı ödemeler lisanslı bir ödeme kuruluşunun altyapısı üzerinden, 3D Secure ile alınır.',
-  },
-  {
-    id: 'menu-update',
-    question: 'Menü ve fiyat bilgilerini kendim değiştirebilir miyim?',
-    answer:
-      'Evet. Yönetim panelinden ürünlerinizi, kategorilerinizi, fiyatlarınızı, stok durumlarını ve ürün görsellerini istediğiniz zaman güncelleyebilirsiniz.',
-  },
-];
-
 function Home() {
+  const { design } = useSiteDesign();
+  const home = design.home;
+  const { hero, divider, features, unique, platform, pricing, faq, finalCta } = home;
+  const faqItems = faq.items ?? [];
+  const img = (src, fallback) => (isSafeImage(src) ? src : fallback);
   const [isYearly, setIsYearly] = useState(false);
 
   // Paketler ve fiyatlar SUNUCUDAN gelir; bu sayfada sabit fiyat tutulmaz.
@@ -138,9 +59,7 @@ function Home() {
         'Merhaba, Şükran App Kurumsal paketi hakkında bilgi almak istiyorum.',
       )}`
     : '/iletisim';
-  const [activeFaqId, setActiveFaqId] = useState(
-    faqItems[0].id,
-  );
+  const [activeFaqId, setActiveFaqId] = useState(0);
 
   useEffect(() => {
     const revealElements =
@@ -180,7 +99,7 @@ function Home() {
     // Paket kartları API'den SONRADAN geliyor. Bağımlılık boş bırakılırsa gözlemci
     // yalnızca ilk render'da kurulur, sonradan eklenen kartlar hiç gözlenmez ve
     // opacity:0 ile görünmez kalır (fiyat bölümü boş görünüyordu).
-  }, [plans]);
+  }, [plans, home]);
 
   const handleScrollToPricing = () => {
     const pricingSection =
@@ -205,591 +124,356 @@ function Home() {
   /** Kart uzerinde gosterilecek tutar; hesap backend'de yapilmistir. */
   const displayedTotal = (plan) => (isYearly ? plan.annualTotal : plan.monthlyTotal);
 
-  return (
-    <div className="home-page">
-      {/* HERO */}
+  const heroSection = (
+    <section className="home-hero" key="hero">
+      <img src={img(hero.backgroundImage, '/images/ana-sayfa-restoran.webp')} alt="" className="home-hero__background" />
+      <div className="home-hero__overlay" style={{ opacity: Math.max(0, Math.min(100, Number(hero.overlayOpacity ?? 80))) / 80 }} />
 
-      <section className="home-hero">
-        <img
-          src="/images/ana-sayfa-restoran.webp"
-          alt=""
-          className="home-hero__background"
-        />
+      <div className="home-hero__container">
+        <div className="home-hero__content" data-reveal>
+          {hero.eyebrow && <span className="home-eyebrow home-eyebrow--light">{hero.eyebrow}</span>}
 
-        <div className="home-hero__overlay" />
+          <h1 className="home-hero__title">
+            {hero.title}
+            {hero.titleHighlight && <span> {hero.titleHighlight}</span>}
+          </h1>
 
-        <div className="home-hero__container">
-          <div
-            className="home-hero__content"
-            data-reveal
-          >
-            <span className="home-eyebrow home-eyebrow--light">
-              Yeni Nesil Restoran Yönetimi
-            </span>
+          <p className="home-hero__description">{hero.description}</p>
 
-            <h1 className="home-hero__title">
-              QR Menü ve Güvenli Ödeme ile Restoranınızı
-              <span> Dijitalleştirin</span>
-            </h1>
+          <div className="home-hero__actions">
+            {hero.primaryLabel && (
+              <SmartLink link={hero.primaryLink} className="home-button home-button--brass">
+                {hero.primaryLabel}
+              </SmartLink>
+            )}
+            {hero.secondaryLabel &&
+              (hero.secondaryLink === '#paketler' ? (
+                <button type="button" className="home-button home-button--outline-light" onClick={handleScrollToPricing}>
+                  {hero.secondaryLabel}
+                </button>
+              ) : (
+                <SmartLink link={hero.secondaryLink} className="home-button home-button--outline-light">
+                  {hero.secondaryLabel}
+                </SmartLink>
+              ))}
+          </div>
 
-            <p className="home-hero__description">
-              Şükran App ile müşterileriniz QR menüye saniyeler
-              içinde ulaşır, siparişlerini kolayca oluşturur ve
-              ödemelerini güvenle tamamlar. Siz de
-              siparişleri, masaları ve tüm operasyon sürecini tek
-              panelden yönetirsiniz.
-            </p>
-
-            <div className="home-hero__actions">
-              <Link
-                to="/kayit-ol"
-                className="home-button home-button--brass"
-              >
-                Ücretsiz Demo İncele
-              </Link>
-
-              <button
-                type="button"
-                className="home-button home-button--outline-light"
-                onClick={handleScrollToPricing}
-              >
-                Paketleri Gör
-              </button>
-            </div>
-
+          {(hero.trust ?? []).length > 0 && (
             <div className="home-hero__trust">
-              <div className="home-hero__trust-item">
-                <span className="material-symbols-outlined">
-                  verified_user
-                </span>
-
-                <span>Güvenli online ödeme</span>
-              </div>
-
-              <div className="home-hero__trust-item">
-                <span className="material-symbols-outlined">
-                  qr_code_scanner
-                </span>
-
-                <span>QR menü ile temassız deneyim</span>
-              </div>
-
-              <div className="home-hero__trust-item">
-                <span className="material-symbols-outlined">
-                  monitoring
-                </span>
-
-                <span>Anlık operasyon takibi</span>
-              </div>
+              {hero.trust.map((item, index) => (
+                <div className="home-hero__trust-item" key={index}>
+                  <span className="material-symbols-outlined">{item.icon}</span>
+                  <span>{item.text}</span>
+                </div>
+              ))}
             </div>
-          </div>
-
-          <div
-            className="home-hero__visual"
-            data-reveal
-          >
-            <div className="home-hero__visual-border" />
-
-            <img
-              src="/images/sukran-panel-cihazlar.jpg"
-              alt="Şükran App restoran yönetim paneli"
-              className="home-hero__image"
-            />
-
-            <div className="home-hero__floating-card">
-              <span className="material-symbols-outlined">
-                trending_up
-              </span>
-
-              <div>
-                <small>Günlük operasyon</small>
-                <strong>Tek merkezden kontrol</strong>
-              </div>
-            </div>
-          </div>
+          )}
         </div>
-      </section>
 
-      {/* DEKORATİF AYRAÇ */}
+        <div className="home-hero__visual" data-reveal>
+          <div className="home-hero__visual-border" />
+          <img src={img(hero.sideImage, '/images/sukran-panel-cihazlar.jpg')} alt={hero.sideImageAlt ?? ''} className="home-hero__image" />
+          {(hero.floatingTitle || hero.floatingText) && (
+            <div className="home-hero__floating-card">
+              <span className="material-symbols-outlined">trending_up</span>
+              <div>
+                <small>{hero.floatingTitle}</small>
+                <strong>{hero.floatingText}</strong>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
 
-      <div className="home-divider">
-        <span />
-        <span className="material-symbols-outlined">
-          restaurant
-        </span>
-        <span />
+  const dividerSection = (
+    <div className="home-divider" key="divider">
+      <span />
+      <span className="material-symbols-outlined">{divider.icon || 'restaurant'}</span>
+      <span />
+    </div>
+  );
+
+  const featuresSection = (
+    <section id="ozellikler" className="home-section home-features" key="features">
+      <div className="home-section-heading" data-reveal>
+        {features.eyebrow && <span className="home-eyebrow">{features.eyebrow}</span>}
+        <h2>{features.title}</h2>
+        {features.description && <p>{features.description}</p>}
       </div>
 
-      {/* ÖZELLİKLER */}
-
-      <section
-        id="ozellikler"
-        className="home-section home-features"
-      >
-        <div
-          className="home-section-heading"
-          data-reveal
-        >
-          <span className="home-eyebrow">
-            Uçtan Uca Operasyon
-          </span>
-
-          <h2>
-            Siparişten Ödemeye, Tüm Süreç Anında Yönetilir
-          </h2>
-
-          <p>
-            Müşterileriniz QR menü üzerinden sipariş verir,
-            ödemesini güvenle tamamlar ve sipariş anında mutfak
-            ekranına ulaşır.
-          </p>
-        </div>
-
-        <div
-          className="home-process"
-          data-reveal
-        >
-          {processSteps.map((processStep, index) => (
-            <div
-              className="home-process__group"
-              key={processStep.title}
-            >
+      {(features.steps ?? []).length > 0 && (
+        <div className="home-process" data-reveal>
+          {features.steps.map((step, index) => (
+            <div className="home-process__group" key={index}>
               <div className="home-process__step">
-                <span className="material-symbols-outlined">
-                  {processStep.icon}
-                </span>
-
-                <strong>{processStep.title}</strong>
+                <span className="material-symbols-outlined">{step.icon}</span>
+                <strong>{step.title}</strong>
               </div>
-
-              {index < processSteps.length - 1 && (
-                <span className="material-symbols-outlined home-process__arrow">
-                  arrow_forward
-                </span>
+              {index < features.steps.length - 1 && (
+                <span className="material-symbols-outlined home-process__arrow">arrow_forward</span>
               )}
             </div>
           ))}
         </div>
+      )}
 
-        <div className="home-bento">
+      <div className="home-bento">
+        {(features.cards ?? []).map((card, index) => (
           <article
-            className="home-bento__card home-bento__card--large home-bento__card--dark"
+            key={index}
+            className={`home-bento__card ${card.dark ? 'home-bento__card--large home-bento__card--dark' : ''}`}
             data-reveal
           >
-            <span className="material-symbols-outlined home-bento__decoration">
-              qr_code_2
+            <span className={`material-symbols-outlined ${card.dark ? 'home-bento__decoration' : 'home-bento__icon'}`}>
+              {card.icon}
             </span>
-
-            <span className="home-bento__label">
-              Temassız Deneyim
-            </span>
-
-            <h3>QR Menü ile Hızlı Erişim</h3>
-
-            <p>
-              Müşteriler masadaki QR kodu okutarak saniyeler
-              içinde menüye ulaşır, ürünleri inceler ve kolayca
-              sipariş oluşturmaya başlar.
-            </p>
-
-            <div className="home-bento__line" />
+            {card.label && <span className="home-bento__label">{card.label}</span>}
+            <h3>{card.title}</h3>
+            <p>{card.text}</p>
+            {card.dark && <div className="home-bento__line" />}
           </article>
+        ))}
+      </div>
+    </section>
+  );
 
-          <article
-            className="home-bento__card"
-            data-reveal
-          >
-            <span className="material-symbols-outlined home-bento__icon">
-              shield_with_heart
-            </span>
+  const uniqueSection = (
+    <section id="farkimiz" className="home-section home-unique" key="unique">
+      <div className="home-section-heading" data-reveal>
+        {unique.eyebrow && <span className="home-eyebrow">{unique.eyebrow}</span>}
+        <h2>{unique.title}</h2>
+        {unique.description && <p>{unique.description}</p>}
+      </div>
 
-            <span className="home-bento__label">
-              Ödeme Güvencesi
-            </span>
-
-            <h3>Güvenli Online Tahsilat</h3>
-
-            <p>
-              Ödemeler lisanslı ödeme altyapısı üzerinden güvenli, hızlı
-              ve sorunsuz şekilde tamamlanır.
-            </p>
+      <div className="home-unique__grid" data-reveal>
+        {(unique.items ?? []).map((feature, index) => (
+          <article className="home-unique__card" key={index}>
+            <span className="material-symbols-outlined">{feature.icon}</span>
+            <h3>{feature.title}</h3>
+            <p>{feature.text}</p>
           </article>
+        ))}
+      </div>
+    </section>
+  );
 
-          <article
-            className="home-bento__card"
-            data-reveal
-          >
-            <span className="material-symbols-outlined home-bento__icon">
-              notifications_active
-            </span>
+  const platformSection = (
+    <section id="platform" className="home-platform" key="platform">
+      <div className="home-platform__container">
+        <div className="home-platform__content" data-reveal>
+          {platform.eyebrow && <span className="home-eyebrow home-eyebrow--light">{platform.eyebrow}</span>}
+          <h2>{platform.title}</h2>
+          <p className="home-platform__description">{platform.description}</p>
 
-            <span className="home-bento__label">
-              Anlık Sipariş Akışı
-            </span>
-
-            <h3>Siparişler Doğrudan Mutfağa Ulaşır</h3>
-
-            <p>
-              Ödeme sonrasında sipariş anında mutfak ekranına
-              düşer ve hazırlık süreci başlar.
-            </p>
-          </article>
-
-          <article
-            className="home-bento__card home-bento__card--large home-bento__card--dark"
-            data-reveal
-          >
-            <span className="material-symbols-outlined home-bento__decoration">
-              speed
-            </span>
-
-            <span className="home-bento__label">
-              Operasyonel Hız
-            </span>
-
-            <h3>Daha Hızlı, Daha Düzenli, Daha Verimli</h3>
-
-            <p>
-              Sipariş, ödeme, mutfak ve servis süreçlerini tek
-              sistemde birleştirerek personel yükünü azaltın.
-            </p>
-
-            <div className="home-bento__line" />
-          </article>
-        </div>
-      </section>
-
-      {/* PLATFORM TANITIMI */}
-
-      <section
-        id="platform"
-        className="home-platform"
-      >
-        <div className="home-platform__container">
-          <div
-            className="home-platform__content"
-            data-reveal
-          >
-            <span className="home-eyebrow home-eyebrow--light">
-              Tek Platformda Tam Kontrol
-            </span>
-
-            <h2>
-              Restoran Operasyonunun Tüm Gücü Tek Sistemde
-            </h2>
-
-            <p className="home-platform__description">
-              Şükran App; mutfak, admin ve garson panellerini tek
-              bir sistemde birleştirerek işletmenizin günlük
-              operasyonunu sadeleştirir.
-            </p>
-
-            <div className="home-platform__features">
-              {platformFeatures.map((platformFeature) => (
-                <div
-                  className="home-platform__feature"
-                  key={platformFeature.title}
-                >
-                  <span className="material-symbols-outlined">
-                    {platformFeature.icon}
-                  </span>
-
-                  <div>
-                    <h3>{platformFeature.title}</h3>
-
-                    <p>{platformFeature.description}</p>
-                  </div>
+          <div className="home-platform__features">
+            {(platform.items ?? []).map((item, index) => (
+              <div className="home-platform__feature" key={index}>
+                <span className="material-symbols-outlined">{item.icon}</span>
+                <div>
+                  <h3>{item.title}</h3>
+                  <p>{item.text}</p>
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
+        </div>
 
-          <div
-            className="home-platform__visual"
-            data-reveal
-          >
-            <div className="home-platform__visual-border" />
-
-            <img
-              src="/images/kayit-restoran.jpg"
-              alt="Şükran App kullanan bir restoran"
-              className="home-platform__image"
-            />
-
+        <div className="home-platform__visual" data-reveal>
+          <div className="home-platform__visual-border" />
+          <img src={img(platform.image, '/images/kayit-restoran.jpg')} alt={platform.imageAlt ?? ''} className="home-platform__image" />
+          {(platform.metricTitle || platform.metricText) && (
             <div className="home-platform__metric">
-              <span className="material-symbols-outlined">
-                bolt
-              </span>
-
+              <span className="material-symbols-outlined">bolt</span>
               <div>
-                <strong>Hızlı kurulum</strong>
-                <small>1–2 iş gününde kullanıma hazır</small>
+                <strong>{platform.metricTitle}</strong>
+                <small>{platform.metricText}</small>
               </div>
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* PAKETLER */}
-
-      <section
-        id="paketler"
-        className="home-section home-pricing"
-      >
-        <div
-          className="home-section-heading"
-          data-reveal
-        >
-          <span className="home-eyebrow">
-            Yatırım Planları
-          </span>
-
-          <h2>Sizin İçin En Doğru Seçim</h2>
-
-          <p>
-            İşletmenizin ölçeğine göre başlayın, ihtiyaçlarınız
-            arttığında paketinizi kolayca büyütün.
-          </p>
-
-          <div className="home-billing">
-            <span
-              className={
-                !isYearly
-                  ? 'home-billing__label home-billing__label--active'
-                  : 'home-billing__label'
-              }
-            >
-              Aylık
-            </span>
-
-            <button
-              type="button"
-              className={`home-billing__switch ${
-                isYearly ? 'home-billing__switch--active' : ''
-              }`}
-              onClick={() => {
-                setIsYearly((currentValue) => !currentValue);
-              }}
-              aria-label="Faturalandırma dönemini değiştir"
-              aria-pressed={isYearly}
-            >
-              <span />
-            </button>
-
-            <span
-              className={
-                isYearly
-                  ? 'home-billing__label home-billing__label--active'
-                  : 'home-billing__label'
-              }
-            >
-              Yıllık
-            </span>
-
-            <strong className="home-billing__discount">
-              %{plans[0]?.annualDiscountPercent ?? 10} İndirim
-            </strong>
-          </div>
-        </div>
-
-        <div className="home-pricing__grid">
-          {plansError && (
-            <p className="home-price-card__description">{plansError}</p>
           )}
+        </div>
+      </div>
+    </section>
+  );
 
-          {plans.map((plan) => {
-            const featured = Boolean(plan.isHighlighted);
-            const buttonText = planButtonText[plan.code] ?? (plan.isQuoteOnly ? 'İletişime Geç' : 'Kayıt Ol');
-            const total = displayedTotal(plan);
+  const pricingSection = (
+    <section id="paketler" className="home-section home-pricing" key="pricing">
+      <div className="home-section-heading" data-reveal>
+        {pricing.eyebrow && <span className="home-eyebrow">{pricing.eyebrow}</span>}
+        <h2>{pricing.title}</h2>
+        {pricing.description && <p>{pricing.description}</p>}
 
-            return (
-              <article
-                className={`home-price-card ${
-                  featured
-                    ? 'home-price-card--featured'
-                    : ''
-                }`}
-                key={plan.code}
-                data-reveal
-              >
-                {featured && (
-                  <span className="home-price-card__popular">
-                    En Çok Tercih Edilen
-                  </span>
-                )}
+        <div className="home-billing">
+          <span className={!isYearly ? 'home-billing__label home-billing__label--active' : 'home-billing__label'}>
+            {pricing.monthlyLabel}
+          </span>
+          <button
+            type="button"
+            className={`home-billing__switch ${isYearly ? 'home-billing__switch--active' : ''}`}
+            onClick={() => setIsYearly((currentValue) => !currentValue)}
+            aria-label="Faturalandırma dönemini değiştir"
+            aria-pressed={isYearly}
+          >
+            <span />
+          </button>
+          <span className={isYearly ? 'home-billing__label home-billing__label--active' : 'home-billing__label'}>
+            {pricing.yearlyLabel}
+          </span>
+          <strong className="home-billing__discount">%{plans[0]?.annualDiscountPercent ?? 10} İndirim</strong>
+        </div>
+      </div>
 
-                {/* Paket adları İngilizce ürün adıdır (Lite, Pro, Business, Enterprise).
-                    Sayfa lang="tr" olduğu için text-transform: uppercase bunları
-                    "BUSİNESS"/"ENTERPRİSE" yapıyordu; lang="en" İngilizce kuralı uygular. */}
-                <h3 lang="en">{plan.displayName}</h3>
+      <div className="home-pricing__grid">
+        {plansError && <p className="home-price-card__description">{plansError}</p>}
 
-                <p className="home-price-card__description">
-                  {plan.summary}
-                </p>
+        {plans.map((plan) => {
+          const featured = Boolean(plan.isHighlighted);
+          const buttonText =
+            planButtonText[plan.code] ?? (plan.isQuoteOnly ? pricing.contactLabel : pricing.startLabel);
+          const total = displayedTotal(plan);
 
-                <div className="home-price-card__price">
-                  {plan.isQuoteOnly ? (
-                    <strong>Özel Teklif</strong>
-                  ) : (
-                    <>
-                      <strong>₺{formatPrice(total)}</strong>
-                      <span>{isYearly ? '/yıl' : '/ay'}</span>
-                    </>
-                  )}
-                </div>
+          return (
+            <article className={`home-price-card ${featured ? 'home-price-card--featured' : ''}`} key={plan.code} data-reveal>
+              {featured && <span className="home-price-card__popular">{pricing.popularLabel}</span>}
 
-                {isYearly && !plan.isQuoteOnly && plan.annualSavings > 0 && (
-                  <span className="home-price-card__yearly-note">
-                    <s>₺{formatPrice(plan.annualListTotal)}</s>{' '}
-                    · ₺{formatPrice(plan.annualSavings)} kazanç
-                  </span>
-                )}
+              {/* Paket adları İngilizce ürün adı olabilir: lang="en" büyük harf dönüşümünü doğru yapar. */}
+              <h3 lang="en">{plan.displayName}</h3>
+              <p className="home-price-card__description">{plan.summary}</p>
 
-                {!isYearly && !plan.isQuoteOnly && plan.discountPercent > 0 && (
-                  <span className="home-price-card__yearly-note">
-                    <s>₺{formatPrice(plan.monthlyListTotal)}</s>{' '}
-                    · %{plan.discountPercent} kampanya indirimi
-                  </span>
-                )}
-
-                <ul className="home-price-card__features">
-                  {(plan.bullets ?? []).map((feature) => (
-                    <li key={feature}>
-                      <span className="material-symbols-outlined">
-                        check
-                      </span>
-
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-
+              <div className="home-price-card__price">
                 {plan.isQuoteOnly ? (
-                  // Enterprise: sabit fiyat yok, dogrudan WhatsApp'a yonlendirilir.
-                  <a
-                    href={enterpriseContactHref}
-                    target={ENTERPRISE_WHATSAPP ? '_blank' : undefined}
-                    rel={ENTERPRISE_WHATSAPP ? 'noreferrer noopener' : undefined}
-                    className="home-button home-price-card__button home-button--outline-dark"
-                  >
-                    {buttonText}
-                  </a>
+                  <strong>Özel Teklif</strong>
                 ) : (
-                  <Link
-                    to="/kayit-ol"
-                    className={`home-button home-price-card__button ${
-                      featured
-                        ? 'home-button--brass'
-                        : 'home-button--outline-dark'
-                    }`}
-                  >
-                    {buttonText}
-                  </Link>
+                  <>
+                    <strong>₺{formatPrice(total)}</strong>
+                    <span>{isYearly ? '/yıl' : '/ay'}</span>
+                  </>
                 )}
-              </article>
-            );
-          })}
-        </div>
-      </section>
+              </div>
 
-      {/* SIK SORULAN SORULAR */}
+              {isYearly && !plan.isQuoteOnly && plan.annualSavings > 0 && (
+                <span className="home-price-card__yearly-note">
+                  <s>₺{formatPrice(plan.annualListTotal)}</s> · ₺{formatPrice(plan.annualSavings)} kazanç
+                </span>
+              )}
 
-      <section className="home-section home-faq">
-        <div
-          className="home-section-heading"
-          data-reveal
-        >
-          <span className="home-eyebrow">
-            Merak Edilenler
-          </span>
+              {!isYearly && !plan.isQuoteOnly && plan.discountPercent > 0 && (
+                <span className="home-price-card__yearly-note">
+                  <s>₺{formatPrice(plan.monthlyListTotal)}</s> · %{plan.discountPercent} kampanya indirimi
+                </span>
+              )}
 
-          <h2>Zihninizdeki Sorular</h2>
+              <ul className="home-price-card__features">
+                {(plan.bullets ?? []).map((feature) => (
+                  <li key={feature}>
+                    <span className="material-symbols-outlined">check</span>
+                    <span>{feature}</span>
+                  </li>
+                ))}
+              </ul>
 
-          <p>
-            Şükran App hakkında en sık sorulan soruların
-            yanıtlarını inceleyin.
-          </p>
-        </div>
-
-        <div
-          className="home-faq__list"
-          data-reveal
-        >
-          {faqItems.map((faqItem) => {
-            const isActive =
-              activeFaqId === faqItem.id;
-
-            return (
-              <article
-                className={`home-faq__item ${
-                  isActive
-                    ? 'home-faq__item--active'
-                    : ''
-                }`}
-                key={faqItem.id}
-              >
-                <button
-                  type="button"
-                  className="home-faq__question"
-                  onClick={() => {
-                    handleToggleFaq(faqItem.id);
-                  }}
-                  aria-expanded={isActive}
+              {plan.isQuoteOnly ? (
+                <a
+                  href={enterpriseContactHref}
+                  target={ENTERPRISE_WHATSAPP ? '_blank' : undefined}
+                  rel={ENTERPRISE_WHATSAPP ? 'noreferrer noopener' : undefined}
+                  className="home-button home-price-card__button home-button--outline-dark"
                 >
-                  <span>{faqItem.question}</span>
+                  {buttonText}
+                </a>
+              ) : (
+                <Link
+                  to="/kayit-ol"
+                  className={`home-button home-price-card__button ${featured ? 'home-button--brass' : 'home-button--outline-dark'}`}
+                >
+                  {buttonText}
+                </Link>
+              )}
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
 
-                  <span className="material-symbols-outlined">
-                    expand_more
-                  </span>
-                </button>
+  const faqSection = (
+    <section className="home-section home-faq" key="faq">
+      <div className="home-section-heading" data-reveal>
+        {faq.eyebrow && <span className="home-eyebrow">{faq.eyebrow}</span>}
+        <h2>{faq.title}</h2>
+        {faq.description && <p>{faq.description}</p>}
+      </div>
 
-                <div className="home-faq__answer">
-                  <div>
-                    <p>{faqItem.answer}</p>
-                  </div>
+      <div className="home-faq__list" data-reveal>
+        {faqItems.map((faqItem, index) => {
+          const isActive = activeFaqId === index;
+          return (
+            <article className={`home-faq__item ${isActive ? 'home-faq__item--active' : ''}`} key={index}>
+              <button type="button" className="home-faq__question" onClick={() => handleToggleFaq(index)} aria-expanded={isActive}>
+                <span>{faqItem.question}</span>
+                <span className="material-symbols-outlined">expand_more</span>
+              </button>
+              <div className="home-faq__answer">
+                <div>
+                  <p>{faqItem.answer}</p>
                 </div>
-              </article>
-            );
-          })}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+
+  const finalCtaSection = (
+    <section className="home-final-cta" key="finalCta">
+      <div className="home-final-cta__content" data-reveal>
+        {finalCta.eyebrow && <span className="home-eyebrow home-eyebrow--light">{finalCta.eyebrow}</span>}
+        <h2>{finalCta.title}</h2>
+        {finalCta.description && <p>{finalCta.description}</p>}
+        <div className="home-final-cta__actions">
+          {finalCta.primaryLabel && (
+            <SmartLink link={finalCta.primaryLink} className="home-button home-button--brass">
+              {finalCta.primaryLabel}
+            </SmartLink>
+          )}
+          {finalCta.secondaryLabel && (
+            <SmartLink link={finalCta.secondaryLink} className="home-button home-button--outline-light">
+              {finalCta.secondaryLabel}
+            </SmartLink>
+          )}
         </div>
-      </section>
+      </div>
+    </section>
+  );
 
-      {/* SON CTA */}
+  const sections = {
+    hero: heroSection,
+    divider: dividerSection,
+    features: featuresSection,
+    unique: uniqueSection,
+    platform: platformSection,
+    pricing: pricingSection,
+    faq: faqSection,
+    finalCta: finalCtaSection,
+  };
 
-      <section className="home-final-cta">
-        <div
-          className="home-final-cta__content"
-          data-reveal
-        >
-          <span className="home-eyebrow home-eyebrow--light">
-            Dönüşüm Bugün Başlıyor
-          </span>
+  // Tasarımcının belirlediği sıra; listede olmayan (yeni eklenmiş) bölümler sona eklenir.
+  const order = [...new Set([...(home.sectionOrder ?? []), ...Object.keys(sections)])];
+  const hidden = new Set(home.hidden ?? []);
 
-          <h2>Restoranınızı Geleceğe Taşıyın</h2>
-
-          <p>
-            Operasyonunuzu sadeleştiren, ekibinizin hızını
-            artıran ve müşterilerinize modern bir deneyim sunan
-            Şükran App ile tanışın.
-          </p>
-
-          <div className="home-final-cta__actions">
-            <Link
-              to="/kayit-ol"
-              className="home-button home-button--brass"
-            >
-              Hemen Başla
-            </Link>
-
-            <Link
-              to="/iletisim"
-              className="home-button home-button--outline-light"
-            >
-              Özel Sunum Talebi
-            </Link>
-          </div>
-        </div>
-      </section>
+  return (
+    <div className="home-page">
+      {order
+        .filter((key) => sections[key] && !hidden.has(key))
+        .map((key) =>
+          cloneElement(sections[key], {
+            'data-design-id': `section:${key}`,
+            'data-design-label': HOME_SECTIONS.find((section) => section.key === key)?.label,
+          }),
+        )}
+      <Blocks blocks={home.extraBlocks} scope="block:home" />
     </div>
   );
 }

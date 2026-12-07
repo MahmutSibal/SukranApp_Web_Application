@@ -10,5 +10,8 @@ public enum UserRole
     Waiter = 16,
     // Teknik ekip: yalnızca Developer panelini (sunucu ve servis sağlığı) görür; restoran,
     // ödeme ve kullanıcı verisine erişimi yoktur. Hesabı SuperAdmin açar.
-    Developer = 32
+    Developer = 32,
+    // Tasarım ekibi: yalnızca Tasarım panelini (site teması ve genel sayfa içerikleri) görür;
+    // restoran, ödeme ve kullanıcı verisine erişimi yoktur. Değişiklikleri SuperAdmin onaylayınca yayına girer.
+    Designer = 64
 }

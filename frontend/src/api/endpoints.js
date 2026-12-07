@@ -221,8 +221,8 @@ function isGatewayFailure(response) {
 export class ServerUnreachableError extends Error {
   constructor() {
     super(
-      'Sunucuyla bağlantı koptu ve yedek sunucuya geçildi. İşlemin tamamlanıp ' +
-        'tamamlanmadığını kontrol edip gerekirse tekrar deneyin.',
+      'Bağlantıda kısa bir kesinti oldu. İşlemin tamamlanıp tamamlanmadığını ' +
+        'kontrol edip gerekirse tekrar deneyin.',
     );
     this.name = 'ServerUnreachableError';
   }

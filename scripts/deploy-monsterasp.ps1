@@ -181,6 +181,21 @@ function Publish-Folder($profile, [string]$sourceDir, [switch]$AllowDelete) {
 
 # --- Canlı ayarları okuma ---------------------------------------------------
 
+# Web Push (VAPID) anahtar çifti: P-256, açık anahtar 65 bayt (04|X|Y), özel anahtar 32 bayt; base64url.
+function New-VapidKeyPair {
+    $ecdsa = [System.Security.Cryptography.ECDsa]::Create([System.Security.Cryptography.ECCurve+NamedCurves]::nistP256)
+    try {
+        $p = $ecdsa.ExportParameters($true)
+        $toBase64Url = { param([byte[]]$bytes) [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_') }
+        [pscustomobject]@{
+            PublicKey  = & $toBase64Url ([byte[]](@([byte]4) + $p.Q.X + $p.Q.Y))
+            PrivateKey = & $toBase64Url $p.D
+        }
+    } finally {
+        $ecdsa.Dispose()
+    }
+}
+
 function Get-LiveEnvironment($profile) {
     $temp = Join-Path ([IO.Path]::GetTempPath()) ("sukran-live-" + [guid]::NewGuid().ToString('N'))
     try {
@@ -311,12 +326,24 @@ if ([string]::IsNullOrWhiteSpace($env:SUKRAN_DB_CONNECTION) -or [string]::IsNull
         'SUKRAN_R2_ACCESS_KEY_ID'     = 'SUKRAN_R2_ACCESS_KEY_ID'
         'SUKRAN_R2_SECRET_ACCESS_KEY' = 'SUKRAN_R2_SECRET_ACCESS_KEY'
         'SUKRAN_REDIS_CONNECTION'     = 'SUKRAN_REDIS_CONNECTION'
+        'SUKRAN_VAPID_PUBLIC_KEY'     = 'SUKRAN_VAPID_PUBLIC_KEY'
+        'SUKRAN_VAPID_PRIVATE_KEY'    = 'SUKRAN_VAPID_PRIVATE_KEY'
     }
     foreach ($envName in $turnstileMap.Keys) {
         $liveName = $turnstileMap[$envName]
         if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($envName)) -and $live.Contains($liveName)) {
             Set-Item "env:$envName" $live[$liveName]
         }
+    }
+
+    # Cihaz bildirimleri (Web Push) için VAPID anahtarları. Canlıda yoksa BİR KEZ üretilir; sonraki
+    # yayınlarda canlıdan taşınır. Anahtar değişirse tüm cihazların bildirim aboneliği geçersiz olur,
+    # bu yüzden yalnızca canlı ayarlar başarıyla okunduğunda ve anahtar hiç yokken üretilir.
+    if ([string]::IsNullOrWhiteSpace($env:SUKRAN_VAPID_PUBLIC_KEY) -and [string]::IsNullOrWhiteSpace($env:SUKRAN_VAPID_PRIVATE_KEY)) {
+        $vapid = New-VapidKeyPair
+        $env:SUKRAN_VAPID_PUBLIC_KEY = $vapid.PublicKey
+        $env:SUKRAN_VAPID_PRIVATE_KEY = $vapid.PrivateKey
+        Write-Host "  Bildirim (VAPID) anahtarları ilk kez üretildi; canlıya yazılacak."
     }
 
     if ($live['Email__Enabled'] -eq 'true') {
@@ -358,6 +385,7 @@ if ($MediaHost) {
 $r2PublicText = if ($env:SUKRAN_R2_PUBLIC_URL -and $env:SUKRAN_R2_PUBLIC_URL -ne '-') { "doğrudan $env:SUKRAN_R2_PUBLIC_URL" } else { 'backend üzerinden sunuluyor' }
 Write-Host "  Görseller     : $(if ($r2Ready) { "Cloudflare R2 ($r2PublicText)" } else { 'sunucu diski (R2 ayarları eksik)' })"
 Write-Host "  Yük paylaşımı : $(if ($r2Ready -and $env:SUKRAN_REDIS_CONNECTION) { 'açık (Redis + R2: iki sunucu birlikte)' } else { 'kapalı (ana sunucu + yedek)' })"
+Write-Host "  Bildirimler   : $(if ($env:SUKRAN_VAPID_PUBLIC_KEY -and $env:SUKRAN_VAPID_PRIVATE_KEY) { 'açık (Web Push)' } else { 'kapalı (VAPID anahtarları yok)' })"
 Write-Host "  Robot doğrul. : $(if ($env:SUKRAN_TURNSTILE_SITE_KEY -and $env:SUKRAN_TURNSTILE_SECRET) { 'açık (Cloudflare Turnstile)' } else { 'kapalı (Turnstile anahtarları yok)' })"
 Write-Host "  Kart ödemesi  : $(if ($payTrReady) { "PayTR ($payTrTestText, restoran transferi $payTrTransferText)" } else { 'kapalı (PayTR anahtarları yok)' })"
 Write-Host "  QR adresi     : $PublicAppUrl"

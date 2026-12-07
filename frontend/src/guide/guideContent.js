@@ -16,7 +16,7 @@ const OWNER = [ROLES.RestaurantOwner];
 const STAFF = [ROLES.Kitchen, ROLES.Waiter];
 const SUPER = [ROLES.SuperAdmin];
 const DEV = [ROLES.Developer];
-const SIGNED_IN = [ROLES.RestaurantOwner, ROLES.Kitchen, ROLES.Waiter, ROLES.SuperAdmin, ROLES.Developer, ROLES.Customer];
+const SIGNED_IN = [ROLES.RestaurantOwner, ROLES.Kitchen, ROLES.Waiter, ROLES.SuperAdmin, ROLES.Developer, ROLES.Designer, ROLES.Customer];
 
 const SIDEBAR_STEP = {
   selector: 'aside nav',
@@ -456,7 +456,7 @@ export const PAGE_GUIDES = [
     id: 'super-home', path: '/super-admin', roles: SUPER, icon: 'admin_panel_settings', link: '/super-admin',
     title: 'Yönetim paneli',
     summary: 'Platform yönetiminin giriş sayfası.',
-    steps: ['Soldaki menüden bölüm seçin.'],
+    steps: ['Soldaki menüden bölüm seçin; bölümdeki sayfalar arasında üstteki sekmelerle geçin.'],
     tour: [SIDEBAR_STEP],
   },
 

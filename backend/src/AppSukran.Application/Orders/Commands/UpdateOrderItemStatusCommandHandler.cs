@@ -9,7 +9,7 @@ using MediatR;
 
 namespace AppSukran.Application.Orders.Commands;
 
-public sealed class UpdateOrderItemStatusCommandHandler(IUnitOfWork unitOfWork, IOrderRealtimePublisher orderRealtimePublisher, IAuditLogService auditLogService, ICurrentUserService currentUserService, IRestaurantAccessGuard restaurantAccessGuard)
+public sealed class UpdateOrderItemStatusCommandHandler(IUnitOfWork unitOfWork, IOrderRealtimePublisher orderRealtimePublisher, IAuditLogService auditLogService, ICurrentUserService currentUserService, IRestaurantAccessGuard restaurantAccessGuard, IPushNotifier pushNotifier)
     : IRequestHandler<UpdateOrderItemStatusCommand, Unit>
 {
     public async Task<Unit> Handle(UpdateOrderItemStatusCommand request, CancellationToken cancellationToken)
@@ -28,9 +28,27 @@ public sealed class UpdateOrderItemStatusCommandHandler(IUnitOfWork unitOfWork, 
             throw new InvalidOperationException("Paid or processing items cannot be modified.");
         }
 
+        var becameReady = request.Status == OrderItemStatus.Ready && item.Status != OrderItemStatus.Ready;
         item.Status = request.Status;
         await repository.ReplaceAsync(order, cancellationToken);
         await orderRealtimePublisher.PublishOrderUpdatedAsync(order, cancellationToken);
+
+        if (becameReady)
+        {
+            // Salona (garson ve işletme sahibi) servis, masadaki müşteriye "hazır" bildirimi. Aynı siparişin bildirimleri tek kartta birleşir.
+            pushNotifier.Notify(new PushNotification(
+                order.RestaurantId,
+                $"Servise hazır: Masa {order.TableNo}",
+                $"{item.Name} hazır.",
+                $"ready-{order.Id}",
+                StaffRoles: PushAudiences.FloorStaff));
+            pushNotifier.Notify(new PushNotification(
+                order.RestaurantId,
+                "Siparişiniz hazır",
+                $"{item.Name} hazırlandı, birazdan masanıza gelecek.",
+                $"ready-{order.Id}",
+                TableNo: order.TableNo));
+        }
         await auditLogService.RecordAsync("OrderItemStatusUpdated", nameof(OrderItem), item.OrderItemId, $"Status changed to {request.Status}.", currentUserService.UserId, cancellationToken);
         return Unit.Value;
     }

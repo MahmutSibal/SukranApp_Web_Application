@@ -11,4 +11,10 @@ public sealed class RestaurantTable
     public DateTime? SessionOpenedAt { get; set; }
     public DateTime? SessionClosedAt { get; set; }
     public RestaurantTableStatus Status { get; set; }
+
+    /// <summary>
+    /// Bu oturuma uygulanan sakin saat indirimi (%). Masa açılırken belirlenir ve oturum boyunca
+    /// değişmez: müşteri menüde gördüğü indirimi, sonradan salon dolsa da öder. null = indirim yok.
+    /// </summary>
+    public int? SessionDiscountPercent { get; set; }
 }

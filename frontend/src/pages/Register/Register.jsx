@@ -5,41 +5,31 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { ApiError } from '../../api/client.js';
 import PhoneVerificationDialog from '../../components/PhoneVerificationDialog.jsx';
 import HumanVerification from '../../components/HumanVerification.jsx';
+import LegalReadModal from '../../components/LegalReadModal.jsx';
 import { phoneVerificationApi } from '../../api/phoneVerification.js';
+import { useSiteDesign } from '../../siteDesign/context.js';
 import './Register.css';
 
-const registerBenefits = [
-  {
-    icon: 'speed',
-    title: 'Hızlı Kurulum',
-    description:
-      'Teknik karmaşayla uğraşmadan kısa sürede kullanıma başlayın.',
+/** Onay kutularının okutulacak metinleri. */
+const READ_MODALS = {
+  agreement: {
+    title: 'Kullanım Koşulları ve KVKK Aydınlatma Metni',
+    documents: [{ path: '/kullanim-kosullari' }, { path: '/kvkk' }],
   },
-  {
-    icon: 'qr_code_2',
-    title: 'QR Menü',
-    description:
-      'Müşterilerinize temassız ve modern bir menü deneyimi sunun.',
+  fiscal: {
+    title: 'Mali belge yükümlülüğü',
+    documents: [
+      {
+        path: '/kullanim-kosullari',
+        sections: (heading) => heading === 'İşletmenin mali yükümlülükleri' || heading.includes('düzenlediği belgeler'),
+      },
+    ],
   },
-  {
-    icon: 'account_balance_wallet',
-    title: 'Güvenli Online Ödeme',
-    description:
-      'Sipariş ödemelerini güvenli altyapı üzerinden alın.',
+  marketing: {
+    title: 'Kampanya Bildirimleri',
+    documents: [{ path: '/kampanya-bildirimleri' }],
   },
-  {
-    icon: 'soup_kitchen',
-    title: 'Mutfak ve Garson Panelleri',
-    description:
-      'Sipariş hazırlama ve servis sürecini tek sistemde yönetin.',
-  },
-  {
-    icon: 'monitoring',
-    title: 'Anlık Raporlama',
-    description:
-      'Gelir, sipariş ve işletme performansınızı kolayca takip edin.',
-  },
-];
+};
 
 function calculatePasswordStrength(password) {
   if (!password) {
@@ -98,6 +88,11 @@ function Register() {
   const [captcha, setCaptcha] = useState({ required: false, token: '' });
   const captchaRef = useRef(null);
   const navigate = useNavigate();
+  const { design } = useSiteDesign();
+  const content = design.auth?.register ?? {};
+  const brandName = design.site?.name || 'Şükran App';
+  const brandLogo = design.site?.logo || '/sukranapp.webp?v=3';
+  const overlay = Math.max(40, Math.min(100, Number(content.overlayOpacity ?? 100))) / 100;
   const [password, setPassword] = useState('');
 
   // Şifre tekrarı sorulmaz: "göster" düğmesi ve güç göstergesi yazım hatasını
@@ -110,6 +105,10 @@ function Register() {
   const [isAgreementAccepted, setIsAgreementAccepted] =
     useState(false);
 
+  // Mali belge (fiş/fatura) yükümlülüğünün işletmeye ait olduğunun ayrı ve zorunlu onayı.
+  // Sunucu da zorunlu tutar ve kabul anını restoran kaydına yazar.
+  const [isFiscalAccepted, setIsFiscalAccepted] = useState(false);
+
   // Kampanya e-postası için isteğe bağlı ve AYRI açık rıza (varsayılan kapalı).
   const [marketingConsent, setMarketingConsent] = useState(false);
 
@@ -120,6 +119,9 @@ function Register() {
     useState(false);
 
   const [formError, setFormError] = useState('');
+  // Onay kutuları doğrudan işaretlenmez: metin pencerede okunur, "Okudum, anladım,
+  // kabul ediyorum" ile işaretlenir. Kaldırmak her zaman serbesttir.
+  const [readModal, setReadModal] = useState(null);
 
   // Telefon doğrulaması bekleyen kayıt verisi. Dolu ise doğrulama penceresi açılır.
   const [pendingRegistration, setPendingRegistration] = useState(null);
@@ -163,6 +165,7 @@ function Register() {
 
   const canSubmit =
     isAgreementAccepted &&
+    isFiscalAccepted &&
     isPasswordValid &&
     !isSubmitting;
 
@@ -193,6 +196,13 @@ function Register() {
       return;
     }
 
+    if (!isFiscalAccepted) {
+      setFormError(
+        'Devam etmek için mali belge (fiş/fatura) yükümlülüğünü onaylamalısınız.',
+      );
+      return;
+    }
+
     const formData = new FormData(form);
     const payload = {
       ownerName: String(formData.get('fullName') ?? '').trim(),
@@ -204,6 +214,7 @@ function Register() {
       longitude: Number(formData.get('longitude')) || 0,
       latitude: Number(formData.get('latitude')) || 0,
       marketingConsent,
+      fiscalResponsibilityAccepted: isFiscalAccepted,
     };
 
     // Telefon doğrulaması açıksa hesap AÇILMADAN önce numara doğrulanır.
@@ -268,56 +279,45 @@ function Register() {
     <main className="register-page">
       {/* SOL MARKA ALANI */}
 
-      <section className="register-showcase">
+      <section className="register-showcase" data-design-id="auth:register" data-design-label="Kayıt tanıtım alanı">
         <img
-          src="/images/kayit-restoran.jpg"
+          src={content.showcaseImage || '/images/kayit-restoran.jpg'}
           alt=""
           className="register-showcase__background"
         />
 
-        <div className="register-showcase__overlay" />
+        <div className="register-showcase__overlay" style={{ opacity: overlay }} />
 
         <div className="register-showcase__content">
           <div className="register-showcase__top">
             <Link
               to="/"
               className="register-brand"
-              aria-label="Şükran App ana sayfa"
+              aria-label={`${brandName} ana sayfa`}
             >
-              <img
-                src="/sukranapp.webp?v=3"
-                alt="Şükran App"
-              />
+              <img src={brandLogo} alt={brandName} />
 
-              <span>Şükran App</span>
+              <span>{brandName}</span>
             </Link>
 
-            <span className="register-showcase__badge">
-              Yeni Nesil Restoran Yönetimi
-            </span>
+            {content.badge && <span className="register-showcase__badge">{content.badge}</span>}
           </div>
 
           <div className="register-showcase__main">
-            <span className="register-showcase__eyebrow">
-              İşletmenizi Geleceğe Taşıyın
-            </span>
+            {content.eyebrow && <span className="register-showcase__eyebrow">{content.eyebrow}</span>}
 
             <h1>
-              Restoranınızın Dijital Dönüşümünü
-              <span> Bugün Başlatın</span>
+              {content.title}
+              {content.titleAccent && <span> {content.titleAccent}</span>}
             </h1>
 
-            <p className="register-showcase__description">
-              QR menü, güvenli ödeme, mutfak ve garson
-              panelleriyle işletmenizin bütün operasyonunu tek
-              sistemde yönetin.
-            </p>
+            {content.description && <p className="register-showcase__description">{content.description}</p>}
 
             <div className="register-benefits">
-              {registerBenefits.map((benefit) => (
+              {(content.benefits ?? []).filter((benefit) => benefit?.title).map((benefit, index) => (
                 <div
                   className="register-benefit"
-                  key={benefit.title}
+                  key={`${index}-${benefit.title}`}
                 >
                   <span className="register-benefit__icon">
                     <span className="material-symbols-outlined">
@@ -327,7 +327,7 @@ function Register() {
 
                   <div>
                     <strong>{benefit.title}</strong>
-                    <p>{benefit.description}</p>
+                    {benefit.text && <p>{benefit.text}</p>}
                   </div>
                 </div>
               ))}
@@ -339,9 +339,7 @@ function Register() {
               lock
             </span>
 
-            <span>
-              Bilgileriniz güvenli şekilde korunur.
-            </span>
+            <span>{content.showcaseNote}</span>
           </div>
         </div>
       </section>
@@ -357,7 +355,7 @@ function Register() {
             arrow_back
           </span>
 
-          Ana Sayfaya Dön
+          {content.homeLabel || 'Ana Sayfaya Dön'}
         </Link>
 
         <div className="register-form-wrapper">
@@ -366,31 +364,25 @@ function Register() {
               to="/"
               className="register-brand"
             >
-              <img
-                src="/sukranapp.webp?v=3"
-                alt="Şükran App"
-              />
+              <img src={brandLogo} alt={brandName} />
 
-              <span>Şükran App</span>
+              <span>{brandName}</span>
             </Link>
           </div>
 
           <div className="register-form-card">
-            <header className="register-form-card__header">
-              <span>İşletme Hesabı Oluşturun</span>
+            <header className="register-form-card__header" data-design-id="auth:register:form" data-design-label="Kayıt formu başlığı">
+              {content.formEyebrow && <span>{content.formEyebrow}</span>}
 
-              <h2>Şükran App’e Kayıt Olun</h2>
+              <h2>{content.formTitle}</h2>
 
-              <p>
-                İşletme bilgilerinizi girerek hesabınızı
-                oluşturun.
-              </p>
+              {content.formSubtitle && <p>{content.formSubtitle}</p>}
 
               <div className="register-form-card__login">
-                Zaten hesabınız var mı?
+                {content.loginPrompt}
 
                 <Link to="/giris-yap">
-                  Giriş Yap
+                  {content.loginLabel || 'Giriş Yap'}
                 </Link>
               </div>
             </header>
@@ -644,30 +636,21 @@ function Register() {
                     type="checkbox"
                     checked={isAgreementAccepted}
                     onChange={(event) => {
-                      setIsAgreementAccepted(
-                        event.target.checked,
-                      );
+                      if (event.target.checked) setReadModal('agreement');
+                      else setIsAgreementAccepted(false);
                       setFormError('');
                     }}
                     required
                   />
 
                   <span>
-                    <Link
-                      to="/kullanim-kosullari"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
+                    <button type="button" className="register-consent-link" onClick={(event) => { event.preventDefault(); setReadModal('agreement'); }}>
                       Kullanım Koşulları
-                    </Link>
+                    </button>
                     ’nı kabul ediyorum;{' '}
-                    <Link
-                      to="/kvkk"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
+                    <button type="button" className="register-consent-link" onClick={(event) => { event.preventDefault(); setReadModal('agreement'); }}>
                       KVKK Aydınlatma Metni
-                    </Link>
+                    </button>
                     ’ni okudum.
                   </span>
                 </label>
@@ -675,25 +658,55 @@ function Register() {
                 <label>
                   <input
                     type="checkbox"
+                    checked={isFiscalAccepted}
+                    onChange={(event) => {
+                      if (event.target.checked) setReadModal('fiscal');
+                      else setIsFiscalAccepted(false);
+                      setFormError('');
+                    }}
+                    required
+                  />
+
+                  <span>
+                    Satışlarıma ilişkin mali belgeleri (yazar kasa fişi, e-Arşiv, e-Fatura) düzenleme yükümlülüğünün
+                    işletmeme ait olduğunu, Şükran App’in yalnızca yazılım hizmeti sağladığını ve uygulamadaki
+                    kayıtların mali belge yerine geçmediğini kabul ediyorum.
+                  </span>
+                </label>
+
+                <label>
+                  <input
+                    type="checkbox"
                     checked={marketingConsent}
-                    onChange={(event) =>
-                      setMarketingConsent(event.target.checked)
-                    }
+                    onChange={(event) => {
+                      if (event.target.checked) setReadModal('marketing');
+                      else setMarketingConsent(false);
+                    }}
                   />
 
                   <span>
                     Kampanya ve duyuru e-postaları almak istiyorum (isteğe bağlı;{' '}
-                    <Link
-                      to="/kampanya-bildirimleri"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
+                    <button type="button" className="register-consent-link" onClick={(event) => { event.preventDefault(); setReadModal('marketing'); }}>
                       bilgilendirme
-                    </Link>
+                    </button>
                     ).
                   </span>
                 </label>
               </div>
+
+              <LegalReadModal
+                open={readModal !== null}
+                title={READ_MODALS[readModal]?.title ?? ''}
+                documents={READ_MODALS[readModal]?.documents ?? []}
+                onClose={() => setReadModal(null)}
+                onAccept={() => {
+                  if (readModal === 'agreement') setIsAgreementAccepted(true);
+                  if (readModal === 'fiscal') setIsFiscalAccepted(true);
+                  if (readModal === 'marketing') setMarketingConsent(true);
+                  setReadModal(null);
+                  setFormError('');
+                }}
+              />
 
               <HumanVerification ref={captchaRef} onChange={setCaptcha} />
 
@@ -727,15 +740,13 @@ function Register() {
                 encrypted
               </span>
 
-              <span>
-                Bağlantınız güvenli şekilde şifrelenmektedir.
-              </span>
+              <span>{content.secureNote}</span>
             </div>
 
           </div>
 
           <p className="register-mobile-copyright">
-            © 2026 Şükran App. Tüm hakları saklıdır.
+            © {new Date().getFullYear()} {brandName}. Tüm hakları saklıdır.
           </p>
         </div>
       </section>

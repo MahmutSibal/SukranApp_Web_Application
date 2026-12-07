@@ -91,6 +91,21 @@ public static class DependencyInjection
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
         services.AddSingleton<ILoginAttemptGuard, LoginAttemptGuard>();
         services.AddScoped<IOrderRealtimePublisher, SignalROrderRealtimePublisher>();
+
+        // Web Push: uygulama kapalıyken de cihaza ulaşan bildirimler (personel ve masadaki müşteri).
+        // VAPID anahtarları yoksa kuyruk hiçbir şey kabul etmez; uygulamanın geri kalanı etkilenmez.
+        services.Configure<Push.WebPushSettings>(configuration.GetSection("WebPush"));
+        services.PostConfigure<Push.WebPushSettings>(settings =>
+        {
+            var publicKey = Environment.GetEnvironmentVariable("SUKRAN_VAPID_PUBLIC_KEY");
+            var privateKey = Environment.GetEnvironmentVariable("SUKRAN_VAPID_PRIVATE_KEY");
+            if (!string.IsNullOrWhiteSpace(publicKey)) settings.PublicKey = publicKey.Trim();
+            if (!string.IsNullOrWhiteSpace(privateKey)) settings.PrivateKey = privateKey.Trim();
+        });
+        services.AddSingleton<Push.WebPushQueue>();
+        services.AddSingleton<IPushNotifier>(provider => provider.GetRequiredService<Push.WebPushQueue>());
+        services.AddHostedService<Push.WebPushDispatchWorker>();
+        services.AddHttpClient(Push.WebPushDispatchWorker.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(10));
         services.AddScoped<IAuditLogService, EfAuditLogService>();
         services.AddSingleton<AppSukran.Application.Abstractions.Maintenance.IServerShutdownState,
             Maintenance.ServerShutdownState>();

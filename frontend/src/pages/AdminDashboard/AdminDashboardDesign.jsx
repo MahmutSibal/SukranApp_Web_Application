@@ -9,6 +9,7 @@ import {
   SubscriptionStatus,
   SUBSCRIPTION_STATUS_LABEL,
 } from '../../api/subscriptions.js';
+import FiscalResponsibilityNotice from '../../components/FiscalResponsibilityNotice.jsx';
 import './AdminDashboard.css';
 import '../AdminDashboard/AdminDashboard.css';
 
@@ -55,6 +56,8 @@ export default function AdminDashboard() {
       {error && <p className="text-error font-body-md text-body-md">{error}</p>}
 
       {subscription && <SubscriptionBanner subscription={subscription} onGo={() => navigate('/admin/subscription')} />}
+
+      <FiscalResponsibilityNotice />
 
       {summary && (
         <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-md">

@@ -38,25 +38,41 @@ public sealed class CreateBillCommandHandler(IUnitOfWork unitOfWork, IAuditLogSe
             .Where(order => order.GetType() == typeof(Order))
             .ToList();
 
-        var items = activeOrders
-            .SelectMany(order => order.Items)
-            .Select(item => new OrderItem
-            {
-                MenuItemId = item.MenuItemId,
-                Name = item.Name,
-                Price = item.Price,
-                Extras = item.Extras.ToList(),
-                OrderedBy = item.OrderedBy,
-                Status = item.Status,
-                PaymentStatus = item.PaymentStatus,
-            })
-            .ToList();
-
-        if (items.Count == 0)
+        var orderItems = activeOrders.SelectMany(order => order.Items).ToList();
+        if (orderItems.Count == 0)
         {
             throw new InvalidOperationException("Bu masada hesabı çıkarılacak açık sipariş yok.");
         }
 
+        // Masa oturumu başına tek hesap: hesabı bölüşen herkes aynı hesabı görür ve öder.
+        // Her telefon ayrı hesap açsaydı aynı ürün iki kez ödenebilirdi.
+        var bills = unitOfWork.Repository<Bill>();
+        var sessionStart = table.SessionOpenedAt ?? DateTime.MinValue;
+        var existing = (await bills.FindAsync(
+                candidate => candidate.RestaurantId == request.RestaurantId
+                    && candidate.TableNo == request.TableNo
+                    && candidate.SessionStatus == OrderSessionStatus.Active
+                    && candidate.CreatedAt >= sessionStart,
+                cancellationToken))
+            .OrderByDescending(candidate => candidate.CreatedAt)
+            .FirstOrDefault();
+
+        if (existing is not null)
+        {
+            // Hesap istendikten sonra verilen siparişler aynı hesaba eklenir.
+            var known = existing.Items.Select(item => item.SourceOrderItemId).Where(id => id != null).ToHashSet();
+            var added = orderItems.Where(item => !known.Contains(item.OrderItemId)).Select(ToBillItem).ToList();
+            if (added.Count > 0)
+            {
+                existing.Items.AddRange(added);
+                existing.TotalAmount += added.Sum(item => item.Price);
+                existing.RemainingAmount += added.Where(item => item.PaymentStatus != PaymentStatus.Paid).Sum(item => item.Price);
+                await bills.ReplaceAsync(existing, cancellationToken);
+            }
+            return existing.Id;
+        }
+
+        var items = orderItems.Select(ToBillItem).ToList();
         var bill = new Bill
         {
             RestaurantId = request.RestaurantId,
@@ -67,8 +83,22 @@ public sealed class CreateBillCommandHandler(IUnitOfWork unitOfWork, IAuditLogSe
             RemainingAmount = items.Where(item => item.PaymentStatus != PaymentStatus.Paid).Sum(item => item.Price)
         };
 
-        await unitOfWork.Repository<Bill>().InsertAsync(bill, cancellationToken);
+        await bills.InsertAsync(bill, cancellationToken);
         await auditLogService.RecordAsync("BillCreated", nameof(Bill), bill.Id, $"Restaurant {bill.RestaurantId}, Table {bill.TableNo}.", currentUserService.UserId, cancellationToken);
         return bill.Id;
     }
+
+    private static OrderItem ToBillItem(OrderItem item) => new()
+    {
+        MenuItemId = item.MenuItemId,
+        Name = item.Name,
+        Price = item.Price,
+        ListPrice = item.ListPrice,
+        DiscountPercent = item.DiscountPercent,
+        Extras = item.Extras.ToList(),
+        OrderedBy = item.OrderedBy,
+        Status = item.Status,
+        PaymentStatus = item.PaymentStatus,
+        SourceOrderItemId = item.OrderItemId,
+    };
 }

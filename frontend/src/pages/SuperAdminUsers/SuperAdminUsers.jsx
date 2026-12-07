@@ -13,6 +13,7 @@ const ROLE_LABEL = {
   [ROLES.Kitchen]: 'Mutfak',
   [ROLES.Waiter]: 'Garson',
   [ROLES.Developer]: 'Developer (teknik ekip)',
+  [ROLES.Designer]: 'Tasarımcı (site tasarımı)',
 };
 
 const emptyForm = { name: '', email: '', password: '', role: ROLES.Customer, restaurantId: '' };
@@ -284,7 +285,7 @@ export default function SuperAdminUsers() {
                           <span className="material-symbols-outlined text-[20px]">key</span>
                         </button>
 
-                        {[ROLES.Developer, ROLES.SuperAdmin, ROLES.RestaurantOwner].includes(user.role) && (
+                        {[ROLES.Developer, ROLES.Designer, ROLES.SuperAdmin, ROLES.RestaurantOwner].includes(user.role) && (
                           <button
                             type="button"
                             onClick={() => handleResetTwoFactor(user)}

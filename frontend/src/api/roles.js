@@ -13,6 +13,7 @@ export const ROLE_LABEL = {
   [ROLES.Kitchen]: 'Mutfak',
   [ROLES.Waiter]: 'Garson',
   [ROLES.Developer]: 'Developer',
+  [ROLES.Designer]: 'Tasarımcı',
 };
 
 /** Rozet/etiket gibi dar alanlar için kısa karşılıklar. */
@@ -23,6 +24,7 @@ export const ROLE_LABEL_SHORT = {
   [ROLES.Kitchen]: 'MUTFAK',
   [ROLES.Waiter]: 'GARSON',
   [ROLES.Developer]: 'DEVELOPER',
+  [ROLES.Designer]: 'TASARIMCI',
 };
 
 /** Filtre açılır listelerinde kullanılacak sıra. */
@@ -33,4 +35,5 @@ export const ROLE_FILTER_OPTIONS = [
   { value: String(ROLES.Kitchen), label: ROLE_LABEL[ROLES.Kitchen] },
   { value: String(ROLES.Waiter), label: ROLE_LABEL[ROLES.Waiter] },
   { value: String(ROLES.Developer), label: ROLE_LABEL[ROLES.Developer] },
+  { value: String(ROLES.Designer), label: ROLE_LABEL[ROLES.Designer] },
 ];

@@ -22,7 +22,8 @@ public sealed class UpdateRestaurantPaymentSettingsCommandHandler(
     IUnitOfWork unitOfWork,
     IRestaurantAccessGuard restaurantAccessGuard,
     IAuditLogService auditLogService,
-    ICurrentUserService currentUserService)
+    ICurrentUserService currentUserService,
+    ISubscriptionGuard subscriptionGuard)
     : IRequestHandler<UpdateRestaurantPaymentSettingsCommand, Unit>
 {
     public async Task<Unit> Handle(UpdateRestaurantPaymentSettingsCommand request, CancellationToken cancellationToken)
@@ -55,6 +56,12 @@ public sealed class UpdateRestaurantPaymentSettingsCommandHandler(
         if (request.OnlinePaymentEnabled && iban.Length == 0)
         {
             throw new InvalidOperationException("Online ödemeyi açmak için önce IBAN bilgilerinizi girin.");
+        }
+
+        // Masadan kartla ödeme Silver ve üstü paketlerde vardır; IBAN bilgisi her pakette kaydedilebilir.
+        if (request.OnlinePaymentEnabled)
+        {
+            await subscriptionGuard.EnsureFeatureAsync(request.RestaurantId, SubscriptionFeature.CardPayments, cancellationToken);
         }
 
         var repository = unitOfWork.Repository<RestaurantPaymentSettings>();

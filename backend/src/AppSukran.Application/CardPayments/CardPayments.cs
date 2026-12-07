@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using AppSukran.Application.Abstractions.Integrations;
 using AppSukran.Application.Abstractions.Logging;
+using AppSukran.Application.Abstractions.Notifications;
 using AppSukran.Application.Abstractions.Payments;
 using AppSukran.Application.Abstractions.Persistence;
 using AppSukran.Application.Abstractions.Security;
@@ -131,7 +132,8 @@ public sealed class StartTableCardPaymentCommandHandler(
     IUnitOfWork unitOfWork,
     IPayTrService payTr,
     ICurrentUserService currentUserService,
-    IRestaurantAccessGuard restaurantAccessGuard)
+    IRestaurantAccessGuard restaurantAccessGuard,
+    ISubscriptionGuard subscriptionGuard)
     : IRequestHandler<StartTableCardPaymentCommand, CardPaymentStartResult>
 {
     public async Task<CardPaymentStartResult> Handle(StartTableCardPaymentCommand request, CancellationToken cancellationToken)
@@ -154,6 +156,18 @@ public sealed class StartTableCardPaymentCommandHandler(
             await EnsureRestaurantAcceptsCardsAsync(bill.RestaurantId, cancellationToken);
 
             var itemIds = (request.ItemIds ?? []).Where(id => !string.IsNullOrWhiteSpace(id)).Distinct().ToList();
+
+            // Başka birinin kartla ödemesi süren kalemler kalan tutardan ayrılır: hesabı bölüşenler
+            // aynı anda öderken toplam tahsilat hiçbir zaman kalan tutarı aşmaz.
+            // Sonucu henüz gelmemiş tutar ödemeleri de (ör. aynı anda eşit pay ödeyenler) ayrılır.
+            var pendingAmounts = (await unitOfWork.Repository<CardPayment>().FindAsync(
+                    payment => payment.BillId == bill.Id && payment.Status == CardPaymentStatus.Pending,
+                    cancellationToken))
+                .Where(payment => payment.ItemIds.Count == 0)
+                .Sum(payment => payment.AmountMinor);
+            var payable = bill.RemainingAmount
+                - bill.Items.Where(item => item.PaymentStatus == PaymentStatus.Processing).Sum(item => item.Price)
+                - pendingAmounts;
             long amount;
             List<PayTrBasketLine> basket;
 
@@ -163,6 +177,13 @@ public sealed class StartTableCardPaymentCommandHandler(
                 if (selected.Count != itemIds.Count || selected.Any(item => item.PaymentStatus != PaymentStatus.Unpaid))
                 {
                     throw new InvalidOperationException("Seçtiğiniz ürünlerden bazıları ödenmiş veya ödemesi sürüyor.");
+                }
+
+                // Hesabın bir kısmı tutar olarak (ör. eşit bölüşerek) ödendiyse kalemlerin toplamı
+                // kalan tutarı aşabilir; bu durumda ürün seçerek ödeme fazla tahsilat olurdu.
+                if (selected.Sum(item => item.Price) > payable)
+                {
+                    throw new InvalidOperationException("Hesabın bir kısmı tutar olarak ödendi. Lütfen kalan tutarı ya da eşit payınızı ödeyin.");
                 }
 
                 // Kalemler ödeme bitene kadar rezerve edilir: aynı ürünü iki kişi aynı anda ödeyemez.
@@ -177,10 +198,14 @@ public sealed class StartTableCardPaymentCommandHandler(
             }
             else
             {
-                amount = request.Amount ?? bill.RemainingAmount;
-                if (amount <= 0 || amount > bill.RemainingAmount)
+                amount = request.Amount ?? payable;
+                if (payable <= 0)
                 {
-                    throw new InvalidOperationException("Ödeme tutarı geçersiz.");
+                    throw new InvalidOperationException("Hesabın kalanı için başka bir ödeme sürüyor. Birkaç dakika sonra tekrar deneyin.");
+                }
+                if (amount <= 0 || amount > payable)
+                {
+                    throw new InvalidOperationException("Ödeme tutarı kalan tutardan fazla olamaz.");
                 }
                 basket = [new PayTrBasketLine($"Masa {bill.TableNo} hesap ödemesi", amount, 1)];
             }
@@ -230,7 +255,8 @@ public sealed class StartTableCardPaymentCommandHandler(
         if (platform is { CardPaymentsEnabled: false }
             || settings is not { OnlinePaymentEnabled: true }
             || string.IsNullOrWhiteSpace(settings.Iban)
-            || (string.IsNullOrWhiteSpace(settings.AccountHolderBusinessName) && string.IsNullOrWhiteSpace(settings.AccountHolderFullName)))
+            || (string.IsNullOrWhiteSpace(settings.AccountHolderBusinessName) && string.IsNullOrWhiteSpace(settings.AccountHolderFullName))
+            || !await subscriptionGuard.HasFeatureAsync(restaurantId, SubscriptionFeature.CardPayments, cancellationToken))
         {
             throw new InvalidOperationException("Bu işletmede kartla online ödeme şu anda kullanılamıyor. Ödemeyi personele bildirin.");
         }
@@ -302,6 +328,7 @@ public sealed class HandlePayTrCallbackCommandHandler(
     IUnitOfWork unitOfWork,
     IPayTrService payTr,
     IPosBridgeService posBridgeService,
+    IPushNotifier pushNotifier,
     IAuditLogService auditLogService)
     : IRequestHandler<HandlePayTrCallbackCommand, bool>
 {
@@ -314,6 +341,8 @@ public sealed class HandlePayTrCallbackCommandHandler(
             return false;
         }
 
+        // Bildirim kayıt kesinleştikten (commit) sonra gönderilir.
+        PushNotification? notifyPayment = null;
         await unitOfWork.BeginTransactionAsync(cancellationToken);
         try
         {
@@ -368,11 +397,34 @@ public sealed class HandlePayTrCallbackCommandHandler(
 
             await payments.ReplaceAsync(payment, cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
+
+            if (payment.Status == CardPaymentStatus.Succeeded && !payment.TestMode)
+            {
+                var amount = $"₺{(payment.PaidTotalMinor ?? payment.AmountMinor) / 100m:N2}";
+                notifyPayment = payment.Purpose == CardPaymentPurpose.TableBill
+                    ? new PushNotification(
+                        payment.RestaurantId,
+                        $"Masa {payment.TableNo} kartla ödedi",
+                        $"{amount} tutarında ödeme alındı.",
+                        $"payment-{payment.MerchantOid}",
+                        StaffRoles: PushAudiences.FloorStaff)
+                    : new PushNotification(
+                        payment.RestaurantId,
+                        "Abonelik ödemeniz alındı",
+                        $"{amount} tutarındaki ödemeniz için teşekkürler; aboneliğiniz aktif.",
+                        $"subscription-{payment.MerchantOid}",
+                        StaffRoles: [UserRole.RestaurantOwner]);
+            }
         }
         catch
         {
             await unitOfWork.RollbackAsync(cancellationToken);
             throw;
+        }
+
+        if (notifyPayment is not null)
+        {
+            pushNotifier.Notify(notifyPayment);
         }
 
         await auditLogService.RecordAsync(

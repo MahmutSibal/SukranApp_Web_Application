@@ -72,6 +72,7 @@ public sealed class CreateRefundRequestCommandHandler(
     IUnitOfWork unitOfWork,
     ICurrentUserService currentUserService,
     IOrderRealtimePublisher realtimePublisher,
+    IPushNotifier pushNotifier,
     IAuditLogService auditLogService) : IRequestHandler<CreateRefundRequestCommand, string>
 {
     public async Task<string> Handle(CreateRefundRequestCommand request, CancellationToken cancellationToken)
@@ -114,6 +115,13 @@ public sealed class CreateRefundRequestCommandHandler(
 
         await unitOfWork.Repository<RefundRequest>().InsertAsync(entity, cancellationToken);
         await realtimePublisher.PublishRefundRequestChangedAsync(entity, cancellationToken);
+        // IBAN ve talep metni bildirime konmaz; ayrıntı panelde görülür.
+        pushNotifier.Notify(new PushNotification(
+            restaurantId,
+            $"İade talebi: Masa {entity.TableNo}",
+            entity.Method == RefundMethod.Iban ? "Müşteri IBAN'a iade istedi." : "Müşteri iade talebinde bulundu.",
+            $"refund-{entity.Id}",
+            StaffRoles: PushAudiences.FloorStaff));
         await auditLogService.RecordAsync(
             "RefundRequestCreated", nameof(RefundRequest), entity.Id,
             $"Masa {entity.TableNo}, yöntem {entity.Method}.", currentUserService.UserId, cancellationToken);
@@ -174,6 +182,7 @@ public sealed class UpdateRefundRequestStatusCommandHandler(
     IRestaurantAccessGuard restaurantAccessGuard,
     ICurrentUserService currentUserService,
     IOrderRealtimePublisher realtimePublisher,
+    IPushNotifier pushNotifier,
     IAuditLogService auditLogService) : IRequestHandler<UpdateRefundRequestStatusCommand, Unit>
 {
     public async Task<Unit> Handle(UpdateRefundRequestStatusCommand request, CancellationToken cancellationToken)
@@ -191,6 +200,20 @@ public sealed class UpdateRefundRequestStatusCommandHandler(
 
         await repository.ReplaceAsync(entity, cancellationToken);
         await realtimePublisher.PublishRefundRequestChangedAsync(entity, cancellationToken);
+        if (entity.Status != RefundRequestStatus.Pending)
+        {
+            // Müşterinin ekranı zaten "iade talebiniz güncellendi" der; burada yalnızca cihaz bildirimi.
+            pushNotifier.Notify(new PushNotification(
+                entity.RestaurantId,
+                entity.Status == RefundRequestStatus.Completed ? "İadeniz yapıldı" : "İade talebiniz sonuçlandı",
+                entity.Status == RefundRequestStatus.Completed
+                    ? "İşletme iade talebinizi tamamladı."
+                    : "İşletme iade talebinizi değerlendirdi; ayrıntı için menüdeki iade bölümüne bakın.",
+                $"refund-{entity.Id}",
+                TableNo: entity.TableNo,
+                InApp: false));
+        }
+
         await auditLogService.RecordAsync(
             "RefundRequestUpdated", nameof(RefundRequest), entity.Id,
             $"Durum: {entity.Status}.", currentUserService.UserId, cancellationToken);

@@ -1,25 +1,66 @@
-import { useState } from 'react';
-import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
+import PushToggle from '../../components/PushToggle.jsx';
+import { StaffRealtimeProvider } from '../../context/StaffRealtimeContext.jsx';
+import PlanLocked from '../../components/PlanLocked.jsx';
+import { subscriptionsApi } from '../../api/subscriptions.js';
 import './AdminLayout.css';
 
-const menuItems = [
-  ['category', 'Kategoriler', '/admin/categories'],
-  ['inventory_2', 'Ürünler', '/admin/products'],
-  ['notifications_active', 'Aktif Siparişler', '/admin/orders/active'],
-  ['table_restaurant', 'Masalar', '/admin/tables'],
-  ['badge', 'Personeller', '/admin/staff'],
-  ['history', 'Sipariş Geçmişi', '/admin/order-history'],
-  ['assessment', 'Günlük Raporlar', '/admin/daily-reports'],
-  ['receipt_long', 'İşlem Geçmişi', '/admin/transactions'],
-  ['credit_card', 'Kart Ödemeleri', '/admin/card-payments'],
-  ['store', 'İşletme Profili', '/admin/business-profile'],
-  ['receipt_long', 'Fatura Bilgileri', '/admin/billing'],
-  ['dashboard_customize', 'Etkinlik Tahtası', '/admin/events'],
-  ['card_membership', 'Aboneliğim', '/admin/subscription'],
+/** Paket özelliği -> kilitli sayfanın başlığı. */
+const FEATURE_TITLES = {
+  hasDetailedReports: 'Detaylı raporlama',
+  hasEvents: 'Etkinlik panosu',
+  hasCardPayments: 'Masadan kartla ödeme',
+  hasQuietHourDiscount: 'Sakin saat indirimi',
+};
+
+// Menü gruplara ayrılır; aynı gruptaki sayfalar arasında sayfanın üstündeki sekmelerle geçilir.
+// Sekme: [simge, başlık, adres, paket özelliği (varsa)].
+const menuGroups = [
+  { icon: 'notifications_active', label: 'Siparişler', tabs: [
+    ['notifications_active', 'Aktif Siparişler', '/admin/orders/active'],
+    ['history', 'Sipariş Geçmişi', '/admin/order-history'],
+  ] },
+  { icon: 'inventory_2', label: 'Menü', tabs: [
+    ['inventory_2', 'Ürünler', '/admin/products'],
+    ['category', 'Kategoriler', '/admin/categories'],
+  ] },
+  { icon: 'table_restaurant', label: 'Salon ve Ekip', tabs: [
+    ['table_restaurant', 'Masalar', '/admin/tables'],
+    ['badge', 'Personeller', '/admin/staff'],
+  ] },
+  { icon: 'assessment', label: 'Raporlar ve Ödemeler', tabs: [
+    ['assessment', 'Günlük Raporlar', '/admin/daily-reports', 'hasDetailedReports'],
+    ['receipt_long', 'İşlem Geçmişi', '/admin/transactions'],
+    ['credit_card', 'Kart Ödemeleri', '/admin/card-payments', 'hasCardPayments'],
+  ] },
+  { icon: 'sell', label: 'Kampanyalar', tabs: [
+    ['sell', 'Sakin Saat İndirimi', '/admin/discounts', 'hasQuietHourDiscount'],
+    ['dashboard_customize', 'Etkinlik Tahtası', '/admin/events', 'hasEvents'],
+  ] },
+  { icon: 'store', label: 'İşletme', tabs: [
+    ['store', 'İşletme Profili', '/admin/business-profile'],
+    ['receipt_long', 'Fatura Bilgileri', '/admin/billing'],
+    ['card_membership', 'Aboneliğim', '/admin/subscription'],
+  ] },
 ];
 
-function SidebarMenu({ onNavigate }) {
+const allTabs = menuGroups.flatMap((group) => group.tabs);
+const isTabActive = (pathname, path) => pathname === path || pathname.startsWith(`${path}/`);
+const findGroup = (pathname) => menuGroups.find((group) => group.tabs.some(([, , path]) => isTabActive(pathname, path)));
+
+function LockIcon() {
+  return (
+    <span className="material-symbols-outlined text-[16px] opacity-60" aria-label="Paketinizde yok">
+      lock
+    </span>
+  );
+}
+
+function SidebarMenu({ onNavigate, locked }) {
+  const { pathname } = useLocation();
+  const activeGroup = findGroup(pathname);
   return (
     <>
       <Link
@@ -35,44 +76,95 @@ function SidebarMenu({ onNavigate }) {
       </Link>
 
       <nav className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col gap-sm px-md custom-sidebar-scroll">
-        {menuItems.map(([icon, label, path]) => (
-          <NavLink
-            key={label}
-            to={path}
-            onClick={onNavigate}
-            className={({ isActive }) =>
-              isActive
-                ? 'flex items-center gap-3 px-4 py-3 bg-primary-container text-on-primary-container rounded-lg border-l-4 border-secondary-container transition-transform scale-95 active:scale-90 font-label-md text-label-md'
-                : 'flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high rounded-lg transition-colors scale-95 active:scale-90 font-label-md text-label-md'
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <span
-                  className="material-symbols-outlined"
-                  style={
-                    isActive
-                      ? { fontVariationSettings: "'FILL' 1" }
-                      : undefined
-                  }
-                >
-                  {icon}
-                </span>
-                {label}
-              </>
-            )}
-          </NavLink>
-        ))}
+        {menuGroups.map((group) => {
+          const isActive = group === activeGroup;
+          // Grubun ilk açık sekmesine gidilir; tümü kilitliyse ilk sekme (yükseltme ekranı) açılır.
+          const target = (group.tabs.find(([, , , feature]) => !feature || !locked?.has(feature)) ?? group.tabs[0])[2];
+          const allLocked = group.tabs.every(([, , , feature]) => feature && locked?.has(feature));
+          return (
+            <Link
+              key={group.label}
+              to={target}
+              onClick={onNavigate}
+              aria-current={isActive ? 'page' : undefined}
+              className={
+                isActive
+                  ? 'flex items-center gap-3 px-4 py-3 bg-primary-container text-on-primary-container rounded-lg border-l-4 border-secondary-container transition-transform scale-95 active:scale-90 font-label-md text-label-md'
+                  : 'flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high rounded-lg transition-colors scale-95 active:scale-90 font-label-md text-label-md'
+              }
+            >
+              <span className="material-symbols-outlined" style={isActive ? { fontVariationSettings: "'FILL' 1" } : undefined}>
+                {group.icon}
+              </span>
+              <span className="flex-1">{group.label}</span>
+              {allLocked && <LockIcon />}
+            </Link>
+          );
+        })}
       </nav>
     </>
   );
 }
 
+/** Gruptaki sayfalar arasında geçiş için sayfanın üstündeki sekmeler. */
+function GroupTabs({ group, locked }) {
+  if (!group || group.tabs.length < 2) return null;
+  return (
+    <nav aria-label={group.label} className="mb-6 -mt-2 flex gap-2 overflow-x-auto border-b border-outline-variant pb-px">
+      {group.tabs.map(([icon, label, path, feature]) => (
+        <NavLink
+          key={path}
+          to={path}
+          className={({ isActive }) =>
+            `flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 font-label-md text-label-md transition-colors ${
+              isActive
+                ? 'border-primary-container text-primary-container'
+                : 'border-transparent text-on-surface-variant hover:text-on-surface hover:border-outline-variant'
+            }`
+          }
+        >
+          <span className="material-symbols-outlined text-[20px]">{icon}</span>
+          {label}
+          {feature && locked?.has(feature) && <LockIcon />}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
 export default function AdminLayout() {
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   const navigate = useNavigate();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const { pathname } = useLocation();
+  // Paketin kapsamadığı sayfalar: menüde kilitli görünür, açılınca yükseltme ekranı çıkar.
+  // Asıl engel sunucudadır (402); bu yalnızca kullanıcıya boş/hatalı sayfa göstermemek için.
+  const [plan, setPlan] = useState({ locked: new Set(), plansWith: {} });
+
+  useEffect(() => {
+    if (!user?.restaurantId) return undefined;
+    let cancelled = false;
+    Promise.all([subscriptionsApi.getByRestaurant(user.restaurantId), subscriptionsApi.getPlans().catch(() => [])])
+      .then(([subscription, plans]) => {
+        if (cancelled || !subscription) return;
+        const locked = new Set(Object.keys(FEATURE_TITLES).filter((key) => subscription[key] === false));
+        const plansWith = Object.fromEntries(
+          Object.keys(FEATURE_TITLES).map((key) => [
+            key,
+            (plans ?? []).filter((p) => p.features?.[key] && !p.isQuoteOnly).map((p) => p.displayName),
+          ]),
+        );
+        setPlan({ locked, plansWith });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.restaurantId]);
+
+  const lockedFeature = allTabs.find(([, , path, feature]) => feature && plan.locked.has(feature) && isTabActive(pathname, path))?.[3];
+  const currentGroup = findGroup(pathname);
 
   const handleLogout = async () => {
     setIsProfileOpen(false);
@@ -89,9 +181,10 @@ export default function AdminLayout() {
   };
 
   return (
+    <StaffRealtimeProvider ordersPath="/admin/orders/active">
     <div className="bg-background text-on-background font-body-md antialiased overflow-x-hidden min-h-screen flex">
       <aside className="bg-surface border-r border-outline-variant shadow-sm fixed left-0 top-0 h-screen w-[280px] z-50 hidden lg:flex flex-col">
-        <SidebarMenu />
+        <SidebarMenu locked={plan.locked} />
       </aside>
 
       {isSidebarOpen && (
@@ -104,7 +197,7 @@ export default function AdminLayout() {
           />
 
           <aside className="absolute left-0 top-0 h-full w-[280px] bg-surface border-r border-outline-variant shadow-sm flex flex-col">
-            <SidebarMenu onNavigate={closeSidebar} />
+            <SidebarMenu onNavigate={closeSidebar} locked={plan.locked} />
           </aside>
         </div>
       )}
@@ -132,6 +225,10 @@ export default function AdminLayout() {
                 type="text"
               />
             </div>
+          </div>
+
+          <div className="ml-3">
+            <PushToggle />
           </div>
 
           <div className="relative ml-3">
@@ -208,9 +305,15 @@ export default function AdminLayout() {
         </header>
 
         <main className="flex-1 px-4 md:px-gutter py-gutter pt-[calc(64px+24px)]">
-          <Outlet />
+          <GroupTabs group={currentGroup} locked={plan.locked} />
+          {lockedFeature ? (
+            <PlanLocked title={FEATURE_TITLES[lockedFeature]} planNames={plan.plansWith[lockedFeature]} />
+          ) : (
+            <Outlet />
+          )}
         </main>
       </div>
     </div>
+    </StaffRealtimeProvider>
   );
 }

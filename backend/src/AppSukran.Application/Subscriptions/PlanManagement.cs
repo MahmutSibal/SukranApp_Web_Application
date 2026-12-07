@@ -52,6 +52,8 @@ public static class PlanCatalogLoader
                 MaxWaiterPanels = setting.MaxWaiterPanels,
                 HasDetailedReports = setting.HasDetailedReports,
                 HasEvents = setting.HasEvents,
+                HasCardPayments = setting.HasCardPayments,
+                HasQuietHourDiscount = setting.HasQuietHourDiscount,
                 MaxTables = setting.MaxTables,
             },
         };
@@ -181,7 +183,9 @@ public sealed record UpdatePlanCommand(
     int? MaxWaiterPanels,
     bool HasDetailedReports,
     bool HasEvents,
-    int? MaxTables) : IRequest<PlanAdminResponse>;
+    int? MaxTables,
+    bool HasCardPayments = true,
+    bool HasQuietHourDiscount = true) : IRequest<PlanAdminResponse>;
 
 public sealed class UpdatePlanCommandValidator : AbstractValidator<UpdatePlanCommand>
 {
@@ -237,6 +241,8 @@ public sealed class UpdatePlanCommandHandler(
         setting.MaxWaiterPanels = request.MaxWaiterPanels;
         setting.HasDetailedReports = request.HasDetailedReports;
         setting.HasEvents = request.HasEvents;
+        setting.HasCardPayments = request.HasCardPayments;
+        setting.HasQuietHourDiscount = request.HasQuietHourDiscount;
         setting.MaxTables = request.MaxTables;
         setting.UpdatedAt = DateTime.UtcNow;
 
@@ -292,6 +298,8 @@ public sealed class UpdatePlanCommandHandler(
         MaxWaiterPanels = definition.Features.MaxWaiterPanels,
         HasDetailedReports = definition.Features.HasDetailedReports,
         HasEvents = definition.Features.HasEvents,
+        HasCardPayments = definition.Features.HasCardPayments,
+        HasQuietHourDiscount = definition.Features.HasQuietHourDiscount,
         MaxTables = definition.Features.MaxTables,
         UpdatedAt = DateTime.UtcNow,
     };

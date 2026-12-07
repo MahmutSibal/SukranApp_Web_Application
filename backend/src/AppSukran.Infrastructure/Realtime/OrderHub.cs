@@ -29,6 +29,14 @@ public sealed class OrderHub : Hub
         if (group is not null)
         {
             await Groups.AddToGroupAsync(Context.ConnectionId, group);
+
+            // Personel ayrıca kendi rol grubuna girer: role özel uyarılar (bkz. bildirim gönderici).
+            var restaurantId = Context.User!.FindFirstValue("restaurantId")!;
+            var role = Context.User.FindFirstValue(ClaimTypes.Role);
+            if (!Context.User.IsInRole(nameof(UserRole.Customer)) && !string.IsNullOrWhiteSpace(role))
+            {
+                await Groups.AddToGroupAsync(Context.ConnectionId, OrderGroups.Role(restaurantId, role));
+            }
         }
 
         await base.OnConnectedAsync();

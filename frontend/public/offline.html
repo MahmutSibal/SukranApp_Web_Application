@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#182912" />
+    <title>Şükran App</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f6f5f0; color: #182912; }
+      main { max-width: 360px; padding: 32px 24px; text-align: center; }
+      img { width: 72px; height: 72px; border-radius: 16px; }
+      h1 { font-size: 20px; margin: 20px 0 8px; }
+      p { font-size: 15px; line-height: 1.5; color: #4a5245; margin: 0 0 24px; }
+      button { font: inherit; font-weight: 600; padding: 12px 24px; border: 0; border-radius: 12px;
+        background: #182912; color: #fff; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icon-192.png?v=2" alt="Şükran App" />
+      <h1 id="baslik">Kısa bir bakım çalışması yapıyoruz</h1>
+      <p id="aciklama">Birkaç dakika içinde yeniden hizmetinizdeyiz. Sayfa kendiliğinden yenilenecek; siparişleriniz ve verileriniz güvende.</p>
+      <button type="button" onclick="location.reload()">Tekrar dene</button>
+    </main>
+    <script>
+      // Cihazın interneti yoksa bakım demek yanlış olur.
+      if (navigator.onLine === false) {
+        document.getElementById('baslik').textContent = 'İnternet bağlantısı yok';
+        document.getElementById('aciklama').textContent =
+          'Bağlantınız geri geldiğinde sayfa yeniden yüklenecek. Siparişleriniz ve verileriniz güvende.';
+      }
+      window.addEventListener('online', function () { location.reload(); });
+      // Bakım bitince kendiliğinden açılsın.
+      setInterval(function () { if (navigator.onLine !== false) location.reload(); }, 30000);
+    </script>
+  </body>
+</html>

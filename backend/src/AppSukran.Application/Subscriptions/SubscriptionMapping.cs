@@ -38,7 +38,9 @@ public static class SubscriptionMapping
                 .OrderByDescending(payment => payment.PaidAt)
                 .Select(payment => new SubscriptionPaymentResponse(
                     payment.Id, payment.Amount, payment.PaidAt, payment.TransactionId, payment.Provider, payment.PeriodEnd))
-                .ToList());
+                .ToList(),
+            definition.Features.HasCardPayments,
+            definition.Features.HasQuietHourDiscount);
     }
 
     public static PlanFeaturesResponse ToResponse(this PlanFeatures features)
@@ -51,7 +53,9 @@ public static class SubscriptionMapping
             features.HasStaffPanels,
             features.HasDetailedReports,
             features.HasEvents,
-            features.MaxTables);
+            features.MaxTables,
+            features.HasCardPayments,
+            features.HasQuietHourDiscount);
 
     /// <summary>
     /// Paket kartı verisi. Aylık ve yıllık tutarlar ile indirim burada,

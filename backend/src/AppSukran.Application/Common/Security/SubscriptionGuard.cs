@@ -36,21 +36,36 @@ public sealed class SubscriptionGuard(IUnitOfWork unitOfWork, ICurrentUserServic
         }
 
         var definition = PlanCatalog.Get(subscription.Plan);
-        var allowed = feature switch
-        {
-            SubscriptionFeature.StaffPanels => definition.Features.HasStaffPanels,
-            SubscriptionFeature.DetailedReports => definition.Features.HasDetailedReports,
-            SubscriptionFeature.Events => definition.Features.HasEvents,
-            SubscriptionFeature.Ordering => definition.Features.HasOrdering,
-            _ => true,
-        };
-
-        if (!allowed)
+        if (!Allows(definition.Features, feature))
         {
             throw new SubscriptionRequiredException(
                 $"Bu özellik {definition.DisplayName} paketinde bulunmuyor. Paketinizi yükselterek kullanabilirsiniz.");
         }
     }
+
+    public async Task<bool> HasFeatureAsync(string restaurantId, SubscriptionFeature feature, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var subscription = await LoadActiveAsync(restaurantId, cancellationToken);
+            return subscription is null || Allows(PlanCatalog.Get(subscription.Plan).Features, feature);
+        }
+        catch (SubscriptionRequiredException)
+        {
+            return false;
+        }
+    }
+
+    private static bool Allows(PlanFeatures features, SubscriptionFeature feature) => feature switch
+    {
+        SubscriptionFeature.StaffPanels => features.HasStaffPanels,
+        SubscriptionFeature.DetailedReports => features.HasDetailedReports,
+        SubscriptionFeature.Events => features.HasEvents,
+        SubscriptionFeature.Ordering => features.HasOrdering,
+        SubscriptionFeature.CardPayments => features.HasCardPayments,
+        SubscriptionFeature.QuietHourDiscount => features.HasQuietHourDiscount,
+        _ => true,
+    };
 
     public async Task EnsureCanAddStaffAsync(string restaurantId, UserRole role, CancellationToken cancellationToken = default)
     {

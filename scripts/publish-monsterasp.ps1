@@ -163,6 +163,14 @@ if (@($r2.Values | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count -eq 
     }
 }
 
+# Cihaz bildirimleri (Web Push). İki anahtar da tanımlıysa personel ve müşteri bildirimleri açılır.
+$vapidPublic  = [Environment]::GetEnvironmentVariable('SUKRAN_VAPID_PUBLIC_KEY')
+$vapidPrivate = [Environment]::GetEnvironmentVariable('SUKRAN_VAPID_PRIVATE_KEY')
+if (-not [string]::IsNullOrWhiteSpace($vapidPublic) -and -not [string]::IsNullOrWhiteSpace($vapidPrivate)) {
+    $vars['SUKRAN_VAPID_PUBLIC_KEY']  = $vapidPublic.Trim()
+    $vars['SUKRAN_VAPID_PRIVATE_KEY'] = $vapidPrivate.Trim()
+}
+
 # Canlı bildirimler için Redis (iki sunucu yük paylaşımı). Tanımlıysa SignalR backplane açılır.
 $redis = [Environment]::GetEnvironmentVariable('SUKRAN_REDIS_CONNECTION')
 if (-not [string]::IsNullOrWhiteSpace($redis)) { $vars['SUKRAN_REDIS_CONNECTION'] = $redis.Trim() }

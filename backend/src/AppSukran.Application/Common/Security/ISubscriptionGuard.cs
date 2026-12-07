@@ -18,6 +18,12 @@ public interface ISubscriptionGuard
     /// <summary>Paketin ilgili özelliği içerip içermediğini denetler.</summary>
     Task EnsureFeatureAsync(string restaurantId, SubscriptionFeature feature, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Özellik açık mı? Hata fırlatmaz; müşteri akışlarında (QR menü) özelliği sessizce
+    /// gizlemek için kullanılır. Geçerli aboneliği olmayan işletmede false döner.
+    /// </summary>
+    Task<bool> HasFeatureAsync(string restaurantId, SubscriptionFeature feature, CancellationToken cancellationToken = default);
+
     /// <summary>Paketin mutfak/garson paneli (personel hesabı) sayısı sınırını denetler.</summary>
     Task EnsureCanAddStaffAsync(string restaurantId, UserRole role, CancellationToken cancellationToken = default);
 
@@ -36,6 +42,12 @@ public enum SubscriptionFeature
 
     /// <summary>Sipariş sistemi. Lite pakette kapalıdır.</summary>
     Ordering,
+
+    /// <summary>Masadan kartla ödeme ve hesap bölüşme. Bronz pakette kapalıdır.</summary>
+    CardPayments,
+
+    /// <summary>Sakin saat indirimi. Bronz pakette kapalıdır.</summary>
+    QuietHourDiscount,
 }
 
 /// <summary>Abonelik gerektiren bir işlem, geçerli abonelik olmadan denendiğinde fırlatılır.</summary>

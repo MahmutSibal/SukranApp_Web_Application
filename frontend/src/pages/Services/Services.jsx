@@ -4,118 +4,25 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { subscriptionsApi } from '../../api/subscriptions.js';
+import Blocks from '../../siteDesign/Blocks.jsx';
+import SmartLink from '../../siteDesign/SmartLink.jsx';
+import { useSiteDesign } from '../../siteDesign/context.js';
+import { SERVICES_SECTIONS } from '../../siteDesign/pageDefaults.js';
+import { isSafeImage } from '../../siteDesign/safeUrl.js';
+import { lines, orderedSections } from '../../siteDesign/sections.js';
+import useReveal from '../../siteDesign/useReveal.js';
 
 import './Services.css';
 
-const serviceTags = [
-  'QR Menü',
-  'Güvenli Ödeme',
-  'Garson Çağır',
-  'Mutfak Paneli',
-  'Yönetim Paneli',
-];
-
-const managementFeatures = [
-  {
-    icon: 'monitoring',
-    title: 'Anlık Takip',
-    description:
-      'Canlı sipariş akışını ve masa durumlarını anlık olarak takip edin.',
-  },
-  {
-    icon: 'payments',
-    title: 'Kazanç Analizi',
-    description:
-      'Ciro raporlarını ve işletmenizin finansal performansını görüntüleyin.',
-  },
-  {
-    icon: 'table_restaurant',
-    title: 'Masa Yönetimi',
-    description:
-      'Masa aktiflik, müsaitlik ve QR kod durumlarını kolayca yönetin.',
-  },
-  {
-    icon: 'inventory_2',
-    title: 'Stok Kontrolü',
-    description:
-      'Ürün ve kategori bazlı stok bilgilerini gerçek zamanlı takip edin.',
-  },
-  {
-    icon: 'badge',
-    title: 'Personel Yönetimi',
-    description:
-      'Garson ve mutfak personellerine rol ve yetki tanımlamaları yapın.',
-  },
-  {
-    icon: 'analytics',
-    title: 'Raporlama',
-    description:
-      'Gelişmiş veri analitiği ve performans metriklerini inceleyin.',
-  },
-];
-
-const orderSteps = [
-  {
-    number: '01',
-    icon: 'qr_code_scanner',
-    eyebrow: 'QR Menü Erişimi',
-    title: 'Tarama',
-    description:
-      'Misafir masadaki QR kodu taratarak dijital menüye saniyeler içinde ulaşır.',
-    benefits: [
-      'Temassız başlangıç',
-      'Mobil cihazlarla uyumlu',
-    ],
-  },
-  {
-    number: '02',
-    icon: 'touch_app',
-    eyebrow: 'Kişiselleştirilmiş Seçim',
-    title: 'Sipariş',
-    description:
-      'Misafir ürünleri inceler, seçeneklerini belirler ve siparişini oluşturur.',
-    benefits: [
-      'Zengin ürün görselleri',
-      'Kolay ve hızlı seçim',
-    ],
-  },
-  {
-    number: '03',
-    icon: 'soup_kitchen',
-    eyebrow: 'Mutfak Entegrasyonu',
-    title: 'Hazırlık',
-    description:
-      'Ödemesi tamamlanan sipariş anında mutfak ekranına iletilir.',
-    benefits: [
-      'Hata riskini azaltan akış',
-      'Anlık sipariş bildirimi',
-    ],
-  },
-  {
-    number: '04',
-    icon: 'restaurant',
-    eyebrow: 'Operasyonel Verimlilik',
-    title: 'Servis',
-    description:
-      'Hazırlanan sipariş garson paneline düşer ve zamanında masaya ulaştırılır.',
-    benefits: [
-      'Daha hızlı servis',
-      'Daha güçlü müşteri deneyimi',
-    ],
-  },
-];
-
 /**
- * Paket adı, açıklaması, fiyatı, indirimi, kart maddeleri ve "öne çıkan" işareti
- * SuperAdmin > Paketler'den yönetilir ve backend'den gelir (GET /api/subscriptions/plans).
- * Burada yalnızca buton metinleri durur; anahtar backend'in "code" alanıdır.
+ * Metinler, görseller, kartlar ve bölüm sırası Tasarımcı panelinden gelir (design.services).
+ * Paket adı, fiyatı ve maddeleri SuperAdmin > Paketler'den yönetilir ve backend'den gelir.
  */
-const planButtonText = {
-  pro: 'Hemen Başla',
-  enterprise: 'İletişime Geç',
-};
-
 function Services() {
+  const { design } = useSiteDesign();
+  const page = design.services;
+  const { hero, divider, management, process, pricing } = page;
+  const img = (src, fallback) => (isSafeImage(src) ? src : fallback);
   const [isYearly, setIsYearly] = useState(false);
 
   // Paketler ve fiyatlar SUNUCUDAN gelir; bu sayfada sabit fiyat tutulmaz.
@@ -139,306 +46,176 @@ function Services() {
     };
   }, []);
 
-  useEffect(() => {
-    const revealElements = document.querySelectorAll(
-      '.services-page [data-reveal]',
-    );
-
-    if (!('IntersectionObserver' in window)) {
-      revealElements.forEach((element) => {
-        element.classList.add('is-visible');
-      });
-
-      return undefined;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries, currentObserver) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) {
-            return;
-          }
-
-          entry.target.classList.add('is-visible');
-          currentObserver.unobserve(entry.target);
-        });
-      },
-      {
-        threshold: 0.12,
-      },
-    );
-
-    revealElements.forEach((element) => {
-      observer.observe(element);
-    });
-
-    return () => {
-      observer.disconnect();
-    };
-    // Paket kartları API'den SONRADAN gelir. Bağımlılık boş bırakılırsa gözlemci
-    // yalnızca ilk render'da kurulur ve sonradan eklenen kartlar opacity:0 ile
-    // görünmez kalır (fiyat bölümü boş görünür).
-  }, [plans]);
-
-  const scrollToManagement = () => {
-    document
-      .getElementById('yonetim-merkezi')
-      ?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start',
-      });
-  };
+  // Paket kartları API'den SONRADAN gelir; tasarım önizlemesinde kartlar da değişebilir.
+  useReveal('.services-page', [plans, page]);
 
   // Tutarlar backend'den KURUS cinsinden gelir; burada yalnizca bicimlendirilir.
   const formatPrice = (kurus) =>
     new Intl.NumberFormat('tr-TR').format(Math.round(kurus / 100));
 
-  return (
-    <div className="services-page">
-      {/* HERO */}
-
+  const sections = {
+    hero: (
       <section className="services-hero">
         <img
-          src="/images/hizmetler-restoran.jpg"
+          src={img(hero.backgroundImage, '/images/hizmetler-restoran.jpg')}
           alt=""
           className="services-hero__background"
         />
 
-        <div className="services-hero__overlay" />
+        <div
+          className="services-hero__overlay"
+          style={{ opacity: Math.max(0, Math.min(100, Number(hero.overlayOpacity ?? 100))) / 100 }}
+        />
 
         <div className="services-hero__container">
-          <div
-            className="services-hero__content"
-            data-reveal
-          >
-            <div className="services-eyebrow">
-              <span />
-              <strong>
-                Restoran Teknolojileri
-              </strong>
-            </div>
+          <div className="services-hero__content" data-reveal>
+            {hero.eyebrow && (
+              <div className="services-eyebrow">
+                <span />
+                <strong>{hero.eyebrow}</strong>
+              </div>
+            )}
 
             <h1 className="services-hero__title">
-              Restoranınız İçin
-              <span> Uçtan Uca </span>
-              Dijital Hizmetler
+              {hero.titleBefore}
+              {hero.titleAccent && <span> {hero.titleAccent} </span>}
+              {hero.titleAfter}
             </h1>
 
-            <p className="services-hero__description">
-              Şükran App; QR menü, güvenli online ödeme,
-              garson çağırma, mutfak paneli ve admin yönetim
-              araçlarıyla işletmenizin ihtiyaç duyduğu tüm
-              dijital hizmetleri tek sistemde sunar.
-            </p>
+            {hero.description && <p className="services-hero__description">{hero.description}</p>}
 
             <div className="services-hero__actions">
-              <button
-                type="button"
-                className="services-button services-button--brass"
-                onClick={scrollToManagement}
-              >
-                Hizmetleri İncele
-              </button>
+              {hero.primaryLabel && (
+                <SmartLink link={hero.primaryLink} className="services-button services-button--brass">
+                  {hero.primaryLabel}
+                </SmartLink>
+              )}
 
-              <Link
-                to="/iletisim"
-                className="services-button services-button--light-outline"
-              >
-                Özel Sunum Talep Et
-              </Link>
+              {hero.secondaryLabel && (
+                <SmartLink link={hero.secondaryLink} className="services-button services-button--light-outline">
+                  {hero.secondaryLabel}
+                </SmartLink>
+              )}
             </div>
 
             <div className="services-hero__tags">
-              {serviceTags.map((serviceTag) => (
-                <span key={serviceTag}>
-                  {serviceTag}
-                </span>
+              {(hero.tags ?? []).filter((tag) => tag?.text).map((tag, index) => (
+                <span key={`${index}-${tag.text}`}>{tag.text}</span>
               ))}
             </div>
           </div>
 
-          <div
-            className="services-hero__visual"
-            data-reveal
-          >
+          <div className="services-hero__visual" data-reveal>
             <div className="services-hero__visual-glow" />
 
             <div className="services-hero__visual-frame">
               <div className="services-hero__visual-frame-border" />
 
-              <img
-                src="/sukranapp.webp?v=3"
-                alt="Şükran App restoran teknolojileri"
-              />
+              <img src={img(hero.visualImage, '/sukranapp.webp?v=3')} alt={hero.visualAlt || ''} />
             </div>
           </div>
         </div>
 
         <div className="services-hero__bottom-accent" />
       </section>
+    ),
 
-      {/* DEKORATİF AYRAÇ */}
-
+    divider: (
       <div className="services-divider">
         <span />
-        <span className="material-symbols-outlined">
-          restaurant_menu
-        </span>
+        <span className="material-symbols-outlined">{divider.icon || 'restaurant_menu'}</span>
         <span />
       </div>
+    ),
 
-      {/* YÖNETİM MERKEZİ */}
-
-      <section
-        id="yonetim-merkezi"
-        className="services-management"
-      >
+    management: (
+      <section id="yonetim-merkezi" className="services-management">
         <div className="services-container">
-          <div
-            className="services-section-heading services-section-heading--light"
-            data-reveal
-          >
-            <span className="services-section-heading__eyebrow">
-              Yönetim Merkezi
-            </span>
+          <div className="services-section-heading services-section-heading--light" data-reveal>
+            {management.eyebrow && <span className="services-section-heading__eyebrow">{management.eyebrow}</span>}
 
             <h2>
-              İşletmenizin Tüm Kontrolü
-              <span> Tek Bir Ekranda</span>
+              {management.title}
+              {management.titleAccent && <span> {management.titleAccent}</span>}
             </h2>
 
-            <p>
-              Şükran App; siparişlerin, masaların ve
-              personellerin tek merkezden yönetilebildiği güçlü
-              bir altyapı sunar.
-            </p>
+            {management.description && <p>{management.description}</p>}
           </div>
 
-          <div
-            className="services-management__visual"
-            data-reveal
-          >
+          <div className="services-management__visual" data-reveal>
             <div className="services-management__glow" />
 
             <div className="services-management__image-frame">
-  <img
-    src={managementScreen}
-    alt="Şükran App yönetim paneli"
-  />
-</div>
-
-            <div className="services-management__stat services-management__stat--revenue">
-              <small>Günlük Ciro</small>
-              <strong>₺42.850</strong>
+              <img src={img(management.screenImage, managementScreen)} alt="Yönetim paneli ekranı" />
             </div>
 
-            <div className="services-management__stat services-management__stat--orders">
-              <small>Aktif Sipariş</small>
-              <strong>18</strong>
-            </div>
-
-            <div className="services-management__stat services-management__stat--tables">
-              <small>Masa Doluluk</small>
-              <strong>%82</strong>
-            </div>
+            {(management.stats ?? []).slice(0, 3).map((stat, index) => (
+              <div
+                key={`stat-${index}`}
+                className={`services-management__stat services-management__stat--${['revenue', 'orders', 'tables'][index]}`}
+              >
+                <small>{stat.label}</small>
+                <strong>{stat.value}</strong>
+              </div>
+            ))}
           </div>
 
           <div className="services-management__features">
-            {managementFeatures.map((managementFeature) => (
-              <article
-                className="services-management__feature"
-                key={managementFeature.title}
-                data-reveal
-              >
-                <span className="material-symbols-outlined">
-                  {managementFeature.icon}
-                </span>
-
-                <h3>{managementFeature.title}</h3>
-
-                <p>
-                  {managementFeature.description}
-                </p>
+            {(management.items ?? []).filter((item) => item?.title).map((item, index) => (
+              <article className="services-management__feature" key={`${index}-${item.title}`} data-reveal>
+                <span className="material-symbols-outlined">{item.icon}</span>
+                <h3>{item.title}</h3>
+                <p>{item.text}</p>
               </article>
             ))}
           </div>
 
           <div className="services-management__actions">
-            <Link
-              to="/kayit-ol"
-              className="services-button services-button--brass"
-            >
-              Paneli İncele
-            </Link>
+            {management.primaryLabel && (
+              <SmartLink link={management.primaryLink} className="services-button services-button--brass">
+                {management.primaryLabel}
+              </SmartLink>
+            )}
 
-            <Link
-              to="/iletisim"
-              className="services-button services-button--light-outline"
-            >
-              Demo Talep Et
-            </Link>
+            {management.secondaryLabel && (
+              <SmartLink link={management.secondaryLink} className="services-button services-button--light-outline">
+                {management.secondaryLabel}
+              </SmartLink>
+            )}
           </div>
         </div>
       </section>
+    ),
 
-      {/* DİJİTAL SİPARİŞ SÜRECİ */}
-
+    process: (
       <section className="services-process">
         <div className="services-container">
-          <div
-            className="services-section-heading"
-            data-reveal
-          >
-            <span className="services-section-heading__eyebrow">
-              Dijital Sipariş Deneyimi
-            </span>
-
-            <h2>
-              QR Menüden Servise Akıcı ve Kusursuz Bir Deneyim
-            </h2>
-
-            <p>
-              Müşterilerinizin masaya oturduğu andan siparişin
-              teslim edilmesine kadar geçen bütün süreci
-              dijitalleştirin.
-            </p>
+          <div className="services-section-heading" data-reveal>
+            {process.eyebrow && <span className="services-section-heading__eyebrow">{process.eyebrow}</span>}
+            <h2>{process.title}</h2>
+            {process.description && <p>{process.description}</p>}
           </div>
 
           <div className="services-process__wrapper">
             <div className="services-process__line" />
 
             <div className="services-process__grid">
-              {orderSteps.map((orderStep) => (
-                <article
-                  className="services-process__card"
-                  key={orderStep.number}
-                  data-reveal
-                >
-                  <span className="services-process__number">
-                    {orderStep.number}
-                  </span>
+              {(process.steps ?? []).filter((step) => step?.title).map((step, index) => (
+                <article className="services-process__card" key={`${index}-${step.title}`} data-reveal>
+                  <span className="services-process__number">{step.number}</span>
 
-                  <span className="material-symbols-outlined services-process__icon">
-                    {orderStep.icon}
-                  </span>
+                  <span className="material-symbols-outlined services-process__icon">{step.icon}</span>
 
-                  <span className="services-process__eyebrow">
-                    {orderStep.eyebrow}
-                  </span>
+                  <span className="services-process__eyebrow">{step.eyebrow}</span>
 
-                  <h3>{orderStep.title}</h3>
+                  <h3>{step.title}</h3>
 
-                  <p>
-                    {orderStep.description}
-                  </p>
+                  <p>{step.text}</p>
 
                   <ul>
-                    {orderStep.benefits.map((benefit) => (
+                    {lines(step.benefits).map((benefit) => (
                       <li key={benefit}>
-                        <span className="material-symbols-outlined">
-                          check
-                        </span>
-
+                        <span className="material-symbols-outlined">check</span>
                         {benefit}
                       </li>
                     ))}
@@ -449,155 +226,156 @@ function Services() {
           </div>
         </div>
       </section>
+    ),
 
-      {/* FİYATLANDIRMA */}
+    pricing: (
+        <section className="services-pricing">
+          <div className="services-container">
+            <div
+              className="services-section-heading"
+              data-reveal
+            >
+              {pricing.eyebrow && <span className="services-section-heading__eyebrow">{pricing.eyebrow}</span>}
 
-      <section className="services-pricing">
-        <div className="services-container">
-          <div
-            className="services-section-heading"
-            data-reveal
-          >
-            <span className="services-section-heading__eyebrow">
-              Yatırım Planları
-            </span>
+              <h2>{pricing.title}</h2>
 
-            <h2>Sizin İçin En Doğru Seçim</h2>
+              {pricing.description && <p>{pricing.description}</p>}
 
-            <p>
-              İşletmenizin ölçeğine uygun paketle başlayın,
-              ihtiyaçlarınız arttığında sisteminizi kolayca
-              büyütün.
-            </p>
+              <div className="services-billing">
+                <span
+                  className={
+                    !isYearly
+                      ? 'services-billing__label services-billing__label--active'
+                      : 'services-billing__label'
+                  }
+                >
+                  {pricing.monthlyLabel || 'Aylık'}
+                </span>
 
-            <div className="services-billing">
-              <span
-                className={
-                  !isYearly
-                    ? 'services-billing__label services-billing__label--active'
-                    : 'services-billing__label'
-                }
-              >
-                Aylık
-              </span>
-
-              <button
-                type="button"
-                className={`services-billing__switch ${
-                  isYearly
-                    ? 'services-billing__switch--active'
-                    : ''
-                }`}
-                onClick={() => {
-                  setIsYearly((currentValue) => !currentValue);
-                }}
-                aria-label="Faturalandırma dönemini değiştir"
-                aria-pressed={isYearly}
-              >
-                <span />
-              </button>
-
-              <span
-                className={
-                  isYearly
-                    ? 'services-billing__label services-billing__label--active'
-                    : 'services-billing__label'
-                }
-              >
-                Yıllık
-              </span>
-
-              <strong className="services-billing__discount">
-                %{plans[0]?.annualDiscountPercent ?? 10} İndirim
-              </strong>
-            </div>
-          </div>
-
-          <div className="services-pricing__grid">
-            {plansError && (
-              <p className="services-price-card__description">{plansError}</p>
-            )}
-
-            {plans.map((plan) => {
-              const featured = Boolean(plan.isHighlighted);
-              const buttonText = planButtonText[plan.code] ?? (plan.isQuoteOnly ? 'İletişime Geç' : 'Kayıt Ol');
-              const total = isYearly ? plan.annualTotal : plan.monthlyTotal;
-
-              return (
-                <article
-                  className={`services-price-card ${
-                    featured
-                      ? 'services-price-card--featured'
+                <button
+                  type="button"
+                  className={`services-billing__switch ${
+                    isYearly
+                      ? 'services-billing__switch--active'
                       : ''
                   }`}
-                  key={plan.code}
-                  data-reveal
+                  onClick={() => {
+                    setIsYearly((currentValue) => !currentValue);
+                  }}
+                  aria-label="Faturalandırma dönemini değiştir"
+                  aria-pressed={isYearly}
                 >
-                  {featured && (
-                    <span className="services-price-card__popular">
-                      En Çok Tercih Edilen
-                    </span>
-                  )}
+                  <span />
+                </button>
 
-                  {/* Paket adı İngilizce ürün adıdır; lang="en" olmadan
-                      text-transform: uppercase "BUSİNESS" üretir. */}
-                  <h3 lang="en">{plan.displayName}</h3>
+                <span
+                  className={
+                    isYearly
+                      ? 'services-billing__label services-billing__label--active'
+                      : 'services-billing__label'
+                  }
+                >
+                  {pricing.yearlyLabel || 'Yıllık'}
+                </span>
 
-                  <p className="services-price-card__description">
-                    {plan.summary}
-                  </p>
+                <strong className="services-billing__discount">
+                  %{plans[0]?.annualDiscountPercent ?? 10} İndirim
+                </strong>
+              </div>
+            </div>
 
-                  <div className="services-price-card__price">
-                    {plan.isQuoteOnly ? (
-                      <strong>Özel Teklif</strong>
-                    ) : (
-                      <>
-                        <strong>₺{formatPrice(total)}</strong>
-                        <span>{isYearly ? '/yıl' : '/ay'}</span>
-                      </>
-                    )}
-                  </div>
+            <div className="services-pricing__grid">
+              {plansError && (
+                <p className="services-price-card__description">{plansError}</p>
+              )}
 
-                  {isYearly && !plan.isQuoteOnly && plan.annualSavings > 0 && (
-                    <small className="services-price-card__yearly-note">
-                      <s>₺{formatPrice(plan.annualListTotal)}</s> · ₺{formatPrice(plan.annualSavings)} kazanç
-                    </small>
-                  )}
+              {plans.map((plan) => {
+                const featured = Boolean(plan.isHighlighted);
+                const buttonText = plan.isQuoteOnly ? pricing.quoteLabel || 'İletişime Geç' : pricing.startLabel || 'Hemen Başla';
+                const total = isYearly ? plan.annualTotal : plan.monthlyTotal;
 
-                  {!isYearly && !plan.isQuoteOnly && plan.discountPercent > 0 && (
-                    <small className="services-price-card__yearly-note">
-                      <s>₺{formatPrice(plan.monthlyListTotal)}</s> · %{plan.discountPercent} kampanya indirimi
-                    </small>
-                  )}
-
-                  <ul className="services-price-card__features">
-                    {(plan.bullets ?? []).map((feature) => (
-                      <li key={feature}>
-                        <span className="material-symbols-outlined">
-                          check
-                        </span>
-
-                        {feature}
-                      </li>
-                    ))}
-                  </ul>
-
-                  <Link
-                    to={plan.isQuoteOnly ? '/iletisim' : '/kayit-ol'}
-                    className={`services-button services-price-card__button ${
+                return (
+                  <article
+                    className={`services-price-card ${
                       featured
-                        ? 'services-button--brass'
-                        : 'services-button--dark-outline'
+                        ? 'services-price-card--featured'
+                        : ''
                     }`}
+                    key={plan.code}
+                    data-reveal
                   >
-                    {buttonText}
-                  </Link>
-                </article>
-              );
-            })}
+                    {featured && (
+                      <span className="services-price-card__popular">
+                        {pricing.popularLabel || 'En Çok Tercih Edilen'}
+                      </span>
+                    )}
+
+                    {/* Paket adı İngilizce ürün adıdır; lang="en" olmadan
+                        text-transform: uppercase "BUSİNESS" üretir. */}
+                    <h3 lang="en">{plan.displayName}</h3>
+
+                    <p className="services-price-card__description">
+                      {plan.summary}
+                    </p>
+
+                    <div className="services-price-card__price">
+                      {plan.isQuoteOnly ? (
+                        <strong>Özel Teklif</strong>
+                      ) : (
+                        <>
+                          <strong>₺{formatPrice(total)}</strong>
+                          <span>{isYearly ? '/yıl' : '/ay'}</span>
+                        </>
+                      )}
+                    </div>
+
+                    {isYearly && !plan.isQuoteOnly && plan.annualSavings > 0 && (
+                      <small className="services-price-card__yearly-note">
+                        <s>₺{formatPrice(plan.annualListTotal)}</s> · ₺{formatPrice(plan.annualSavings)} kazanç
+                      </small>
+                    )}
+
+                    {!isYearly && !plan.isQuoteOnly && plan.discountPercent > 0 && (
+                      <small className="services-price-card__yearly-note">
+                        <s>₺{formatPrice(plan.monthlyListTotal)}</s> · %{plan.discountPercent} kampanya indirimi
+                      </small>
+                    )}
+
+                    <ul className="services-price-card__features">
+                      {(plan.bullets ?? []).map((feature) => (
+                        <li key={feature}>
+                          <span className="material-symbols-outlined">
+                            check
+                          </span>
+
+                          {feature}
+                        </li>
+                      ))}
+                    </ul>
+
+                    <Link
+                      to={plan.isQuoteOnly ? '/iletisim' : '/kayit-ol'}
+                      className={`services-button services-price-card__button ${
+                        featured
+                          ? 'services-button--brass'
+                          : 'services-button--dark-outline'
+                      }`}
+                    >
+                      {buttonText}
+                    </Link>
+                  </article>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+    ),
+  };
+
+  return (
+    <div className="services-page">
+      {orderedSections(sections, page, SERVICES_SECTIONS, 'services')}
+      <Blocks blocks={page.extraBlocks} scope="block:services" />
     </div>
   );
 }

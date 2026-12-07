@@ -1,3 +1,4 @@
+using AppSukran.Application.Abstractions.Notifications;
 using AppSukran.Application.Abstractions.Persistence;
 using AppSukran.Domain.Entities;
 using FluentValidation;
@@ -17,7 +18,7 @@ public sealed class ReplySupportRequestCommandValidator : AbstractValidator<Repl
     }
 }
 
-public sealed class ReplySupportRequestCommandHandler(IUnitOfWork unitOfWork)
+public sealed class ReplySupportRequestCommandHandler(IUnitOfWork unitOfWork, IPushNotifier pushNotifier)
     : IRequestHandler<ReplySupportRequestCommand, Unit>
 {
     public async Task<Unit> Handle(ReplySupportRequestCommand request, CancellationToken cancellationToken)
@@ -30,6 +31,18 @@ public sealed class ReplySupportRequestCommandHandler(IUnitOfWork unitOfWork)
         entity.RepliedAt = DateTime.UtcNow;
 
         await repository.ReplaceAsync(entity, cancellationToken);
+
+        // Talebi açan kişiye (işletme sahibi ya da personel) haber verilir.
+        if (!string.IsNullOrWhiteSpace(entity.RestaurantId) && !string.IsNullOrWhiteSpace(entity.CreatedByUserId))
+        {
+            pushNotifier.Notify(new PushNotification(
+                entity.RestaurantId,
+                "Destek talebinize yanıt geldi",
+                string.IsNullOrWhiteSpace(entity.Topic) ? "Yanıtı Destek sayfasında görebilirsiniz." : $"Konu: {entity.Topic}",
+                $"support-{entity.Id}",
+                UserId: entity.CreatedByUserId));
+        }
+
         return Unit.Value;
     }
 }

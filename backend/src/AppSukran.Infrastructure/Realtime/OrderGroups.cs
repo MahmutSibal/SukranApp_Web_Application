@@ -20,4 +20,7 @@ internal static class OrderGroups
     /// masadaki bir misafir bütün salonun sipariş akışını izleyebilirdi.
     /// </summary>
     public static string Table(string restaurantId, int tableNo) => $"restaurant:{restaurantId}:table:{tableNo}";
+
+    /// <summary>Rol grubu: yalnızca o roldeki personele gidecek uyarılar (ör. ödeme bilgisi mutfağa gitmez).</summary>
+    public static string Role(string restaurantId, string role) => $"restaurant:{restaurantId}:role:{role}";
 }

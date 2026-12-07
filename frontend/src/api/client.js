@@ -2,11 +2,25 @@ import { fetchApi } from './endpoints.js';
 
 const STORAGE_KEY = 'sukran_auth';
 
+/**
+ * Sunucuya ulaşılamadığında kullanıcıya gösterilecek cümle. "Sunucu çalışmıyor"
+ * demek ürkütücü; bu durumların çoğu güncelleme ya da kısa süreli kesinti.
+ * Cihazın kendi interneti yoksa bakım demek yanlış olur, o zaman bunu söyleriz.
+ */
+export function unavailableMessage() {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return 'İnternet bağlantınız yok. Bağlantınızı kontrol edip tekrar deneyin.';
+  }
+  return 'Kısa bir bakım çalışması yapıyoruz. Lütfen birkaç dakika sonra tekrar deneyin.';
+}
+
 export class ApiError extends Error {
   constructor(status, body) {
     super(extractMessage(body) ?? (status === 429
       ? 'Çok fazla deneme yapıldı. Lütfen birkaç dakika bekleyip tekrar deneyin.'
-      : `İstek başarısız oldu (${status}).`));
+      : status >= 502 && status <= 504
+        ? unavailableMessage()
+        : `İstek başarısız oldu (${status}).`));
     this.status = status;
     this.body = body;
   }

@@ -16,7 +16,9 @@ public sealed record PlanFeatures(
     int? MaxWaiterPanels,
     bool HasDetailedReports,
     bool HasEvents,
-    int? MaxTables)
+    int? MaxTables,
+    bool HasCardPayments = true,
+    bool HasQuietHourDiscount = true)
 {
     public bool HasStaffPanels => (MaxKitchenPanels is null or > 0) || (MaxWaiterPanels is null or > 0);
 }
@@ -94,11 +96,14 @@ public static class PlanCatalog
     /// <summary>Yıllık sayılmak için gereken en az ay sayısı.</summary>
     public const int AnnualPeriodMonths = 12;
 
+    // Paket düzeni (2026-12): fiyatlar aynı, içerik son kullanıcıya göre sadeleştirildi.
+    // Ücretli paketlerde sipariş sınırı yok (pahalı pakette daha az sipariş gibi tutarsızlıklar
+    // kaldırıldı); paketler sipariş sayısıyla değil, sunduğu özelliklerle ayrışır.
     public static readonly PlanDefinition DefaultTrial = new(
         SubscriptionPlan.Trial,
         "trial",
         "Ücretsiz Deneme",
-        "Silver paketin özellikleriyle 14 gün ücretsiz.",
+        "Tüm özellikleri 14 gün boyunca ücretsiz deneyin; kart bilgisi gerekmez.",
         MonthlyPrice: 0,
         IsQuoteOnly: false,
         AllowsTrial: false,
@@ -110,13 +115,15 @@ public static class PlanCatalog
             MaxWaiterPanels: 1,
             HasDetailedReports: true,
             HasEvents: true,
-            MaxTables: null));
+            MaxTables: null,
+            HasCardPayments: true,
+            HasQuietHourDiscount: true));
 
     public static readonly PlanDefinition DefaultLite = new(
         SubscriptionPlan.Lite,
         "lite",
         "Bronz",
-        "QR menüyle hızlı bir başlangıç yapmak isteyen işletmeler için.",
+        "QR menü ve masadan siparişle hızlı başlamak isteyen küçük işletmeler için.",
         MonthlyPrice: 190_000,
         IsQuoteOnly: false,
         AllowsTrial: false,
@@ -125,50 +132,56 @@ public static class PlanCatalog
             HasOrdering: true,
             MaxQrOrdersPerPeriod: null,
             MaxKitchenPanels: 1,
-            MaxWaiterPanels: 0,
+            MaxWaiterPanels: 1,
             HasDetailedReports: false,
             HasEvents: false,
-            MaxTables: null),
-        Bullets: ["1 mutfak personeli hesabı", "1 işletme admin paneli", "Anlık sipariş takibi", "Dinamik QR menü", "Sipariş geçmişi", "Günlük kazanç takibi", "Kategori ve ürün yönetimi", "Masa ve QR kod yönetimi"]);
+            MaxTables: null,
+            HasCardPayments: false,
+            HasQuietHourDiscount: false),
+        Bullets: ["Sınırsız QR sipariş", "Dinamik QR menü", "1 mutfak + 1 garson paneli", "Garson çağırma ve anlık bildirimler", "Uygulama gerektirmeyen müşteri bildirimleri", "Masadan iade talebi", "Masa ve QR kod yönetimi", "Sipariş geçmişi ve günlük kazanç"]);
 
     public static readonly PlanDefinition DefaultPro = new(
         SubscriptionPlan.Pro,
         "pro",
         "Silver",
-        "Sipariş sürecini dijitalleştirmek isteyen restoranlar için.",
+        "Masada kartla ödeme, hesap bölüşme ve raporlarla büyüyen restoranlar için.",
         MonthlyPrice: 399_000,
         IsQuoteOnly: false,
         AllowsTrial: true,
         new PlanFeatures(
             HasQrMenu: true,
             HasOrdering: true,
-            MaxQrOrdersPerPeriod: 1_000,
-            MaxKitchenPanels: 1,
-            MaxWaiterPanels: 1,
+            MaxQrOrdersPerPeriod: null,
+            MaxKitchenPanels: 2,
+            MaxWaiterPanels: 3,
             HasDetailedReports: true,
             HasEvents: false,
-            MaxTables: null),
-        Bullets: ["Aylık 1.000 sipariş", "1 mutfak personeli hesabı", "1 işletme admin paneli", "QR menüden ödeme alma", "Anlık sipariş takibi", "Dinamik QR menü", "Sipariş geçmişi", "Günlük kazanç takibi", "Personel ve rol yönetimi", "Masa ve QR kod yönetimi", "Gelişmiş satış raporları", "Öncelikli teknik destek"]);
+            MaxTables: null,
+            HasCardPayments: true,
+            HasQuietHourDiscount: true),
+        IsHighlighted: true,
+        Bullets: ["Bronz paketteki her şey", "Masadan kartla ödeme", "Hesap bölüşme: kendi siparişi, ürün seçerek ya da eşit", "Sakin saat indirimi", "2 mutfak + 3 garson paneli", "Detaylı satış raporları", "Öncelikli teknik destek"]);
 
     public static readonly PlanDefinition DefaultBusiness = new(
         SubscriptionPlan.Business,
         "business",
         "Gold",
-        "Tüm hizmetleri ve panelleri kullanmak isteyen işletmeler için.",
+        "Kalabalık salonlar ve etkinlik düzenleyen işletmeler için sınırsız ekip.",
         MonthlyPrice: 799_000,
         IsQuoteOnly: false,
         AllowsTrial: false,
         new PlanFeatures(
             HasQrMenu: true,
             HasOrdering: true,
-            MaxQrOrdersPerPeriod: 3_000,
-            MaxKitchenPanels: 3,
+            MaxQrOrdersPerPeriod: null,
+            MaxKitchenPanels: null,
             MaxWaiterPanels: null,
             HasDetailedReports: true,
             HasEvents: true,
-            MaxTables: null),
-        IsHighlighted: true,
-        Bullets: ["Aylık 3.000 sipariş", "3 mutfak personeli hesabı", "1 işletme admin paneli", "QR menüden ödeme alma", "Etkinlik tablosu", "Sadakat programı", "Restoran yorumları", "Anlık sipariş takibi", "Dinamik QR menü", "Sipariş geçmişi", "Günlük kazanç takibi", "Gelişmiş performans raporları", "Personel ve yetki yönetimi", "Öncelikli teknik destek"]);
+            MaxTables: null,
+            HasCardPayments: true,
+            HasQuietHourDiscount: true),
+        Bullets: ["Silver paketteki her şey", "Sınırsız mutfak ve garson paneli", "Etkinlik tahtası", "Gelişmiş performans raporları", "Öncelikli teknik destek"]);
 
     public static readonly PlanDefinition DefaultEnterprise = new(
         SubscriptionPlan.Enterprise,
@@ -186,10 +199,11 @@ public static class PlanCatalog
             MaxWaiterPanels: null,
             HasDetailedReports: true,
             HasEvents: true,
-            MaxTables: null),
-        Bullets: ["İşletmeye özel sipariş limiti", "Çoklu şube yönetimi", "Özel mutfak hesapları", "Merkezi yönetim paneli", "Gelişmiş rol ve yetki sistemi", "Şubeler arası performans takibi", "İşletmeye özel raporlama", "Özel ödeme ve POS entegrasyonları", "Markaya özel QR menü tasarımı", "Özel API entegrasyonları", "Kurulum ve veri aktarım desteği", "7/24 öncelikli teknik destek"]);
+            MaxTables: null,
+            HasCardPayments: true,
+            HasQuietHourDiscount: true),
+        Bullets: ["Gold paketteki her şey", "Çoklu şube yönetimi", "Şubeler arası performans takibi", "İşletmeye özel raporlama", "Özel ödeme ve POS entegrasyonları", "Markaya özel QR menü tasarımı", "Özel API entegrasyonları", "7/24 öncelikli teknik destek"]);
 
-    /// <summary>Koddaki varsayılan paketler (sıra: deneme, Lite, Pro, Business, Enterprise).</summary>
     public static IReadOnlyList<PlanDefinition> Defaults { get; } =
         [DefaultTrial, DefaultLite, DefaultPro, DefaultBusiness, DefaultEnterprise];
 
