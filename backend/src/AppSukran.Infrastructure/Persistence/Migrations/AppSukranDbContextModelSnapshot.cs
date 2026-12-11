@@ -167,8 +167,8 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("CreatedByUserId")
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.Property<int>("FailedCount")
                         .HasColumnType("int");
@@ -204,6 +204,8 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CreatedAt");
 
+                    b.HasIndex("CreatedByUserId");
+
                     b.ToTable("Campaigns");
                 });
 
@@ -217,8 +219,8 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint");
 
                     b.Property<string>("BillId")
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.Property<int?>("BillingPeriodMonths")
                         .HasColumnType("int");
@@ -259,8 +261,8 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("RestaurantId")
                         .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.Property<string>("ReturnPath")
                         .IsRequired()
@@ -303,6 +305,8 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BillId");
+
                     b.HasIndex("MerchantOid")
                         .IsUnique();
 
@@ -334,6 +338,10 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("NameEn")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
@@ -394,6 +402,8 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("RestaurantId");
 
                     b.ToTable("Complaints");
                 });
@@ -541,10 +551,18 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<string>("NameEn")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<long>("Price")
                         .HasColumnType("bigint");
 
                     b.Property<string>("Recipe")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("RecipeEn")
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
 
@@ -637,8 +655,8 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("UserId")
                         .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.Property<long>("Version")
                         .IsConcurrencyToken()
@@ -974,6 +992,8 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ResolvedByUserId");
+
                     b.HasIndex("RestaurantId", "Status");
 
                     b.ToTable("RefundRequests");
@@ -1187,6 +1207,12 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("DraftUpdatedByUserId");
+
+                    b.HasIndex("PendingSubmittedByUserId");
+
+                    b.HasIndex("PublishedByUserId");
+
                     b.ToTable("SiteDesigns", (string)null);
                 });
 
@@ -1227,8 +1253,12 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ApprovedByUserId");
+
                     b.HasIndex("Number")
                         .IsUnique();
+
+                    b.HasIndex("SubmittedByUserId");
 
                     b.ToTable("SiteDesignVersions", (string)null);
                 });
@@ -1264,6 +1294,8 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("UploadedByUserId");
 
                     b.ToTable("SiteMediaItems", (string)null);
                 });
@@ -1393,6 +1425,8 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CreatedByUserId");
 
+                    b.HasIndex("RestaurantId");
+
                     b.ToTable("SupportRequests");
                 });
 
@@ -1465,6 +1499,8 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Email")
                         .IsUnique();
+
+                    b.HasIndex("RestaurantId");
 
                     b.ToTable("Users");
                 });
@@ -1540,8 +1576,80 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
                     b.HasDiscriminator().HasValue("Bill");
                 });
 
+            modelBuilder.Entity("AppSukran.Domain.Entities.BillingProfile", b =>
+                {
+                    b.HasOne("AppSukran.Domain.Entities.Restaurant", null)
+                        .WithMany()
+                        .HasForeignKey("RestaurantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AppSukran.Domain.Entities.Campaign", b =>
+                {
+                    b.HasOne("AppSukran.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("AppSukran.Domain.Entities.CardPayment", b =>
+                {
+                    b.HasOne("AppSukran.Domain.Entities.Bill", null)
+                        .WithMany()
+                        .HasForeignKey("BillId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("AppSukran.Domain.Entities.Restaurant", null)
+                        .WithMany()
+                        .HasForeignKey("RestaurantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AppSukran.Domain.Entities.Category", b =>
+                {
+                    b.HasOne("AppSukran.Domain.Entities.Restaurant", null)
+                        .WithMany()
+                        .HasForeignKey("RestaurantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AppSukran.Domain.Entities.Complaint", b =>
+                {
+                    b.HasOne("AppSukran.Domain.Entities.Restaurant", null)
+                        .WithMany()
+                        .HasForeignKey("RestaurantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("AppSukran.Domain.Entities.Event", b =>
+                {
+                    b.HasOne("AppSukran.Domain.Entities.Restaurant", null)
+                        .WithMany()
+                        .HasForeignKey("RestaurantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AppSukran.Domain.Entities.MenuItem", b =>
+                {
+                    b.HasOne("AppSukran.Domain.Entities.Restaurant", null)
+                        .WithMany()
+                        .HasForeignKey("RestaurantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("AppSukran.Domain.Entities.Order", b =>
                 {
+                    b.HasOne("AppSukran.Domain.Entities.Restaurant", null)
+                        .WithMany()
+                        .HasForeignKey("RestaurantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.OwnsMany("AppSukran.Domain.Entities.OrderItem", "Items", b1 =>
                         {
                             b1.Property<string>("OrderItemId")
@@ -1602,8 +1710,46 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
                     b.Navigation("Items");
                 });
 
+            modelBuilder.Entity("AppSukran.Domain.Entities.PasswordResetToken", b =>
+                {
+                    b.HasOne("AppSukran.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AppSukran.Domain.Entities.RefreshToken", b =>
+                {
+                    b.HasOne("AppSukran.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AppSukran.Domain.Entities.RefundRequest", b =>
+                {
+                    b.HasOne("AppSukran.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ResolvedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("AppSukran.Domain.Entities.Restaurant", null)
+                        .WithMany()
+                        .HasForeignKey("RestaurantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("AppSukran.Domain.Entities.Restaurant", b =>
                 {
+                    b.HasOne("AppSukran.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.OwnsOne("AppSukran.Domain.Entities.RestaurantDiscountSettings", "Discount", b1 =>
                         {
                             b1.Property<string>("RestaurantId")
@@ -1710,8 +1856,23 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
                     b.Navigation("Tables");
                 });
 
+            modelBuilder.Entity("AppSukran.Domain.Entities.RestaurantPaymentSettings", b =>
+                {
+                    b.HasOne("AppSukran.Domain.Entities.Restaurant", null)
+                        .WithOne()
+                        .HasForeignKey("AppSukran.Domain.Entities.RestaurantPaymentSettings", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("AppSukran.Domain.Entities.Review", b =>
                 {
+                    b.HasOne("AppSukran.Domain.Entities.Restaurant", null)
+                        .WithMany()
+                        .HasForeignKey("RestaurantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.OwnsMany("AppSukran.Domain.Entities.ReviewReaction", "Reactions", b1 =>
                         {
                             b1.Property<string>("Id")
@@ -1788,8 +1949,48 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
                     b.Navigation("Replies");
                 });
 
+            modelBuilder.Entity("AppSukran.Domain.Entities.SiteDesign", b =>
+                {
+                    b.HasOne("AppSukran.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("DraftUpdatedByUserId");
+
+                    b.HasOne("AppSukran.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("PendingSubmittedByUserId");
+
+                    b.HasOne("AppSukran.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("PublishedByUserId");
+                });
+
+            modelBuilder.Entity("AppSukran.Domain.Entities.SiteDesignVersion", b =>
+                {
+                    b.HasOne("AppSukran.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ApprovedByUserId");
+
+                    b.HasOne("AppSukran.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("SubmittedByUserId");
+                });
+
+            modelBuilder.Entity("AppSukran.Domain.Entities.SiteMediaItem", b =>
+                {
+                    b.HasOne("AppSukran.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UploadedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
             modelBuilder.Entity("AppSukran.Domain.Entities.Subscription", b =>
                 {
+                    b.HasOne("AppSukran.Domain.Entities.Restaurant", null)
+                        .WithMany()
+                        .HasForeignKey("RestaurantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.OwnsMany("AppSukran.Domain.Entities.SubscriptionPayment", "Payments", b1 =>
                         {
                             b1.Property<string>("Id")
@@ -1833,6 +2034,41 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Payments");
+                });
+
+            modelBuilder.Entity("AppSukran.Domain.Entities.SupportRequest", b =>
+                {
+                    b.HasOne("AppSukran.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("AppSukran.Domain.Entities.Restaurant", null)
+                        .WithMany()
+                        .HasForeignKey("RestaurantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("AppSukran.Domain.Entities.User", b =>
+                {
+                    b.HasOne("AppSukran.Domain.Entities.Restaurant", null)
+                        .WithMany()
+                        .HasForeignKey("RestaurantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("AppSukran.Domain.Entities.WebPushSubscription", b =>
+                {
+                    b.HasOne("AppSukran.Domain.Entities.Restaurant", null)
+                        .WithMany()
+                        .HasForeignKey("RestaurantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AppSukran.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade);
                 });
 #pragma warning restore 612, 618
         }

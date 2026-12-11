@@ -21,6 +21,7 @@ import CustomerReadyPrompt from '../../components/CustomerReadyPrompt.jsx';
 import { discountsApi, applyDiscount } from '../../api/discounts.js';
 import { CardPaymentStatus, waitForCardPayment, readPaymentReturnParams, clearPaymentReturnParams, currentReturnPath, toPaymentUrl } from '../../api/paytr.js';
 import LOGO from '../../assets/img/sukranapp.webp';
+import { MenuLangContext, initialMenuLang, makeTx, saveMenuLang, useMenuLang } from './menuLang.js';
 import { readGuest, saveGuestName, rememberOrder, myOrderItemIds, equalShare, isUnpaid, itemModesAvailable } from './billSplit.js';
 
 const ALL = '__all__';
@@ -72,6 +73,20 @@ export default function CustomerMenu() {
   const { restaurantId, tableNo } = useParams();
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') ?? '';
+
+  // QR menü dili (Türkçe / İngilizce); seçim bu cihazda hatırlanır.
+  const [lang, setLangState] = useState(initialMenuLang);
+  const langValue = useMemo(
+    () => ({
+      lang,
+      setLang: (next) => {
+        setLangState(next);
+        saveMenuLang(next);
+      },
+    }),
+    [lang],
+  );
+  const tx = useMemo(() => makeTx(lang), [lang]);
 
   // PayTR 3D Secure sonrası bu sayfaya ?odeme=...&oid=... ile dönülür.
   const [paymentReturn] = useState(() => readPaymentReturnParams());
@@ -222,7 +237,7 @@ export default function CustomerMenu() {
     enabled: Boolean(session?.accessToken),
     onChange: loadOrders,
     getAccessToken: () => getCustomerSession()?.accessToken ?? '',
-    onRefundChange: () => showNotice('İade talebinizin durumu güncellendi.'),
+    onRefundChange: () => showNotice(tx('İade talebinizin durumu güncellendi.')),
     // Ör. "Siparişiniz hazır: Lahmacun hazırlandı, birazdan masanıza gelecek."
     onNotification: (notice) => notice?.title && showNotice(notice.body ? `${notice.title}: ${notice.body}` : notice.title),
   });
@@ -263,7 +278,7 @@ export default function CustomerMenu() {
       return [...without, nextLine];
     });
     setProduct(null);
-    if (!editing) showNotice(`${menuItem.name} sepete eklendi.`);
+    if (!editing) showNotice(tx('{name} sepete eklendi.', { name: lang === 'en' && menuItem.nameEn ? menuItem.nameEn : menuItem.name }));
   };
 
   const changeQty = (key, delta) => {
@@ -305,7 +320,7 @@ export default function CustomerMenu() {
     });
     go('cart');
     setTimeout(() => {
-      if (added === 0) showNotice('Bu siparişteki ürünler şu anda satışta değil.');
+      if (added === 0) showNotice(tx('Bu siparişteki ürünler şu anda satışta değil.'));
     }, 0);
   };
 
@@ -313,9 +328,9 @@ export default function CustomerMenu() {
     setAccountOpen(false);
     try {
       await customerWaiterApi.call(reason);
-      showNotice(reason === WaiterCallReason.Bill ? 'Hesap için garsonunuz çağrıldı.' : 'Garsonunuz çağrıldı, birazdan masanızda.');
+      showNotice(reason === WaiterCallReason.Bill ? tx('Hesap için garsonunuz çağrıldı.') : tx('Garsonunuz çağrıldı, birazdan masanızda.'));
     } catch (err) {
-      showNotice(err.status === 429 ? 'Garsonunuz zaten çağrıldı, lütfen biraz bekleyin.' : err.message ?? 'Garson çağrılamadı.');
+      showNotice(err.status === 429 ? tx('Garsonunuz zaten çağrıldı, lütfen biraz bekleyin.') : err.message ?? tx('Garson çağrılamadı.'));
     }
   };
 
@@ -325,7 +340,7 @@ export default function CustomerMenu() {
         <div className="grid h-full place-items-center p-8 text-center text-white">
           <div>
             <img src={LOGO} alt="Şükran App" className="mx-auto h-14 w-14 animate-pulse rounded-2xl border border-th-accent/60" />
-            <p className="mt-4 text-sm text-neutral-300">Masa oturumunuz doğrulanıyor...</p>
+            <p className="mt-4 text-sm text-neutral-300">{tx('Masa oturumunuz doğrulanıyor...')}</p>
           </div>
         </div>
       </Shell>
@@ -346,10 +361,11 @@ export default function CustomerMenu() {
   }
 
   const header = (title, subtitle, back = 'menu') => (
-    <ScreenHeader title={title} subtitle={subtitle ?? `Masa ${tableNo}`} onBack={() => go(back)} />
+    <ScreenHeader title={title} subtitle={subtitle ?? tx('Masa {n}', { n: tableNo })} onBack={() => go(back)} />
   );
 
   return (
+    <MenuLangContext.Provider value={langValue}>
     <Shell>
       {notice && (
         <p role="status" className="absolute inset-x-3 top-2 z-[60] rounded-xl bg-th-accent-light px-4 py-2 text-sm font-medium text-black shadow-lg">
@@ -379,7 +395,7 @@ export default function CustomerMenu() {
 
       {screen === 'cart' && (
         <CartScreen
-          header={header('Sipariş Sepetiniz', `Masa ${tableNo} • ${cartCount} ürün`)}
+          header={header(tx('Sipariş Sepetiniz'), tx('Masa {n} • {c} ürün', { n: tableNo, c: cartCount }))}
           cart={cart}
           total={cartTotal}
           discountPercent={discountPercent}
@@ -397,14 +413,14 @@ export default function CustomerMenu() {
             setCart([]);
             loadOrders();
             go('orders');
-            showNotice('Siparişiniz mutfağa iletildi.');
+            showNotice(tx('Siparişiniz mutfağa iletildi.'));
           }}
         />
       )}
 
       {screen === 'orders' && (
         <OrdersScreen
-          header={header('Siparişlerim')}
+          header={header(tx('Siparişlerim'))}
           orders={orders}
           loaded={ordersLoaded}
           menuById={menuById}
@@ -416,7 +432,7 @@ export default function CustomerMenu() {
 
       {screen === 'bill' && (
         <BillScreen
-          header={header('Hesap ve Ödeme')}
+          header={header(tx('Hesap ve Ödeme'))}
           session={session}
           restaurantId={restaurantId}
           tableNo={tableNo}
@@ -428,11 +444,11 @@ export default function CustomerMenu() {
         />
       )}
 
-      {screen === 'review' && <ReviewScreen header={header('Deneyimi Puanla')} restaurantId={restaurantId} showNotice={showNotice} />}
+      {screen === 'review' && <ReviewScreen header={header(tx('Deneyimi Puanla'))} restaurantId={restaurantId} showNotice={showNotice} />}
 
       {screen === 'support' && (
         <SupportScreen
-          header={header('Destek ve İade')}
+          header={header(tx('Destek ve İade'))}
           onCallWaiter={() => callWaiter(WaiterCallReason.Service)}
           showNotice={showNotice}
         />
@@ -448,6 +464,7 @@ export default function CustomerMenu() {
         />
       )}
     </Shell>
+    </MenuLangContext.Provider>
   );
 }
 
@@ -463,13 +480,14 @@ function Shell({ children }) {
 }
 
 function ScreenHeader({ title, subtitle, onBack, right = null }) {
+  const { tx } = useMenuLang();
   return (
     <header className="flex shrink-0 items-center justify-between gap-2 border-b border-neutral-800 bg-th-ink px-4 py-3 text-white">
       <div className="flex min-w-0 items-center gap-2">
         <button
           type="button"
           onClick={onBack}
-          aria-label="Menüye dön"
+          aria-label={tx('Menüye dön')}
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-neutral-800 text-neutral-300"
         >
           <span className="material-symbols-outlined text-base">arrow_back</span>
@@ -497,18 +515,19 @@ function ProductImage({ src, alt, className = '' }) {
 }
 
 function QtyControl({ value, onMinus, onPlus, size = 'sm' }) {
+  const { tx } = useMenuLang();
   const box = size === 'lg' ? 'h-11 px-1' : 'h-7';
   const btn = size === 'lg' ? 'w-9 text-base' : 'w-7 text-sm';
   return (
     <div className={`flex items-center overflow-hidden rounded-lg border border-th-line bg-neutral-50 ${box}`}>
-      <button type="button" onClick={onMinus} aria-label="Azalt" className={`flex h-full items-center justify-center font-bold text-neutral-600 ${btn}`}>
+      <button type="button" onClick={onMinus} aria-label={tx('Azalt')} className={`flex h-full items-center justify-center font-bold text-neutral-600 ${btn}`}>
         −
       </button>
       <span className="w-7 text-center font-['Montserrat',sans-serif] text-xs font-extrabold text-th-text">{value}</span>
       <button
         type="button"
         onClick={onPlus}
-        aria-label="Artır"
+        aria-label={tx('Artır')}
         className={`flex h-full items-center justify-center bg-th-ink font-bold text-th-accent ${btn}`}
       >
         +
@@ -559,11 +578,12 @@ function MenuScreen({
 }) {
   const [category, setCategory] = useState(ALL);
   const [query, setQuery] = useState('');
+  const { lang, setLang, t, tx, categoryName } = useMenuLang();
 
   // Kategori sırası işletmenin tanımladığı sıradır; tanımsız kategorideki ürünler sona eklenir.
   const categoryList = useMemo(() => {
     const used = new Set(menuItems.map((item) => item.category || 'Diğer'));
-    const list = categories.filter((c) => used.has(c.name)).map((c) => ({ name: c.name, description: c.description, imageUrl: c.imageUrl }));
+    const list = categories.filter((c) => used.has(c.name)).map((c) => ({ name: c.name, nameEn: c.nameEn, description: c.description, imageUrl: c.imageUrl }));
     for (const name of used) {
       if (!list.some((c) => c.name === name)) list.push({ name, description: '', imageUrl: '' });
     }
@@ -578,7 +598,11 @@ function MenuScreen({
     return menuItems.filter((item) => {
       if (category !== ALL && (item.category || 'Diğer') !== category) return false;
       if (!q) return true;
-      return lower(item.name).includes(q) || (item.ingredients ?? []).some((ingredient) => lower(ingredient).includes(q));
+      return (
+        lower(item.name).includes(q) ||
+        lower(item.nameEn ?? '').includes(q) ||
+        (item.ingredients ?? []).some((ingredient) => lower(ingredient).includes(q))
+      );
     });
   }, [menuItems, category, query]);
 
@@ -602,32 +626,40 @@ function MenuScreen({
             </div>
             <div className="min-w-0">
               <h1 className="truncate font-['Montserrat',sans-serif] text-sm font-bold leading-tight tracking-tight text-white">
-                {restaurant?.name ?? 'Dijital Menü'}
+                {restaurant?.name ?? t.digitalMenu}
               </h1>
-              <div className="mt-0.5 flex items-center gap-2 text-xs text-neutral-400">
-                <span className="flex items-center gap-0.5 font-semibold text-th-accent-light">
+              <div className="mt-0.5 flex items-center gap-1.5 overflow-hidden whitespace-nowrap text-xs text-neutral-400">
+                <span className="flex shrink-0 items-center gap-0.5 font-semibold text-th-accent-light">
                   <span className="material-symbols-outlined text-xs text-th-accent">table_restaurant</span>
-                  Masa {tableNo}
+                  {t.table(tableNo)}
                 </span>
-                <span>•</span>
-                <span>Dijital Menü</span>
+                <span className="shrink-0">•</span>
+                <span className="truncate">{t.digitalMenu}</span>
               </div>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
+              onClick={() => setLang(lang === 'en' ? 'tr' : 'en')}
+              aria-label={`${t.language}: ${lang === 'en' ? 'English' : 'Türkçe'}`}
+              className="flex h-10 items-center rounded-xl border border-th-accent/50 bg-neutral-900 px-2 text-[11px] font-bold text-th-accent transition-transform active:scale-95"
+            >
+              {lang === 'en' ? 'TR' : 'EN'}
+            </button>
+            <button
+              type="button"
               onClick={onCallWaiter}
               className="flex h-10 items-center gap-1 rounded-xl border border-th-accent/50 bg-neutral-900 px-2.5 text-[11px] font-bold text-th-accent transition-transform active:scale-95"
             >
               <span className="material-symbols-outlined text-lg">room_service</span>
-              Garson
+              {t.waiter}
             </button>
             <button
               type="button"
               onClick={onToggleAccount}
               aria-expanded={accountOpen}
-              aria-label="Masa menüsü"
+              aria-label={t.tableMenu}
               className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-th-accent/50 bg-neutral-900 text-th-accent transition-transform active:scale-95"
             >
               <span className="material-symbols-outlined text-xl">menu</span>
@@ -644,7 +676,7 @@ function MenuScreen({
           {ACCOUNT_MENU.map(([id, title, icon]) => (
             <button key={id} type="button" onClick={() => onNavigate(id)} className="flex items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-neutral-800">
               <span className="material-symbols-outlined text-base text-th-accent">{icon}</span>
-              {title}
+              {tx(title)}
               {id === 'orders' && activeOrderCount > 0 && (
                 <span className="ml-auto rounded-full bg-emerald-600 px-1.5 text-[10px] font-bold">{activeOrderCount}</span>
               )}
@@ -661,7 +693,7 @@ function MenuScreen({
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Menüde lezzet ara..."
+              placeholder={t.search}
               className="w-full rounded-xl border border-th-line bg-th-bg py-2 pl-9 pr-4 text-sm text-th-text placeholder:text-th-muted/70 focus:border-th-accent focus:outline-none"
             />
           </div>
@@ -671,8 +703,8 @@ function MenuScreen({
           <div className="mx-3 mt-3 flex items-center gap-3 rounded-xl bg-th-brand px-3 py-2.5 text-white shadow-sm">
             <span className="material-symbols-outlined text-2xl text-th-accent">sell</span>
             <div>
-              <p className="font-['Montserrat',sans-serif] text-sm font-extrabold">Bu masaya özel %{discountPercent} indirim</p>
-              <p className="text-[11px] text-white/80">Sakin saat indirimi tüm ürünlerde geçerli; fiyatlar indirimli gösteriliyor.</p>
+              <p className="font-['Montserrat',sans-serif] text-sm font-extrabold">{t.discountTitle(discountPercent)}</p>
+              <p className="text-[11px] text-white/80">{t.discountText}</p>
             </div>
           </div>
         )}
@@ -680,29 +712,31 @@ function MenuScreen({
         {categoryList.length > 1 && (
           <div className="border-b border-th-line/40 bg-white px-3 py-3">
             <div className="mb-2 flex items-center justify-between">
-              <span className="font-['Montserrat',sans-serif] text-[11px] font-bold uppercase tracking-wider text-th-muted">Kategoriler</span>
-              <span className="text-[11px] font-medium text-th-accent">{categoryList.length} Kategori</span>
+              <span className="font-['Montserrat',sans-serif] text-[11px] font-bold uppercase tracking-wider text-th-muted">{t.categories}</span>
+              <span className="text-[11px] font-medium text-th-accent">{t.categoryCount(categoryList.length)}</span>
             </div>
             <div className="hide-scrollbar flex gap-2.5 overflow-x-auto pb-1">
-              <CategoryChip label="Tümü" icon="apps" active={category === ALL} onClick={() => setCategory(ALL)} />
+              <CategoryChip label={t.all} icon="apps" active={category === ALL} onClick={() => setCategory(ALL)} />
               {categoryList.map((c) => (
-                <CategoryChip key={c.name} label={c.name} imageUrl={c.imageUrl} active={category === c.name} onClick={() => setCategory(c.name)} />
+                <CategoryChip key={c.name} label={c.name === 'Diğer' ? t.other : categoryName(c)} imageUrl={c.imageUrl} active={category === c.name} onClick={() => setCategory(c.name)} />
               ))}
             </div>
           </div>
         )}
 
         {menuItems.length === 0 ? (
-          <p className="p-6 text-center text-sm text-th-muted">Menüde henüz ürün yok.</p>
+          <p className="p-6 text-center text-sm text-th-muted">{t.emptyMenu}</p>
         ) : grouped.length === 0 ? (
-          <p className="p-6 text-center text-sm text-th-muted">Aramanızla eşleşen ürün bulunamadı.</p>
+          <p className="p-6 text-center text-sm text-th-muted">{t.noResults}</p>
         ) : (
           grouped.map(([name, items]) => {
-            const description = categoryList.find((c) => c.name === name)?.description;
+            const meta = categoryList.find((c) => c.name === name);
+            const description = lang === 'en' ? '' : meta?.description;
+            const heading = name === 'Diğer' ? t.other : categoryName(meta ?? { name });
             return (
               <section key={name}>
                 <div className="px-4 pb-2 pt-4">
-                  <h2 className="font-['Montserrat',sans-serif] text-base font-bold text-th-text">{name}</h2>
+                  <h2 className="font-['Montserrat',sans-serif] text-base font-bold text-th-text">{heading}</h2>
                   {description && <p className="text-[11px] leading-snug text-th-muted">{description}</p>}
                 </div>
                 <div className="space-y-3 px-3">
@@ -725,7 +759,7 @@ function MenuScreen({
 
         <div className="mx-3 mt-4 flex items-start gap-2 rounded-xl border border-th-brand-dark/20 bg-th-brand-dark/10 p-3 text-[11px] text-th-brand">
           <span className="material-symbols-outlined shrink-0 text-base">info</span>
-          <p>Siparişleriniz mutfak ekranına anlık olarak iletilir. Alerjiniz varsa sipariş vermeden önce lütfen personele bildirin.</p>
+          <p>{t.allergyNote}</p>
         </div>
 
         <footer className="mb-4 mt-8 px-4 text-center">
@@ -739,7 +773,7 @@ function MenuScreen({
           <nav aria-label="Hukuki bağlantılar" className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[10px] text-th-muted">
             {LEGAL_LINKS.map(([href, label]) => (
               <a key={href} href={href} target="_blank" rel="noopener noreferrer" className="py-1 hover:underline">
-                {label}
+                {tx(label)}
               </a>
             ))}
           </nav>
@@ -758,13 +792,13 @@ function MenuScreen({
             </div>
             <div className="text-left">
               <p className="flex items-center gap-1 text-xs font-bold text-white">
-                Sepeti Gör <span className="material-symbols-outlined text-xs text-th-accent">arrow_forward</span>
+                {t.viewCart} <span className="material-symbols-outlined text-xs text-th-accent">arrow_forward</span>
               </p>
-              <p className="text-[10px] text-th-accent-light">Masa {tableNo} için hazırlandı</p>
+              <p className="text-[10px] text-th-accent-light">{t.preparedFor(tableNo)}</p>
             </div>
           </div>
           <div className="text-right">
-            <span className="block text-[10px] uppercase tracking-wider text-neutral-400">Toplam Tutar</span>
+            <span className="block text-[10px] uppercase tracking-wider text-neutral-400">{t.total}</span>
             <span className="font-['Montserrat',sans-serif] text-sm font-extrabold text-white">{formatKurus(cartTotal)}</span>
           </div>
         </button>
@@ -800,24 +834,29 @@ function CategoryChip({ label, imageUrl, icon = 'restaurant', active, onClick })
 }
 
 function StockBadge({ item }) {
+  const { t } = useMenuLang();
   if (isSoldOut(item)) return null;
   if (item.stockQuantity !== null && item.stockQuantity !== undefined && item.stockQuantity <= LOW_STOCK) {
-    return <span className="ml-1.5 inline-flex items-center text-[10px] font-medium text-amber-700">Son {item.stockQuantity} adet</span>;
+    return <span className="ml-1.5 inline-flex items-center text-[10px] font-medium text-amber-700">{t.lastItems(item.stockQuantity)}</span>;
   }
   return (
     <span className="ml-1.5 inline-flex items-center text-[10px] font-medium text-emerald-700">
       <span className="mr-1 h-1.5 w-1.5 rounded-full bg-emerald-500" />
-      Stokta
+      {t.inStock}
     </span>
   );
 }
 
 function ProductCard({ item, qty, plainLine, discountPercent = 0, onOpen, onChangeQty }) {
+  const { t, name: itemName, recipe: itemRecipe, lang } = useMenuLang();
   const soldOut = isSoldOut(item);
   const extraNames = extrasOf(item).map((extra) => extra.name);
   const hasExtras = extraNames.length > 0;
   // Ücretli ek malzemeler içindekiler değildir; detayda ayrıca seçilir.
-  const description = (item.ingredients ?? []).filter((name) => !extraNames.includes(name)).join(', ');
+  // İngilizce görünümde işletmenin İngilizce açıklaması varsa o, yoksa içindekiler listesi gösterilir.
+  const description =
+    (lang === 'en' && item.recipeEn ? itemRecipe(item) : '') ||
+    (item.ingredients ?? []).filter((name) => !extraNames.includes(name)).join(', ');
 
   return (
     <div
@@ -825,14 +864,14 @@ function ProductCard({ item, qty, plainLine, discountPercent = 0, onOpen, onChan
         soldOut ? 'border border-th-line bg-white/75 opacity-65' : qty > 0 ? 'border-2 border-th-accent/40 bg-white' : 'border border-th-line bg-white'
       }`}
     >
-      <button type="button" onClick={onOpen} disabled={soldOut} className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-neutral-100" aria-label={`${item.name} detayı`}>
-        <ProductImage src={item.imageUrl} alt={item.name} className={`h-full w-full ${soldOut ? 'grayscale' : ''}`} />
+      <button type="button" onClick={onOpen} disabled={soldOut} className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-neutral-100" aria-label={t.details(itemName(item))}>
+        <ProductImage src={item.imageUrl} alt={itemName(item)} className={`h-full w-full ${soldOut ? 'grayscale' : ''}`} />
         {item.calories ? (
           <span className="absolute bottom-1 left-1 rounded bg-black/70 px-1.5 py-0.5 text-[9px] font-medium text-white">{item.calories} kcal</span>
         ) : null}
         {soldOut && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/60">
-            <span className="rounded bg-red-800/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">Tükendi</span>
+            <span className="rounded bg-red-800/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">{t.soldOut}</span>
           </div>
         )}
       </button>
@@ -841,14 +880,14 @@ function ProductCard({ item, qty, plainLine, discountPercent = 0, onOpen, onChan
           {item.averagePreparationTime > 0 && !soldOut && (
             <div className="mb-1 flex flex-wrap gap-1">
               <span className="inline-flex items-center gap-0.5 rounded bg-th-brand-dark px-1.5 py-0.5 text-[9px] font-bold text-emerald-300">
-                <span className="material-symbols-outlined text-[10px]">schedule</span>~{item.averagePreparationTime} dk
+                <span className="material-symbols-outlined text-[10px]">schedule</span>{t.minutes(item.averagePreparationTime)}
               </span>
             </div>
           )}
           <h3
             className={`truncate font-['Montserrat',sans-serif] text-xs font-bold ${soldOut ? 'text-neutral-500 line-through' : 'text-th-text'}`}
           >
-            {item.name}
+            {itemName(item)}
           </h3>
           {description && <p className="mt-0.5 line-clamp-2 text-[10px] leading-relaxed text-th-muted">{description}</p>}
         </div>
@@ -861,7 +900,7 @@ function ProductCard({ item, qty, plainLine, discountPercent = 0, onOpen, onChan
             <StockBadge item={item} />
           </div>
           {soldOut ? (
-            <span className="rounded-lg bg-neutral-200 px-2.5 py-1.5 text-[10px] font-semibold text-neutral-500">Şu anda tükendi</span>
+            <span className="rounded-lg bg-neutral-200 px-2.5 py-1.5 text-[10px] font-semibold text-neutral-500">{t.soldOutNow}</span>
           ) : plainLine && !hasExtras ? (
             <QtyControl value={plainLine.qty} onMinus={() => onChangeQty(plainLine.key, -1)} onPlus={() => onChangeQty(plainLine.key, 1)} />
           ) : (
@@ -870,7 +909,7 @@ function ProductCard({ item, qty, plainLine, discountPercent = 0, onOpen, onChan
               onClick={onOpen}
               className="flex h-7 items-center gap-1 rounded-lg bg-th-accent px-3 text-[11px] font-bold text-th-ink shadow-sm transition-all active:scale-95"
             >
-              {qty > 0 ? `${qty} · Ekle` : 'Ekle'}
+              {qty > 0 ? `${qty} · ${t.add}` : t.add}
               <span className="material-symbols-outlined text-xs">add</span>
             </button>
           )}
@@ -883,6 +922,7 @@ function ProductCard({ item, qty, plainLine, discountPercent = 0, onOpen, onChan
 // --- Ürün detayı ---------------------------------------------------------------
 
 function ProductSheet({ menuItem, editing, discountPercent = 0, onClose, onSave }) {
+  const { t, name: itemName, recipe: itemRecipe } = useMenuLang();
   const extras = extrasOf(menuItem);
   const [selected, setSelected] = useState(() => editing?.extras ?? []);
   const [qty, setQty] = useState(() => editing?.qty ?? 1);
@@ -894,46 +934,46 @@ function ProductSheet({ menuItem, editing, discountPercent = 0, onClose, onSave 
 
   return (
     <div className="absolute inset-0 z-40 flex flex-col">
-      <button type="button" aria-label="Kapat" onClick={onClose} className="absolute inset-0 bg-black/60 backdrop-blur-[2px]" />
-      <div role="dialog" aria-modal="true" aria-label={menuItem.name} className="absolute inset-x-0 bottom-0 flex max-h-[92%] flex-col overflow-hidden rounded-t-[32px] border-t border-th-accent/30 bg-white shadow-2xl">
+      <button type="button" aria-label={t.close} onClick={onClose} className="absolute inset-0 bg-black/60 backdrop-blur-[2px]" />
+      <div role="dialog" aria-modal="true" aria-label={itemName(menuItem)} className="absolute inset-x-0 bottom-0 flex max-h-[92%] flex-col overflow-hidden rounded-t-[32px] border-t border-th-accent/30 bg-white shadow-2xl">
         <div className="flex shrink-0 justify-center py-2">
           <div className="h-1.5 w-12 rounded-full bg-neutral-300" />
         </div>
         <div className="flex shrink-0 items-center justify-between border-b border-th-line/40 px-4 pb-2">
-          <span className="font-['Montserrat',sans-serif] text-[11px] font-bold uppercase tracking-wider text-th-accent">Ürün Detayı</span>
-          <button type="button" onClick={onClose} aria-label="Kapat" className="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-100 text-neutral-500 hover:text-black">
+          <span className="font-['Montserrat',sans-serif] text-[11px] font-bold uppercase tracking-wider text-th-accent">{t.productDetail}</span>
+          <button type="button" onClick={onClose} aria-label={t.close} className="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-100 text-neutral-500 hover:text-black">
             <span className="material-symbols-outlined text-sm">close</span>
           </button>
         </div>
         <div className="hide-scrollbar flex-1 space-y-4 overflow-y-auto p-4 pb-24">
           <div className="relative h-44 w-full overflow-hidden rounded-2xl bg-neutral-100">
-            <ProductImage src={menuItem.imageUrl} alt={menuItem.name} className="h-full w-full" />
+            <ProductImage src={menuItem.imageUrl} alt={itemName(menuItem)} className="h-full w-full" />
             <div className="absolute left-2 top-2 flex gap-1">
               {menuItem.calories ? (
                 <span className="rounded bg-th-brand-dark px-2 py-0.5 text-[10px] font-bold text-emerald-300 shadow">{menuItem.calories} kcal</span>
               ) : null}
               {menuItem.averagePreparationTime > 0 && (
-                <span className="rounded bg-th-ink px-2 py-0.5 text-[10px] font-bold text-th-accent-light shadow">~{menuItem.averagePreparationTime} dk</span>
+                <span className="rounded bg-th-ink px-2 py-0.5 text-[10px] font-bold text-th-accent-light shadow">{t.minutes(menuItem.averagePreparationTime)}</span>
               )}
             </div>
           </div>
           <div>
             <div className="flex items-baseline justify-between gap-3">
-              <h2 className="font-['Montserrat',sans-serif] text-base font-extrabold text-th-text">{menuItem.name}</h2>
+              <h2 className="font-['Montserrat',sans-serif] text-base font-extrabold text-th-text">{itemName(menuItem)}</h2>
               <span className="shrink-0 text-right font-['Montserrat',sans-serif] text-lg font-extrabold text-th-brand">
                 {formatKurus(applyDiscount(menuItem.price, discountPercent))}
                 {discountPercent > 0 && <span className="ml-1.5 text-xs font-semibold text-neutral-400 line-through">{formatKurus(menuItem.price)}</span>}
               </span>
             </div>
-            {base.length > 0 && <p className="mt-1 text-xs leading-relaxed text-th-muted">İçindekiler: {base.join(', ')}</p>}
-            {menuItem.recipe && <p className="mt-1 text-xs leading-relaxed text-th-muted">{menuItem.recipe}</p>}
+            {base.length > 0 && <p className="mt-1 text-xs leading-relaxed text-th-muted">{t.ingredients}: {base.join(', ')}</p>}
+            {itemRecipe(menuItem) && <p className="mt-1 text-xs leading-relaxed text-th-muted">{itemRecipe(menuItem)}</p>}
           </div>
 
           {extras.length > 0 && (
             <div className="rounded-2xl border border-th-line bg-th-bg p-3">
               <div className="mb-2 flex items-center justify-between">
-                <span className="font-['Montserrat',sans-serif] text-xs font-bold text-th-text">Ekstra Malzemeler</span>
-                <span className="text-[10px] font-medium text-th-muted">İsteğe Bağlı</span>
+                <span className="font-['Montserrat',sans-serif] text-xs font-bold text-th-text">{t.extras}</span>
+                <span className="text-[10px] font-medium text-th-muted">{t.optional}</span>
               </div>
               <div className="space-y-1.5 text-xs">
                 {extras.map((extra) => {
@@ -950,7 +990,7 @@ function ProductSheet({ menuItem, editing, discountPercent = 0, onClose, onSave 
                         <span className={checked ? 'font-semibold text-th-text' : ''}>{extra.name}</span>
                       </span>
                       <span className={checked ? 'font-bold text-th-ink' : 'font-medium text-neutral-600'}>
-                        {extra.price > 0 ? `+${formatKurus(extra.price)}` : 'Ücretsiz'}
+                        {extra.price > 0 ? `+${formatKurus(extra.price)}` : t.free}
                       </span>
                     </label>
                   );
@@ -966,7 +1006,7 @@ function ProductSheet({ menuItem, editing, discountPercent = 0, onClose, onSave 
             onClick={() => onSave({ menuItem, extras: selected, qty, editing })}
             className="flex h-11 flex-1 items-center justify-between rounded-xl bg-th-accent px-4 font-['Montserrat',sans-serif] text-xs font-extrabold text-th-ink shadow-md transition-transform active:scale-[0.98]"
           >
-            <span>{editing ? 'Güncelle' : 'Sepete Ekle'}</span>
+            <span>{editing ? t.update : t.addToCart}</span>
             <span>{formatKurus(applyDiscount(menuItem.price + extraTotal, discountPercent) * qty)}</span>
           </button>
         </div>
@@ -978,6 +1018,7 @@ function ProductSheet({ menuItem, editing, discountPercent = 0, onClose, onSave 
 // --- Sepet ----------------------------------------------------------------------
 
 function CartScreen({ header, cart, total, discountPercent = 0, menuById, tableNo, session, restaurantId, onChangeQty, onEdit, onClear, onOrdered }) {
+  const { tx } = useMenuLang();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
   // Hesabı bölüşürken masadakiler kimin ne sipariş ettiğini bu adla görür (isteğe bağlı).
@@ -1005,7 +1046,7 @@ function CartScreen({ header, cart, total, discountPercent = 0, menuById, tableN
       rememberOrder(session.tableSessionId, typeof orderId === 'string' ? orderId : orderId?.id);
       onOrdered();
     } catch (err) {
-      setError(err.message ?? 'Sipariş gönderilemedi.');
+      setError(err.message ?? tx('Sipariş gönderilemedi.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -1018,7 +1059,7 @@ function CartScreen({ header, cart, total, discountPercent = 0, menuById, tableN
         <div className="grid flex-1 place-items-center p-8 text-center">
           <div>
             <span className="material-symbols-outlined text-5xl text-th-accent">shopping_bag</span>
-            <p className="mt-2 text-sm text-th-muted">Sepetiniz boş. Menüden ürün ekleyin.</p>
+            <p className="mt-2 text-sm text-th-muted">{tx('Sepetiniz boş. Menüden ürün ekleyin.')}</p>
           </div>
         </div>
       ) : (
@@ -1026,7 +1067,7 @@ function CartScreen({ header, cart, total, discountPercent = 0, menuById, tableN
           <div className="hide-scrollbar flex-1 space-y-3 overflow-y-auto p-3 pb-36">
             <div className="flex justify-end">
               <button type="button" onClick={onClear} className="text-[11px] text-red-500 hover:underline">
-                Sepeti Temizle
+                {tx('Sepeti Temizle')}
               </button>
             </div>
             {cart.map((line) => {
@@ -1040,7 +1081,7 @@ function CartScreen({ header, cart, total, discountPercent = 0, menuById, tableN
                       {line.extras.length > 0 && (
                         <p className="text-[10px] font-medium text-th-brand">+ {line.extras.join(', ')} (+{formatKurus(line.extrasPrice)})</p>
                       )}
-                      <p className="mt-0.5 text-[10px] text-neutral-400">Adet fiyatı: {formatKurus(line.basePrice + line.extrasPrice)}</p>
+                      <p className="mt-0.5 text-[10px] text-neutral-400">{tx('Adet fiyatı: {v}', { v: formatKurus(line.basePrice + line.extrasPrice) })}</p>
                     </div>
                     <span className="shrink-0 font-['Montserrat',sans-serif] text-xs font-extrabold text-th-text">
                       {formatKurus((line.basePrice + line.extrasPrice) * line.qty)}
@@ -1049,7 +1090,7 @@ function CartScreen({ header, cart, total, discountPercent = 0, menuById, tableN
                   <div className="mt-2 flex items-center justify-between border-t border-th-line/40 pt-2">
                     {editable ? (
                       <button type="button" onClick={() => onEdit(line)} className="flex items-center gap-0.5 text-[10px] font-bold text-[#B8941F] hover:underline">
-                        <span className="material-symbols-outlined text-xs">edit</span> Düzenle
+                        <span className="material-symbols-outlined text-xs">edit</span> {tx('Düzenle')}
                       </button>
                     ) : (
                       <span />
@@ -1062,44 +1103,44 @@ function CartScreen({ header, cart, total, discountPercent = 0, menuById, tableN
 
             <div className="flex items-start gap-1.5 rounded-lg border border-amber-200 bg-amber-50 p-2 text-[10px] text-amber-800">
               <span className="material-symbols-outlined shrink-0 text-xs text-amber-600">warning</span>
-              <p>Alerjiniz veya özel bir isteğiniz varsa sipariş vermeden önce lütfen personele bildirin.</p>
+              <p>{tx('Alerjiniz veya özel bir isteğiniz varsa sipariş vermeden önce lütfen personele bildirin.')}</p>
             </div>
 
             <Card className="space-y-1.5 text-xs">
               <div className="flex justify-between text-[11px] text-th-muted">
-                <span>Ara Toplam (Ürünler)</span>
+                <span>{tx('Ara Toplam (Ürünler)')}</span>
                 <span>{formatKurus(baseTotal)}</span>
               </div>
               <div className="flex justify-between text-[11px] text-th-muted">
-                <span>Ekstra Seçenekler</span>
+                <span>{tx('Ekstra Seçenekler')}</span>
                 <span>{formatKurus(listTotal - baseTotal)}</span>
               </div>
               {discountPercent > 0 && (
                 <div className="flex justify-between text-[11px] font-semibold text-th-brand">
-                  <span>Sakin saat indirimi (%{discountPercent})</span>
+                  <span>{tx('Sakin saat indirimi (%{p})', { p: discountPercent })}</span>
                   <span>-{formatKurus(listTotal - total)}</span>
                 </div>
               )}
               <div className="flex justify-between border-t border-th-line pt-2 font-['Montserrat',sans-serif] text-sm font-extrabold text-th-text">
-                <span>Genel Toplam</span>
+                <span>{tx('Genel Toplam')}</span>
                 <span className="text-base text-th-brand">{formatKurus(total)}</span>
               </div>
             </Card>
             <Card>
               <label className="block text-xs font-semibold text-th-text">
-                Adınız (isteğe bağlı)
+                {tx('Adınız (isteğe bağlı)')}
                 <input
                   type="text"
                   value={guestName}
                   maxLength={60}
                   autoComplete="given-name"
                   onChange={(event) => setGuestName(event.target.value)}
-                  placeholder="Ör. Ayşe"
+                  placeholder={tx('Ör. Ayşe')}
                   className="mt-1 w-full rounded-xl border border-th-line bg-th-bg px-3 py-2 text-sm text-th-text focus:border-th-accent focus:outline-none"
                 />
               </label>
               <p className="mt-1 text-[10px] leading-relaxed text-th-muted">
-                Masadaki arkadaşlarınız hesabı bölüşürken siparişlerinizi bu adla görür. Kendi siparişlerinizi bu telefondan tek dokunuşla ödeyebilirsiniz.
+                {tx('Masadaki arkadaşlarınız hesabı bölüşürken siparişlerinizi bu adla görür. Kendi siparişlerinizi bu telefondan tek dokunuşla ödeyebilirsiniz.')}
               </p>
             </Card>
             <ErrorText>{error}</ErrorText>
@@ -1107,13 +1148,13 @@ function CartScreen({ header, cart, total, discountPercent = 0, menuById, tableN
           <div className="absolute inset-x-0 bottom-0 z-30 border-t border-th-line bg-white p-3 shadow-2xl">
             <div className="mb-2 flex items-center justify-between px-1">
               <span className="text-xs font-medium text-neutral-500">
-                Hedef: <strong className="text-th-text">Masa {tableNo}</strong>
+                {tx('Hedef:')} <strong className="text-th-text">{tx('Masa {n}', { n: tableNo })}</strong>
               </span>
-              <span className="font-['Montserrat',sans-serif] text-xs font-bold text-th-brand">Toplam: {formatKurus(total)}</span>
+              <span className="font-['Montserrat',sans-serif] text-xs font-bold text-th-brand">{tx('Toplam: {v}', { v: formatKurus(total) })}</span>
             </div>
             <PrimaryButton onClick={submit} disabled={isSubmitting}>
               <span className="material-symbols-outlined text-lg">check_circle</span>
-              {isSubmitting ? 'Gönderiliyor...' : 'Siparişi Onayla ve Gönder'}
+              {isSubmitting ? tx('Gönderiliyor...') : tx('Siparişi Onayla ve Gönder')}
             </PrimaryButton>
           </div>
         </>
@@ -1132,6 +1173,7 @@ const TRACK_STEPS = [
 ];
 
 function OrdersScreen({ header, orders, loaded, menuById, onRepeat, onBill, sessionKey }) {
+  const { tx } = useMenuLang();
   const sorted = useMemo(() => [...orders].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)), [orders]);
 
   return (
@@ -1140,9 +1182,9 @@ function OrdersScreen({ header, orders, loaded, menuById, onRepeat, onBill, sess
       <div className="hide-scrollbar flex-1 space-y-3 overflow-y-auto p-3 pb-8">
         {loaded && sorted.some((order) => orderStage(order) < OrderItemStatus.Ready) && <CustomerReadyPrompt sessionKey={sessionKey} />}
         {!loaded ? (
-          <p className="p-6 text-center text-sm text-th-muted">Yükleniyor...</p>
+          <p className="p-6 text-center text-sm text-th-muted">{tx('Yükleniyor...')}</p>
         ) : sorted.length === 0 ? (
-          <p className="p-6 text-center text-sm text-th-muted">Bu masada aktif siparişiniz yok.</p>
+          <p className="p-6 text-center text-sm text-th-muted">{tx('Bu masada aktif siparişiniz yok.')}</p>
         ) : (
           sorted.map((order) => {
             const stage = orderStage(order);
@@ -1152,10 +1194,10 @@ function OrdersScreen({ header, orders, loaded, menuById, onRepeat, onBill, sess
               <Card key={order.id} className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="font-['Montserrat',sans-serif] text-xs font-bold text-th-text">Sipariş #{order.id.slice(-6).toUpperCase()}</p>
+                    <p className="font-['Montserrat',sans-serif] text-xs font-bold text-th-text">{tx('Sipariş #{id}', { id: order.id.slice(-6).toUpperCase() })}</p>
                     <p className="text-[10px] text-th-muted">
                       {time}
-                      {prep > 0 && stage < OrderItemStatus.Ready ? ` • Tahmini süre ~${prep} dk` : ''}
+                      {prep > 0 && stage < OrderItemStatus.Ready ? tx(' • Tahmini süre ~{n} dk', { n: prep }) : ''}
                     </p>
                   </div>
                   <span
@@ -1167,7 +1209,7 @@ function OrdersScreen({ header, orders, loaded, menuById, onRepeat, onBill, sess
                           : 'bg-th-ink text-th-accent-light'
                     }`}
                   >
-                    {ORDER_ITEM_STATUS_LABEL[stage]}
+                    {tx(ORDER_ITEM_STATUS_LABEL[stage])}
                   </span>
                 </div>
 
@@ -1177,7 +1219,7 @@ function OrdersScreen({ header, orders, loaded, menuById, onRepeat, onBill, sess
                     return (
                       <li key={step.label} className="text-center">
                         <div className={`mx-auto h-1.5 rounded-full ${reached ? 'bg-th-accent' : 'bg-neutral-200'}`} />
-                        <span className={`mt-1 block text-[9px] leading-tight ${reached ? 'font-bold text-th-text' : 'text-neutral-400'}`}>{step.label}</span>
+                        <span className={`mt-1 block text-[9px] leading-tight ${reached ? 'font-bold text-th-text' : 'text-neutral-400'}`}>{tx(step.label)}</span>
                       </li>
                     );
                   })}
@@ -1190,17 +1232,17 @@ function OrdersScreen({ header, orders, loaded, menuById, onRepeat, onBill, sess
                         {item.name}
                         {item.extras?.length > 0 && <span className="block text-[10px] text-th-brand">+ {item.extras.join(', ')}</span>}
                       </span>
-                      <span className="shrink-0 text-[10px] text-th-muted">{ORDER_ITEM_STATUS_LABEL[item.status]}</span>
+                      <span className="shrink-0 text-[10px] text-th-muted">{tx(ORDER_ITEM_STATUS_LABEL[item.status])}</span>
                       <span className="w-16 shrink-0 text-right font-semibold">{formatKurus(item.price)}</span>
                     </li>
                   ))}
                 </ul>
 
                 <div className="flex items-center justify-between border-t border-th-line/50 pt-2">
-                  <span className="text-xs font-bold">Toplam: {formatKurus(order.totalAmount)}</span>
+                  <span className="text-xs font-bold">{tx('Toplam: {v}', { v: formatKurus(order.totalAmount) })}</span>
                   <button type="button" onClick={() => onRepeat(order)} className="flex items-center gap-1 rounded-lg bg-neutral-100 px-2.5 py-1.5 text-[11px] font-bold text-th-text">
                     <span className="material-symbols-outlined text-sm">repeat</span>
-                    Tekrar Ver
+                    {tx('Tekrar Ver')}
                   </button>
                 </div>
               </Card>
@@ -1210,7 +1252,7 @@ function OrdersScreen({ header, orders, loaded, menuById, onRepeat, onBill, sess
         {sorted.length > 0 && (
           <PrimaryButton onClick={onBill}>
             <span className="material-symbols-outlined text-lg">payments</span>
-            Hesabı Gör ve Öde
+            {tx('Hesabı Gör ve Öde')}
           </PrimaryButton>
         )}
       </div>
@@ -1221,6 +1263,7 @@ function OrdersScreen({ header, orders, loaded, menuById, onRepeat, onBill, sess
 // --- Hesap ve ödeme ---------------------------------------------------------------
 
 function BillScreen({ header, session, restaurantId, tableNo, orders, ordersLoaded, paymentReturn, onCallWaiter, onPaid }) {
+  const { tx } = useMenuLang();
   const [bill, setBill] = useState(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState('');
@@ -1244,14 +1287,14 @@ function BillScreen({ header, session, restaurantId, tableNo, orders, ordersLoad
           setPaid(true);
           onPaid?.();
         } else if (payment.status === CardPaymentStatus.Failed) {
-          setError(payment.failReason ? `Ödeme tamamlanamadı: ${payment.failReason}` : 'Ödeme tamamlanamadı. Kartınızdan çekim yapılmadı.');
+          setError(payment.failReason ? tx('Ödeme tamamlanamadı: {r}', { r: payment.failReason }) : tx('Ödeme tamamlanamadı. Kartınızdan çekim yapılmadı.'));
         } else {
-          setError('Ödemenin sonucu henüz gelmedi. Birkaç dakika sonra sayfayı yenileyin; çekim yapıldıysa hesabınız kapanmış görünecektir.');
+          setError(tx('Ödemenin sonucu henüz gelmedi. Birkaç dakika sonra sayfayı yenileyin; çekim yapıldıysa hesabınız kapanmış görünecektir.'));
         }
       })
-      .catch((err) => setError(err.message ?? 'Ödeme sonucu alınamadı.'))
+      .catch((err) => setError(err.message ?? tx('Ödeme sonucu alınamadı.')))
       .finally(() => setCheckingPayment(false));
-  }, [paymentReturn, onPaid]);
+  }, [paymentReturn, onPaid, tx]);
 
   useEffect(() => {
     customerPaymentsApi
@@ -1300,7 +1343,7 @@ function BillScreen({ header, session, restaurantId, tableNo, orders, ordersLoad
       setBill(created ?? { id, items: [], remainingAmount: remaining });
       setSelected(new Set());
     } catch (err) {
-      setError(err.message ?? 'Hesap oluşturulamadı.');
+      setError(err.message ?? tx('Hesap oluşturulamadı.'));
     } finally {
       setIsProcessing(false);
     }
@@ -1336,14 +1379,14 @@ function BillScreen({ header, session, restaurantId, tableNo, orders, ordersLoad
 
   const pay = async () => {
     if (!bill) return;
-    if (payAmount < 100) return setError('Ödenecek bir tutar seçin (kartla en az 1,00 TL).');
-    if (buyer.fullName.trim().length < 3) return setError('Ad soyadınızı girin.');
+    if (payAmount < 100) return setError(tx('Ödenecek bir tutar seçin (kartla en az 1,00 TL).'));
+    if (buyer.fullName.trim().length < 3) return setError(tx('Ad soyadınızı girin.'));
     // PayTR e-postada Türkçe karakter kabul etmiyor.
     if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(buyer.email.trim())) {
-      return setError('Geçerli bir e-posta adresi girin (Türkçe karakter olmadan).');
+      return setError(tx('Geçerli bir e-posta adresi girin (Türkçe karakter olmadan).'));
     }
-    if (buyer.address.trim().length < 5) return setError('Adresinizi girin.');
-    if (buyer.phone.replace(/\D/g, '').length < 10) return setError('Telefon numaranızı eksiksiz girin.');
+    if (buyer.address.trim().length < 5) return setError(tx('Adresinizi girin.'));
+    if (buyer.phone.replace(/\D/g, '').length < 10) return setError(tx('Telefon numaranızı eksiksiz girin.'));
 
     setIsProcessing(true);
     setError('');
@@ -1362,7 +1405,7 @@ function BillScreen({ header, session, restaurantId, tableNo, orders, ordersLoad
       });
       window.location.assign(toPaymentUrl(started.paymentPageUrl));
     } catch (err) {
-      setError(err.message ?? 'Ödeme başlatılamadı.');
+      setError(err.message ?? tx('Ödeme başlatılamadı.'));
       setIsProcessing(false);
       customerBillsApi.getById(bill.id).then((fresh) => fresh && setBill(fresh)).catch(() => {});
     }
@@ -1383,8 +1426,8 @@ function BillScreen({ header, session, restaurantId, tableNo, orders, ordersLoad
   );
 
   const itemStatus = (item) => {
-    if (item.paymentStatus === PaymentStatus.Paid) return <span className="text-[10px] font-bold text-emerald-700">Ödendi</span>;
-    if (item.paymentStatus === PaymentStatus.Processing) return <span className="text-[10px] font-bold text-amber-600">Ödeniyor</span>;
+    if (item.paymentStatus === PaymentStatus.Paid) return <span className="text-[10px] font-bold text-emerald-700">{tx('Ödendi')}</span>;
+    if (item.paymentStatus === PaymentStatus.Processing) return <span className="text-[10px] font-bold text-amber-600">{tx('Ödeniyor')}</span>;
     return null;
   };
 
@@ -1408,22 +1451,22 @@ function BillScreen({ header, session, restaurantId, tableNo, orders, ordersLoad
 
   let body;
   if (checkingPayment) {
-    body = <p className="p-6 text-center text-sm text-th-muted">Ödemeniz kontrol ediliyor, lütfen bekleyin...</p>;
+    body = <p className="p-6 text-center text-sm text-th-muted">{tx('Ödemeniz kontrol ediliyor, lütfen bekleyin...')}</p>;
   } else if (paid) {
     body = (
       <div className="p-8 text-center">
         <span className="material-symbols-outlined text-6xl text-emerald-600">check_circle</span>
-        <p className="mt-2 font-['Montserrat',sans-serif] text-base font-bold text-th-text">Ödemeniz alındı, afiyet olsun!</p>
-        <p className="mt-1 text-xs text-th-muted">Hesabı bölüşüyorsanız kalan tutarı masadaki arkadaşlarınız kendi telefonlarından ödeyebilir.</p>
+        <p className="mt-2 font-['Montserrat',sans-serif] text-base font-bold text-th-text">{tx('Ödemeniz alındı, afiyet olsun!')}</p>
+        <p className="mt-1 text-xs text-th-muted">{tx('Hesabı bölüşüyorsanız kalan tutarı masadaki arkadaşlarınız kendi telefonlarından ödeyebilir.')}</p>
       </div>
     );
   } else if (!ordersLoaded) {
-    body = <p className="p-6 text-center text-sm text-th-muted">Yükleniyor...</p>;
+    body = <p className="p-6 text-center text-sm text-th-muted">{tx('Yükleniyor...')}</p>;
   } else if (allItems.length === 0) {
     body = (
       <div className="space-y-3">
         <ErrorText>{error}</ErrorText>
-        <p className="p-6 text-center text-sm text-th-muted">Ödenecek aktif bir siparişiniz yok.</p>
+        <p className="p-6 text-center text-sm text-th-muted">{tx('Ödenecek aktif bir siparişiniz yok.')}</p>
       </div>
     );
   } else if (!bill) {
@@ -1442,19 +1485,19 @@ function BillScreen({ header, session, restaurantId, tableNo, orders, ordersLoad
             ))}
           </ul>
           <div className="mt-2 flex justify-between border-t border-th-line pt-2 font-['Montserrat',sans-serif] text-sm font-extrabold">
-            <span>Toplam</span>
+            <span>{tx('Toplam')}</span>
             <span>{formatKurus(total)}</span>
           </div>
         </Card>
         <ErrorText>{error}</ErrorText>
         <PrimaryButton onClick={requestBill} disabled={isProcessing}>
           <span className="material-symbols-outlined text-lg">receipt_long</span>
-          {isProcessing ? 'Hazırlanıyor...' : 'Hesabı Göster ve Bölüş'}
+          {isProcessing ? tx('Hazırlanıyor...') : tx('Hesabı Göster ve Bölüş')}
         </PrimaryButton>
-        <p className="text-center text-[10px] text-th-muted">Masadaki herkes aynı hesabı görür; dilerseniz her biriniz kendi payını kendi telefonundan öder.</p>
+        <p className="text-center text-[10px] text-th-muted">{tx('Masadaki herkes aynı hesabı görür; dilerseniz her biriniz kendi payını kendi telefonundan öder.')}</p>
         <button type="button" onClick={onCallWaiter} className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-th-ink bg-white text-sm font-bold text-th-ink">
           <span className="material-symbols-outlined text-lg">room_service</span>
-          Nakit / Masada Ödeme İçin Garson Çağır
+          {tx('Nakit / Masada Ödeme İçin Garson Çağır')}
         </button>
       </div>
     );
@@ -1482,7 +1525,7 @@ function BillScreen({ header, session, restaurantId, tableNo, orders, ordersLoad
                     <span className={`min-w-0 ${isUnpaid(item) ? '' : 'text-neutral-400 line-through'}`}>
                       {item.name}
                       {item.extras?.length > 0 && <span className="block text-[10px] text-th-brand">+ {item.extras.join(', ')}</span>}
-                      <span className="block text-[10px] text-th-muted">{mine ? 'Siz' : item.orderedBy || 'Misafir'}</span>
+                      <span className="block text-[10px] text-th-muted">{mine ? tx('Siz') : item.orderedBy || tx('Misafir')}</span>
                     </span>
                   </span>
                   <span className="flex shrink-0 flex-col items-end">
@@ -1503,45 +1546,45 @@ function BillScreen({ header, session, restaurantId, tableNo, orders, ordersLoad
             })}
           </ul>
           <div className="mt-2 flex justify-between border-t border-th-line pt-2 text-xs text-th-muted">
-            <span>Hesap toplamı</span>
+            <span>{tx('Hesap toplamı')}</span>
             <span>{formatKurus(bill.totalAmount ?? total)}</span>
           </div>
           <div className="mt-1 flex justify-between font-['Montserrat',sans-serif] text-sm font-extrabold">
-            <span>Kalan</span>
+            <span>{tx('Kalan')}</span>
             <span className="text-th-brand">{formatKurus(bill.remainingAmount)}</span>
           </div>
         </Card>
 
         {bill.remainingAmount <= 0 ? (
-          <Card className="text-center text-sm font-bold text-emerald-700">Hesabın tamamı ödendi. Teşekkür ederiz!</Card>
+          <Card className="text-center text-sm font-bold text-emerald-700">{tx('Hesabın tamamı ödendi. Teşekkür ederiz!')}</Card>
         ) : (
           <>
             <Card className="space-y-2.5">
-              <p className="text-[11px] font-bold text-th-muted">Nasıl ödemek istersiniz?</p>
+              <p className="text-[11px] font-bold text-th-muted">{tx('Nasıl ödemek istersiniz?')}</p>
               <div className="grid grid-cols-4 gap-1.5">
-                {modeButton('all', 'receipt_long', 'Tamamı')}
-                {modeButton('mine', 'person', 'Benimkiler', !itemModesOk || mineItems.length === 0)}
-                {modeButton('items', 'touch_app', 'Ürün Seç', !itemModesOk)}
-                {modeButton('equal', 'group', 'Eşit Böl')}
+                {modeButton('all', 'receipt_long', tx('Tamamı'))}
+                {modeButton('mine', 'person', tx('Benimkiler'), !itemModesOk || mineItems.length === 0)}
+                {modeButton('items', 'touch_app', tx('Ürün Seç'), !itemModesOk)}
+                {modeButton('equal', 'group', tx('Eşit Böl'))}
               </div>
               {!itemModesOk && (
-                <p className="text-[10px] text-th-muted">Hesabın bir kısmı eşit bölüşülerek ödendi; kalan tutar artık tutar olarak ödenebilir.</p>
+                <p className="text-[10px] text-th-muted">{tx('Hesabın bir kısmı eşit bölüşülerek ödendi; kalan tutar artık tutar olarak ödenebilir.')}</p>
               )}
               {activeMode === 'mine' && (
-                <p className="text-[11px] text-th-muted">Bu telefondan verdiğiniz ve henüz ödenmemiş {mineItems.length} ürün.</p>
+                <p className="text-[11px] text-th-muted">{tx('Bu telefondan verdiğiniz ve henüz ödenmemiş {n} ürün.', { n: mineItems.length })}</p>
               )}
-              {activeMode === 'items' && <p className="text-[11px] text-th-muted">Ödemek istediğiniz ürünleri listeden işaretleyin.</p>}
+              {activeMode === 'items' && <p className="text-[11px] text-th-muted">{tx('Ödemek istediğiniz ürünleri listeden işaretleyin.')}</p>}
               {activeMode === 'equal' && (
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-th-muted">Kalan tutar kaç kişiye bölünsün?</span>
+                  <span className="text-[11px] text-th-muted">{tx('Kalan tutar kaç kişiye bölünsün?')}</span>
                   <QtyControl value={people} onMinus={() => setPeople((n) => Math.max(1, n - 1))} onPlus={() => setPeople((n) => Math.min(20, n + 1))} />
                 </div>
               )}
               <div className="flex justify-between border-t border-th-line pt-2 font-['Montserrat',sans-serif] text-sm font-extrabold">
-                <span>{activeMode === 'equal' ? 'Kişi başı' : 'Ödeyeceğiniz'}</span>
+                <span>{activeMode === 'equal' ? tx('Kişi başı') : tx('Ödeyeceğiniz')}</span>
                 <span className="text-th-brand">{formatKurus(payAmount)}</span>
               </div>
-              {processingTotal > 0 && <p className="text-[10px] text-amber-700">Masadan biri şu anda {formatKurus(processingTotal)} tutarında ödeme yapıyor.</p>}
+              {processingTotal > 0 && <p className="text-[10px] text-amber-700">{tx('Masadan biri şu anda {v} tutarında ödeme yapıyor.', { v: formatKurus(processingTotal) })}</p>}
             </Card>
 
             <ErrorText>{error}</ErrorText>
@@ -1549,24 +1592,23 @@ function BillScreen({ header, session, restaurantId, tableNo, orders, ordersLoad
             {onlinePayment === false ? (
               <>
                 <p className="rounded-xl border border-th-line bg-white p-3 text-xs text-th-muted">
-                  Bu işletmede kartla online ödeme şu anda kullanılamıyor. Ödeme için garsonunuzu çağırabilirsiniz; bölüşmeyi garsonunuza söylemeniz yeterli.
+                  {tx('Bu işletmede kartla online ödeme şu anda kullanılamıyor. Ödeme için garsonunuzu çağırabilirsiniz; bölüşmeyi garsonunuza söylemeniz yeterli.')}
                 </p>
                 <PrimaryButton onClick={onCallWaiter}>
                   <span className="material-symbols-outlined text-lg">room_service</span>
-                  Hesap İçin Garson Çağır
+                  {tx('Hesap İçin Garson Çağır')}
                 </PrimaryButton>
               </>
             ) : (
               <>
                 <Card className="space-y-2.5">
-                  <p className="text-[11px] font-bold text-th-muted">İletişim bilgileriniz (ödeme için zorunludur)</p>
-                  {field('fullName', 'Ad Soyad', 'text', 'name', 'Ad Soyad')}
-                  {field('email', 'E-posta', 'email', 'email', 'ornek@mail.com')}
-                  {field('address', 'Adres', 'text', 'street-address', 'Mahalle, sokak, no, ilçe / il')}
-                  {field('phone', 'Telefon', 'tel', 'tel', '05xx xxx xx xx')}
+                  <p className="text-[11px] font-bold text-th-muted">{tx('İletişim bilgileriniz (ödeme için zorunludur)')}</p>
+                  {field('fullName', tx('Ad Soyad'), 'text', 'name', tx('Ad Soyad'))}
+                  {field('email', tx('E-posta'), 'email', 'email', 'ornek@mail.com')}
+                  {field('address', tx('Adres'), 'text', 'street-address', tx('Mahalle, sokak, no, ilçe / il'))}
+                  {field('phone', tx('Telefon'), 'tel', 'tel', '05xx xxx xx xx')}
                   <p className="text-[10px] leading-relaxed text-th-muted">
-                    Kart bilgilerinizi bir sonraki adımda PayTR&apos;nin güvenli ödeme sayfasında gireceksiniz; Şükran App kart bilgilerinizi görmez ve
-                    saklamaz. Nakit ödemek isterseniz garsonunuzu çağırın.
+                    {tx("Kart bilgilerinizi bir sonraki adımda PayTR'nin güvenli ödeme sayfasında gireceksiniz; Şükran App kart bilgilerinizi görmez ve saklamaz. Nakit ödemek isterseniz garsonunuzu çağırın.")}
                   </p>
                 </Card>
                 <div className="flex justify-center">
@@ -1574,7 +1616,7 @@ function BillScreen({ header, session, restaurantId, tableNo, orders, ordersLoad
                 </div>
                 <PrimaryButton onClick={pay} disabled={isProcessing || payAmount < 100}>
                   <span className="material-symbols-outlined text-lg">lock</span>
-                  {isProcessing ? 'Güvenli ödeme sayfası açılıyor...' : `${formatKurus(payAmount)} Kartla Öde`}
+                  {isProcessing ? tx('Güvenli ödeme sayfası açılıyor...') : tx('{v} Kartla Öde', { v: formatKurus(payAmount) })}
                 </PrimaryButton>
               </>
             )}
@@ -1597,6 +1639,7 @@ function BillScreen({ header, session, restaurantId, tableNo, orders, ordersLoad
 const RATING_TEXT = ['', 'Kötü', 'Vasat', 'İyi', 'Çok iyi', 'Mükemmel!'];
 
 function ReviewScreen({ header, restaurantId, showNotice }) {
+  const { tx } = useMenuLang();
   const [reviews, setReviews] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [rating, setRating] = useState(0);
@@ -1613,8 +1656,8 @@ function ReviewScreen({ header, restaurantId, showNotice }) {
   }, [restaurantId]);
 
   const submit = async () => {
-    if (!rating) return setError('Bir yıldız puanı seçin.');
-    if (comment.trim().length < 3) return setError('Görüşünüzü birkaç kelimeyle yazın.');
+    if (!rating) return setError(tx('Bir yıldız puanı seçin.'));
+    if (comment.trim().length < 3) return setError(tx('Görüşünüzü birkaç kelimeyle yazın.'));
     setIsSubmitting(true);
     setError('');
     try {
@@ -1622,9 +1665,9 @@ function ReviewScreen({ header, restaurantId, showNotice }) {
       if (review?.id) setReviews((prev) => [review, ...prev]);
       setComment('');
       setRating(0);
-      showNotice('Yorumunuz için teşekkürler!');
+      showNotice(tx('Yorumunuz için teşekkürler!'));
     } catch (err) {
-      setError(err.message ?? 'Yorum gönderilemedi.');
+      setError(err.message ?? tx('Yorum gönderilemedi.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -1635,46 +1678,46 @@ function ReviewScreen({ header, restaurantId, showNotice }) {
       {header}
       <div className="hide-scrollbar flex-1 space-y-3 overflow-y-auto p-3 pb-8">
         <Card className="space-y-3 text-center">
-          <p className="font-['Montserrat',sans-serif] text-xs font-bold text-th-text">Lezzet ve Servis Puanınız</p>
+          <p className="font-['Montserrat',sans-serif] text-xs font-bold text-th-text">{tx('Lezzet ve Servis Puanınız')}</p>
           <div className="flex justify-center gap-1">
             {[1, 2, 3, 4, 5].map((n) => (
-              <button key={n} type="button" onClick={() => setRating(n)} aria-label={`${n} yıldız`} className={n <= rating ? 'text-th-accent' : 'text-neutral-300'}>
+              <button key={n} type="button" onClick={() => setRating(n)} aria-label={tx('{n} yıldız', { n })} className={n <= rating ? 'text-th-accent' : 'text-neutral-300'}>
                 <span className="material-symbols-outlined text-3xl" style={{ fontVariationSettings: n <= rating ? "'FILL' 1" : "'FILL' 0" }}>
                   star
                 </span>
               </button>
             ))}
           </div>
-          <p className="text-[11px] text-th-muted">{rating ? `${rating}.0 / 5.0 • ${RATING_TEXT[rating]}` : 'Puan seçin'}</p>
+          <p className="text-[11px] text-th-muted">{rating ? `${rating}.0 / 5.0 • ${tx(RATING_TEXT[rating])}` : tx('Puan seçin')}</p>
           <label className="block text-left text-xs font-bold text-th-text">
-            Detaylı Görüşünüz
+            {tx('Detaylı Görüşünüz')}
             <textarea
               value={comment}
               onChange={(event) => setComment(event.target.value)}
               maxLength={1000}
               rows={4}
-              placeholder="Lezzet, sunum ve servis hakkındaki deneyiminiz..."
+              placeholder={tx('Lezzet, sunum ve servis hakkındaki deneyiminiz...')}
               className="mt-1 w-full rounded-xl border border-th-line bg-th-bg p-2.5 text-sm font-normal focus:border-th-accent focus:outline-none"
             />
           </label>
           <ErrorText>{error}</ErrorText>
           <PrimaryButton onClick={submit} disabled={isSubmitting}>
             <span className="material-symbols-outlined text-lg">send</span>
-            {isSubmitting ? 'Gönderiliyor...' : 'Yorumu Gönder'}
+            {isSubmitting ? tx('Gönderiliyor...') : tx('Yorumu Gönder')}
           </PrimaryButton>
-          <p className="text-[10px] text-th-muted">Yorum yapabilmek için bu masadan sipariş vermiş olmanız gerekir.</p>
+          <p className="text-[10px] text-th-muted">{tx('Yorum yapabilmek için bu masadan sipariş vermiş olmanız gerekir.')}</p>
         </Card>
 
         {isLoading ? (
-          <p className="p-4 text-center text-sm text-th-muted">Yükleniyor...</p>
+          <p className="p-4 text-center text-sm text-th-muted">{tx('Yükleniyor...')}</p>
         ) : reviews.length === 0 ? (
-          <p className="p-4 text-center text-sm text-th-muted">Henüz yorum yok. İlk yorumu siz yapın!</p>
+          <p className="p-4 text-center text-sm text-th-muted">{tx('Henüz yorum yok. İlk yorumu siz yapın!')}</p>
         ) : (
           reviews.map((review) => (
             <Card key={review.id}>
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-th-text">{review.userName || 'Misafir'}</span>
-                <span className="text-sm text-th-accent" aria-label={`${review.rating} yıldız`}>
+                <span className="text-xs font-bold text-th-text">{review.userName || tx('Misafir')}</span>
+                <span className="text-sm text-th-accent" aria-label={tx('{n} yıldız', { n: review.rating })}>
                   {'★'.repeat(review.rating)}
                   <span className="text-neutral-300">{'★'.repeat(5 - review.rating)}</span>
                 </span>
@@ -1697,6 +1740,7 @@ const REFUND_OPTIONS = [
 ];
 
 function SupportScreen({ header, onCallWaiter, showNotice }) {
+  const { tx } = useMenuLang();
   const [content, setContent] = useState('');
   const [method, setMethod] = useState(null);
   const [iban, setIban] = useState('');
@@ -1705,9 +1749,9 @@ function SupportScreen({ header, onCallWaiter, showNotice }) {
   const [error, setError] = useState('');
 
   const submit = async () => {
-    if (content.trim().length < 5) return setError('Lütfen durumu kısaca açıklayın.');
-    if (!method) return setError('İade yöntemini seçin: Nakit, Karta veya IBAN.');
-    if (method === RefundMethod.Iban && (!iban.trim() || !holder.trim())) return setError('IBAN ve hesap sahibinin adını girin.');
+    if (content.trim().length < 5) return setError(tx('Lütfen durumu kısaca açıklayın.'));
+    if (!method) return setError(tx('İade yöntemini seçin: Nakit, Karta veya IBAN.'));
+    if (method === RefundMethod.Iban && (!iban.trim() || !holder.trim())) return setError(tx('IBAN ve hesap sahibinin adını girin.'));
     setIsSubmitting(true);
     setError('');
     try {
@@ -1721,9 +1765,9 @@ function SupportScreen({ header, onCallWaiter, showNotice }) {
       setMethod(null);
       setIban('');
       setHolder('');
-      showNotice('İade talebiniz işletmeye iletildi.');
+      showNotice(tx('İade talebiniz işletmeye iletildi.'));
     } catch (err) {
-      setError(err.message ?? 'İade talebi gönderilemedi.');
+      setError(err.message ?? tx('İade talebi gönderilemedi.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -1736,29 +1780,29 @@ function SupportScreen({ header, onCallWaiter, showNotice }) {
         <div className="flex items-center gap-3 rounded-2xl bg-th-brand-dark p-3 text-white">
           <span className="material-symbols-outlined text-2xl text-th-accent">headset_mic</span>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold">Hemen yardım mı lazım?</p>
-            <p className="text-[10px] text-emerald-200">Garsonunuz masanıza gelsin.</p>
+            <p className="text-xs font-bold">{tx('Hemen yardım mı lazım?')}</p>
+            <p className="text-[10px] text-emerald-200">{tx('Garsonunuz masanıza gelsin.')}</p>
           </div>
           <button type="button" onClick={onCallWaiter} className="shrink-0 rounded-lg bg-th-accent px-3 py-2 text-[11px] font-bold text-th-ink">
-            Garson Çağır
+            {tx('Garson Çağır')}
           </button>
         </div>
 
         <Card className="space-y-3">
-          <p className="font-['Montserrat',sans-serif] text-xs font-bold text-th-text">İade Talebi</p>
+          <p className="font-['Montserrat',sans-serif] text-xs font-bold text-th-text">{tx('İade Talebi')}</p>
           <label className="block text-xs font-semibold text-th-text">
-            Açıklama
+            {tx('Açıklama')}
             <textarea
               value={content}
               onChange={(event) => setContent(event.target.value)}
               maxLength={1000}
               rows={4}
-              placeholder="Örn: Siparişimdeki ürün eksik geldi, iade rica ediyorum."
+              placeholder={tx('Örn: Siparişimdeki ürün eksik geldi, iade rica ediyorum.')}
               className="mt-1 w-full rounded-xl border border-th-line bg-th-bg p-2.5 text-sm font-normal focus:border-th-accent focus:outline-none"
             />
           </label>
           <fieldset>
-            <legend className="mb-1 text-xs font-semibold text-th-text">İade Yöntemi</legend>
+            <legend className="mb-1 text-xs font-semibold text-th-text">{tx('İade Yöntemi')}</legend>
             <div className="grid grid-cols-3 gap-2">
               {REFUND_OPTIONS.map(([value, label]) => (
                 <label
@@ -1768,13 +1812,13 @@ function SupportScreen({ header, onCallWaiter, showNotice }) {
                   }`}
                 >
                   <input type="radio" name="refund-method" className="accent-th-accent" checked={method === value} onChange={() => setMethod(value)} />
-                  {label}
+                  {tx(label)}
                 </label>
               ))}
             </div>
           </fieldset>
           {method === RefundMethod.Card && (
-            <p className="text-[10px] text-th-muted">Kartla ödediyseniz iade aynı karta yapılır; kart bilginiz istenmez.</p>
+            <p className="text-[10px] text-th-muted">{tx('Kartla ödediyseniz iade aynı karta yapılır; kart bilginiz istenmez.')}</p>
           )}
           {method === RefundMethod.Iban && (
             <div className="space-y-2">
@@ -1788,7 +1832,7 @@ function SupportScreen({ header, onCallWaiter, showNotice }) {
               <input
                 value={holder}
                 onChange={(event) => setHolder(event.target.value)}
-                placeholder="Hesap sahibinin adı soyadı"
+                placeholder={tx('Hesap sahibinin adı soyadı')}
                 autoComplete="name"
                 className="w-full rounded-xl border border-th-line bg-th-bg px-3 py-2 text-sm focus:border-th-accent focus:outline-none"
               />
@@ -1797,7 +1841,7 @@ function SupportScreen({ header, onCallWaiter, showNotice }) {
           <ErrorText>{error}</ErrorText>
           <PrimaryButton onClick={submit} disabled={isSubmitting}>
             <span className="material-symbols-outlined text-lg">assignment_turned_in</span>
-            {isSubmitting ? 'Gönderiliyor...' : 'İade Talebi Oluştur'}
+            {isSubmitting ? tx('Gönderiliyor...') : tx('İade Talebi Oluştur')}
           </PrimaryButton>
         </Card>
       </div>

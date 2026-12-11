@@ -99,10 +99,20 @@ const HumanVerification = forwardRef(function HumanVerification({ onChange }, re
           language: 'tr',
           theme: 'light',
           'refresh-expired': 'auto',
-          callback: (token) => onChangeRef.current?.({ required: true, token }),
+          callback: (token) => {
+            setLoadError('');
+            onChangeRef.current?.({ required: true, token });
+          },
           'expired-callback': () => onChangeRef.current?.({ required: true, token: '' }),
-          'error-callback': () => {
+          'error-callback': (code) => {
             onChangeRef.current?.({ required: true, token: '' });
+            // 1102xx: alan adı bu Turnstile anahtarına tanımlı değil (Cloudflare > Turnstile > Hostname).
+            const domain = String(code ?? '').startsWith('1102');
+            setLoadError(
+              domain
+                ? `Robot doğrulaması bu adreste çalışmıyor (kod ${code}).`
+                : `Robot doğrulaması tamamlanamadı (kod ${code ?? '-'}).`,
+            );
             // false döndürülmezse Turnstile hatayı konsola atar ve yeniden dener.
             return false;
           },
@@ -126,7 +136,7 @@ const HumanVerification = forwardRef(function HumanVerification({ onChange }, re
       <div ref={containerRef} />
       {loadError && (
         <p role="alert" style={{ fontSize: 12, color: '#93000a', textAlign: 'center' }}>
-          {loadError} Reklam engelleyiciyi kapatıp sayfayı yenileyin.
+          {loadError} Reklam engelleyiciyi kapatıp sayfayı yenileyin; sorun sürerse destek ekibine bu kodu iletin.
         </p>
       )}
     </div>

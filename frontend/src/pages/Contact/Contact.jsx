@@ -10,12 +10,14 @@ import { isSafeImage } from '../../siteDesign/safeUrl.js';
 import { lines, orderedSections } from '../../siteDesign/sections.js';
 import useReveal from '../../siteDesign/useReveal.js';
 import './Contact.css';
+import { useTx } from '../../i18n/useTx.js';
 
 /**
  * Metinler, kartlar, harita konumu ve bölüm sırası Tasarımcı panelinden gelir (design.contact).
  * Form alanları sabittir: sunucudaki iletişim talebi sözleşmesine bağlıdır.
  */
 function Contact() {
+  const tx = useTx();
   const { design } = useSiteDesign();
   const page = design.contact;
   const { hero, cards, form: content, process, location, faq, finalCta } = page;
@@ -63,7 +65,7 @@ function Contact() {
       setIsFormSubmitted(true);
       form.reset();
     } catch (err) {
-      setFormError(err instanceof ApiError ? err.message : 'Talebiniz gönderilemedi. Lütfen tekrar deneyin.');
+      setFormError(err instanceof ApiError ? err.message : tx("Talebiniz gönderilemedi. Lütfen tekrar deneyin."));
     } finally {
       setIsSending(false);
     }
@@ -187,7 +189,7 @@ function Contact() {
                         onClick={() => {
                           setIsFormSubmitted(false);
                         }}
-                        aria-label="Başarı mesajını kapat"
+                        aria-label={tx("Başarı mesajını kapat")}
                       >
                         <span className="material-symbols-outlined">
                           close
@@ -200,7 +202,7 @@ function Contact() {
                     <div className="contact-form__grid">
                       <div className="contact-field">
                         <label htmlFor="contact-full-name">
-                          Ad Soyad
+                          {tx("Ad Soyad")}
                           <span>*</span>
                         </label>
 
@@ -208,7 +210,7 @@ function Contact() {
                           id="contact-full-name"
                           name="fullName"
                           type="text"
-                          placeholder="Adınız ve soyadınız"
+                          placeholder={tx("Adınız ve soyadınız")}
                           required
                           autoComplete="name"
                         />
@@ -216,7 +218,7 @@ function Contact() {
 
                       <div className="contact-field">
                         <label htmlFor="contact-business-name">
-                          İşletme Adı
+                          {tx("İşletme Adı")}
                           <span>*</span>
                         </label>
 
@@ -224,7 +226,7 @@ function Contact() {
                           id="contact-business-name"
                           name="businessName"
                           type="text"
-                          placeholder="Restoran veya café adı"
+                          placeholder={tx("Restoran veya café adı")}
                           required
                           autoComplete="organization"
                         />
@@ -232,7 +234,7 @@ function Contact() {
 
                       <div className="contact-field">
                         <label htmlFor="contact-email">
-                          E-posta Adresi
+                          {tx("E-posta Adresi")}
                           <span>*</span>
                         </label>
 
@@ -248,7 +250,7 @@ function Contact() {
 
                       <div className="contact-field">
                         <label htmlFor="contact-phone">
-                          Telefon Numarası
+                          {tx("Telefon Numarası")}
                           <span>*</span>
                         </label>
 
@@ -256,7 +258,7 @@ function Contact() {
                           id="contact-phone"
                           name="phone"
                           type="tel"
-                          placeholder="05XX XXX XX XX"
+                          placeholder={tx("05XX XXX XX XX")}
                           required
                           autoComplete="tel"
                         />
@@ -264,7 +266,7 @@ function Contact() {
 
                       <div className="contact-field">
                         <label htmlFor="contact-city">
-                          Şehir
+                          {tx("Şehir")}
                           <span>*</span>
                         </label>
 
@@ -272,7 +274,7 @@ function Contact() {
                           id="contact-city"
                           name="city"
                           type="text"
-                          placeholder="Bulunduğunuz şehir"
+                          placeholder={tx("Bulunduğunuz şehir")}
                           required
                           autoComplete="address-level2"
                         />
@@ -280,7 +282,7 @@ function Contact() {
 
                       <div className="contact-field">
                         <label htmlFor="contact-business-type">
-                          İşletme Türü
+                          {tx("İşletme Türü")}
                           <span>*</span>
                         </label>
 
@@ -291,28 +293,28 @@ function Contact() {
                           required
                         >
                           <option value="" disabled>
-                            İşletme türünü seçin
+                            {tx("İşletme türünü seçin")}
                           </option>
                           <option value="restaurant">
-                            Restoran
+                            {tx("Restoran")}
                           </option>
                           <option value="cafe">
-                            Café / Bistro
+                            {tx("Café / Bistro")}
                           </option>
                           <option value="fine-dining">
-                            Fine Dining
+                            {tx("Fine Dining")}
                           </option>
-                          <option value="hotel">Otel</option>
+                          <option value="hotel">{tx("Otel")}</option>
                           <option value="chain">
-                            Zincir İşletme
+                            {tx("Zincir İşletme")}
                           </option>
-                          <option value="other">Diğer</option>
+                          <option value="other">{tx("Diğer")}</option>
                         </select>
                       </div>
 
                       <div className="contact-field">
                         <label htmlFor="contact-subject">
-                          İlgilendiğiniz Konu
+                          {tx("İlgilendiğiniz Konu")}
                           <span>*</span>
                         </label>
 
@@ -323,35 +325,35 @@ function Contact() {
                           required
                         >
                           <option value="" disabled>
-                            Görüşme konusunu seçin
+                            {tx("Görüşme konusunu seçin")}
                           </option>
                           <option value="demo">
-                            Ücretsiz Demo
+                            {tx("Ücretsiz Demo")}
                           </option>
                           <option value="pricing">
-                            Paket ve Fiyat Bilgisi
+                            {tx("Paket ve Fiyat Bilgisi")}
                           </option>
                           <option value="qr-menu">
-                            QR Menü
+                            {tx("QR Menü")}
                           </option>
                           <option value="payment">
-                            Online Ödeme
+                            {tx("Online Ödeme")}
                           </option>
                           <option value="panels">
-                            Mutfak ve Garson Panelleri
+                            {tx("Mutfak ve Garson Panelleri")}
                           </option>
                           <option value="enterprise">
-                            Kurumsal Çözüm
+                            {tx("Kurumsal Çözüm")}
                           </option>
                           <option value="support">
-                            Teknik Destek
+                            {tx("Teknik Destek")}
                           </option>
                         </select>
                       </div>
 
                       <div className="contact-field">
                         <label htmlFor="contact-table-count">
-                          Yaklaşık Masa Sayısı
+                          {tx("Yaklaşık Masa Sayısı")}
                         </label>
 
                         <input
@@ -359,21 +361,21 @@ function Contact() {
                           name="tableCount"
                           type="number"
                           min="1"
-                          placeholder="Örneğin: 24"
+                          placeholder={tx("Örneğin: 24")}
                         />
                       </div>
                     </div>
 
                     <div className="contact-field contact-field--full">
                       <label htmlFor="contact-message">
-                        Mesajınız
+                        {tx("Mesajınız")}
                         <span>*</span>
                       </label>
 
                       <textarea
                         id="contact-message"
                         name="message"
-                        placeholder="İhtiyaçlarınızdan kısaca bahsedin..."
+                        placeholder={tx("İhtiyaçlarınızdan kısaca bahsedin...")}
                         rows="5"
                         required
                       />
@@ -388,9 +390,7 @@ function Contact() {
                       />
 
                       <label htmlFor="contact-kvkk">
-                        KVKK bilgilendirmesini okudum ve iletişim
-                        amacıyla bilgilerimin işlenmesini kabul
-                        ediyorum.
+                        {tx("KVKK bilgilendirmesini okudum ve iletişim amacıyla bilgilerimin işlenmesini kabul ediyorum.")}
                       </label>
                     </div>
 
@@ -415,7 +415,7 @@ function Contact() {
                       className="contact-button contact-button--primary"
                       disabled={isSending}
                     >
-                      {isSending ? 'Gönderiliyor...' : content.submitLabel || 'Demo Talebi Gönder'}
+                      {isSending ? tx("Gönderiliyor...") : content.submitLabel || tx("Demo Talebi Gönder")}
 
                       <span className="material-symbols-outlined">
                         arrow_forward
@@ -540,7 +540,7 @@ function Contact() {
 
           <div className="contact-location__map" data-reveal>
             <iframe
-              title="Konum haritası"
+              title={tx("Konum haritası")}
               src={`https://www.google.com/maps?q=${mapQuery}&output=embed`}
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"

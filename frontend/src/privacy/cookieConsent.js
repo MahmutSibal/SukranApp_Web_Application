@@ -40,3 +40,22 @@ export function onOpenCookiePreferences(handler) {
   window.addEventListener(OPEN_EVENT, handler);
   return () => window.removeEventListener(OPEN_EVENT, handler);
 }
+
+// Çerez bandı açıkken alttaki diğer yüzen öğeler (kılavuz ipucu vb.) gizlenir; üst üste binmesinler.
+const BANNER_EVENT = 'sukran:cookie-banner';
+let bannerOpen = false;
+
+export function setCookieBannerOpen(open) {
+  if (bannerOpen === open) return;
+  bannerOpen = open;
+  window.dispatchEvent(new Event(BANNER_EVENT));
+}
+
+export function isCookieBannerOpen() {
+  return bannerOpen;
+}
+
+export function onCookieBannerChange(handler) {
+  window.addEventListener(BANNER_EVENT, handler);
+  return () => window.removeEventListener(BANNER_EVENT, handler);
+}

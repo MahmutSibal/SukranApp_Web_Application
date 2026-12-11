@@ -8,6 +8,7 @@ import { isSafeImage } from '../../siteDesign/safeUrl.js';
 import { useSiteDesign } from '../../siteDesign/context.js';
 import { HOME_SECTIONS } from '../../siteDesign/defaultDesign.js';
 import './Home.css';
+import { useTx } from '../../i18n/useTx.js';
 
 /**
  * Paket adı, açıklaması, fiyatı, indirimi, kart maddeleri ve "öne çıkan" işareti
@@ -23,6 +24,7 @@ const planButtonText = {
 const ENTERPRISE_WHATSAPP = import.meta.env.VITE_ENTERPRISE_WHATSAPP ?? '';
 
 function Home() {
+  const tx = useTx();
   const { design } = useSiteDesign();
   const home = design.home;
   const { hero, divider, features, unique, platform, pricing, faq, finalCta } = home;
@@ -45,7 +47,7 @@ function Home() {
       .catch(() => {
         // Fiyatları uydurmak yerine boş bırakıyoruz: yanlış fiyat göstermek,
         // hiç göstermemekten kötüdür.
-        if (!cancelled) setPlansError('Paket bilgileri şu anda yüklenemedi. Lütfen sayfayı yenileyin.');
+        if (!cancelled) setPlansError("Paket bilgileri şu anda yüklenemedi. Lütfen sayfayı yenileyin.");
       });
 
     return () => {
@@ -56,7 +58,7 @@ function Home() {
   // WhatsApp numarası tanımlı değilse iletişim sayfasına düşülür.
   const enterpriseContactHref = ENTERPRISE_WHATSAPP
     ? `https://wa.me/${ENTERPRISE_WHATSAPP.replace(/\D/g, '')}?text=${encodeURIComponent(
-        'Merhaba, Şükran App Kurumsal paketi hakkında bilgi almak istiyorum.',
+        tx("Merhaba, Şükran App Kurumsal paketi hakkında bilgi almak istiyorum."),
       )}`
     : '/iletisim';
   const [activeFaqId, setActiveFaqId] = useState(0);
@@ -312,7 +314,7 @@ function Home() {
             type="button"
             className={`home-billing__switch ${isYearly ? 'home-billing__switch--active' : ''}`}
             onClick={() => setIsYearly((currentValue) => !currentValue)}
-            aria-label="Faturalandırma dönemini değiştir"
+            aria-label={tx("Faturalandırma dönemini değiştir")}
             aria-pressed={isYearly}
           >
             <span />
@@ -320,17 +322,17 @@ function Home() {
           <span className={isYearly ? 'home-billing__label home-billing__label--active' : 'home-billing__label'}>
             {pricing.yearlyLabel}
           </span>
-          <strong className="home-billing__discount">%{plans[0]?.annualDiscountPercent ?? 10} İndirim</strong>
+          <strong className="home-billing__discount">{tx('%{p} İndirim', { p: plans[0]?.annualDiscountPercent ?? 10 })}</strong>
         </div>
       </div>
 
       <div className="home-pricing__grid">
-        {plansError && <p className="home-price-card__description">{plansError}</p>}
+        {plansError && <p className="home-price-card__description">{tx(plansError)}</p>}
 
         {plans.map((plan) => {
           const featured = Boolean(plan.isHighlighted);
           const buttonText =
-            planButtonText[plan.code] ?? (plan.isQuoteOnly ? pricing.contactLabel : pricing.startLabel);
+            tx(planButtonText[plan.code] ?? (plan.isQuoteOnly ? pricing.contactLabel : pricing.startLabel));
           const total = displayedTotal(plan);
 
           return (
@@ -338,29 +340,29 @@ function Home() {
               {featured && <span className="home-price-card__popular">{pricing.popularLabel}</span>}
 
               {/* Paket adları İngilizce ürün adı olabilir: lang="en" büyük harf dönüşümünü doğru yapar. */}
-              <h3 lang="en">{plan.displayName}</h3>
-              <p className="home-price-card__description">{plan.summary}</p>
+              <h3 lang="en">{tx(plan.displayName)}</h3>
+              <p className="home-price-card__description">{tx(plan.summary)}</p>
 
               <div className="home-price-card__price">
                 {plan.isQuoteOnly ? (
-                  <strong>Özel Teklif</strong>
+                  <strong>{tx("Özel Teklif")}</strong>
                 ) : (
                   <>
                     <strong>₺{formatPrice(total)}</strong>
-                    <span>{isYearly ? '/yıl' : '/ay'}</span>
+                    <span>{isYearly ? tx("/yıl") : tx("/ay")}</span>
                   </>
                 )}
               </div>
 
               {isYearly && !plan.isQuoteOnly && plan.annualSavings > 0 && (
                 <span className="home-price-card__yearly-note">
-                  <s>₺{formatPrice(plan.annualListTotal)}</s> · ₺{formatPrice(plan.annualSavings)} kazanç
+                  <s>₺{formatPrice(plan.annualListTotal)}</s> · ₺{formatPrice(plan.annualSavings)} {tx('kazanç')}
                 </span>
               )}
 
               {!isYearly && !plan.isQuoteOnly && plan.discountPercent > 0 && (
                 <span className="home-price-card__yearly-note">
-                  <s>₺{formatPrice(plan.monthlyListTotal)}</s> · %{plan.discountPercent} kampanya indirimi
+                  <s>₺{formatPrice(plan.monthlyListTotal)}</s> · {tx('%{p} kampanya indirimi', { p: plan.discountPercent })}
                 </span>
               )}
 
@@ -368,7 +370,7 @@ function Home() {
                 {(plan.bullets ?? []).map((feature) => (
                   <li key={feature}>
                     <span className="material-symbols-outlined">check</span>
-                    <span>{feature}</span>
+                    <span>{tx(feature)}</span>
                   </li>
                 ))}
               </ul>

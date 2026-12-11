@@ -9,10 +9,13 @@ import TwoFactorCard from '../../components/TwoFactorCard.jsx';
 import { useSiteDesign } from '../../siteDesign/context.js';
 import SmartLink from '../../siteDesign/SmartLink.jsx';
 import './Login.css';
+import { useTx } from '../../i18n/useTx.js';
+import LanguageToggle from '../../i18n/LanguageToggle.jsx';
 
 const SLOW_LOGIN_MS = 6000;
 
 export default function Login({ recovery = false, resetPassword = false }) {
+  const tx = useTx();
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -54,22 +57,22 @@ export default function Login({ recovery = false, resetPassword = false }) {
     setFormError('');
 
     if (!normalizedEmail) {
-      setFormError('Lütfen e-posta adresinizi girin.');
+      setFormError(tx("Lütfen e-posta adresinizi girin."));
       return;
     }
 
     if (!EMAIL_PATTERN.test(normalizedEmail)) {
-      setFormError('Lütfen geçerli bir e-posta adresi girin (ör. isim@ornek.com).');
+      setFormError(tx("Lütfen geçerli bir e-posta adresi girin (ör. isim@ornek.com)."));
       return;
     }
 
     if (!password) {
-      setFormError('Lütfen şifrenizi girin.');
+      setFormError(tx("Lütfen şifrenizi girin."));
       return;
     }
 
     if (captcha.required && !captcha.token) {
-      setFormError('Lütfen robot doğrulamasının tamamlanmasını bekleyin.');
+      setFormError(tx("Lütfen robot doğrulamasının tamamlanmasını bekleyin."));
       return;
     }
 
@@ -117,7 +120,7 @@ export default function Login({ recovery = false, resetPassword = false }) {
 
         <div className="login-showcase__content">
           <div className="login-showcase__top">
-            <Link className="login-brand" to="/" aria-label={`${brandName} ana sayfa`}>
+            <Link className="login-brand" to="/" aria-label={`${brandName} ${tx('ana sayfa')}`}>
               <img src={brandLogo} alt={brandName} />
               <span>{brandName}</span>
             </Link>
@@ -161,7 +164,7 @@ export default function Login({ recovery = false, resetPassword = false }) {
           </div>
 
           <p className="login-showcase__footer">
-            © {new Date().getFullYear()} {brandName}. Tüm hakları saklıdır.
+            © {new Date().getFullYear()} {brandName}. {tx("Tüm hakları saklıdır.")}
           </p>
         </div>
       </section>
@@ -171,8 +174,9 @@ export default function Login({ recovery = false, resetPassword = false }) {
           <span className="material-symbols-outlined" aria-hidden="true">
             arrow_back
           </span>
-          <span>{content.homeLabel || 'Ana sayfaya dön'}</span>
+          <span>{content.homeLabel || tx("Ana sayfaya dön")}</span>
         </Link>
+        <LanguageToggle className="language-toggle--corner" />
 
         <div className="login-form-wrapper">
           <div className="login-mobile-brand">
@@ -207,7 +211,7 @@ export default function Login({ recovery = false, resetPassword = false }) {
 
               <div className="login-form-card__register">
                 <span>{content.registerPrompt}</span>
-                <Link to="/kayit-ol">{content.registerLabel || 'Kayıt ol'}</Link>
+                <Link to="/kayit-ol">{content.registerLabel || tx("Kayıt ol")}</Link>
               </div>
             </header>
 
@@ -238,7 +242,7 @@ export default function Login({ recovery = false, resetPassword = false }) {
                   check_circle
                 </span>
 
-                <span>Giriş doğrulandı. Yönlendiriliyorsunuz…</span>
+                <span>{tx("Giriş doğrulandı. Yönlendiriliyorsunuz…")}</span>
               </div>
             )}
 
@@ -251,7 +255,7 @@ export default function Login({ recovery = false, resetPassword = false }) {
             >
               <div className="login-field">
                 <label htmlFor="loginEmail">
-                  E-posta adresi
+                  {tx("E-posta adresi")}
                 </label>
 
                 <div className="login-input">
@@ -286,7 +290,7 @@ export default function Login({ recovery = false, resetPassword = false }) {
 
               <div className="login-field">
                 <label htmlFor="loginPassword">
-                  Şifre
+                  {tx("Şifre")}
                 </label>
 
                 <div className="login-input login-input--password">
@@ -324,8 +328,8 @@ export default function Login({ recovery = false, resetPassword = false }) {
                     }
                     aria-label={
                       isPasswordVisible
-                        ? 'Şifreyi gizle'
-                        : 'Şifreyi göster'
+                        ? tx("Şifreyi gizle")
+                        : tx("Şifreyi göster")
                     }
                     aria-pressed={isPasswordVisible}
                   >
@@ -351,14 +355,14 @@ export default function Login({ recovery = false, resetPassword = false }) {
                     }
                   />
 
-                  <span>Beni hatırla</span>
+                  <span>{tx("Beni hatırla")}</span>
                 </label>
 
                 <Link
                   className="login-forgot-password"
                   to="/sifremi-unuttum"
                 >
-                  Şifremi unuttum
+                  {tx("Şifremi unuttum")}
                 </Link>
               </div>
 
@@ -373,16 +377,16 @@ export default function Login({ recovery = false, resetPassword = false }) {
                 {isLoginSuccessful ? (
                   <>
                     <span className="login-submit__spinner" />
-                    <span>Giriş başarılı, yönlendiriliyor…</span>
+                    <span>{tx("Giriş başarılı, yönlendiriliyor…")}</span>
                   </>
                 ) : isSubmitting ? (
                   <>
                     <span className="login-submit__spinner" />
-                    <span>Giriş yapılıyor…</span>
+                    <span>{tx("Giriş yapılıyor…")}</span>
                   </>
                 ) : (
                   <>
-                    <span>Giriş yap</span>
+                    <span>{tx("Giriş yap")}</span>
 
                     <span
                       className="material-symbols-outlined"
@@ -396,7 +400,7 @@ export default function Login({ recovery = false, resetPassword = false }) {
 
               {isSlow && (
                 <p className="login-slow-note" role="status">
-                  Sunucu yanıtı biraz gecikiyor, lütfen bekleyin. Tekrar basmanıza gerek yok.
+                  {tx("Sunucu yanıtı biraz gecikiyor, lütfen bekleyin. Tekrar basmanıza gerek yok.")}
                 </p>
               )}
             </form>
@@ -431,8 +435,7 @@ export default function Login({ recovery = false, resetPassword = false }) {
           </div>
 
           <p className="login-mobile-copyright">
-            © {new Date().getFullYear()} {brandName}. Tüm hakları
-            saklıdır.
+            © {new Date().getFullYear()} {brandName}. {tx("Tüm hakları saklıdır.")}
           </p>
         </div>
       </section>
@@ -441,6 +444,7 @@ export default function Login({ recovery = false, resetPassword = false }) {
 }
 
 function PasswordRecoveryCard() {
+  const tx = useTx();
   const [email, setEmail] = useState('');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
@@ -455,11 +459,11 @@ function PasswordRecoveryCard() {
       await authApi.forgotPassword(email.trim());
       // Hesap olsun olmasın aynı mesaj: kayıtlı e-postalar bu ekrandan öğrenilemesin.
       setNotice(
-        'Bu e-posta adresiyle kayıtlı bir hesap varsa şifre sıfırlama bağlantısı gönderdik. ' +
-          'Bağlantı 30 dakika geçerlidir; gelen kutunuzda yoksa spam klasörüne bakın.',
+        tx("Bu e-posta adresiyle kayıtlı bir hesap varsa şifre sıfırlama bağlantısı gönderdik.") + ' ' +
+          tx("Bağlantı 30 dakika geçerlidir; gelen kutunuzda yoksa spam klasörüne bakın."),
       );
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'İstek gönderilemedi. Lütfen tekrar deneyin.');
+      setError(err instanceof ApiError ? err.message : tx("İstek gönderilemedi. Lütfen tekrar deneyin."));
     } finally {
       setIsSending(false);
     }
@@ -468,8 +472,8 @@ function PasswordRecoveryCard() {
   return (
     <div className="login-form-card">
       <header className="login-form-card__header">
-        <h1>Şifremi Unuttum</h1>
-        <p>Hesabınıza kayıtlı e-posta adresini girin; size şifre sıfırlama bağlantısı gönderelim.</p>
+        <h1>{tx("Şifremi Unuttum")}</h1>
+        <p>{tx("Hesabınıza kayıtlı e-posta adresini girin; size şifre sıfırlama bağlantısı gönderelim.")}</p>
       </header>
 
       {error && (
@@ -481,7 +485,7 @@ function PasswordRecoveryCard() {
 
       <form className="login-form" onSubmit={handleSubmit} autoComplete="off">
         <div className="login-field">
-          <label htmlFor="businessRecoveryEmail">E-posta adresi</label>
+          <label htmlFor="businessRecoveryEmail">{tx("E-posta adresi")}</label>
           <div className="login-input">
             <span className="login-input__icon material-symbols-outlined" aria-hidden="true">mail</span>
             <input
@@ -498,7 +502,7 @@ function PasswordRecoveryCard() {
         </div>
 
         <button type="submit" className="login-submit" disabled={isSending || !email.trim()}>
-          {isSending ? 'Gönderiliyor...' : 'Sıfırlama Bağlantısı Gönder'}
+          {isSending ? tx("Gönderiliyor...") : tx("Sıfırlama Bağlantısı Gönder")}
         </button>
       </form>
 
@@ -510,13 +514,14 @@ function PasswordRecoveryCard() {
       )}
 
       <p className="login-support">
-        <Link to="/giris-yap">← Giriş ekranına dön</Link>
+        <Link to="/giris-yap">{tx("← Giriş ekranına dön")}</Link>
       </p>
     </div>
   );
 }
 
 function ResetPasswordCard() {
+  const tx = useTx();
   const navigate = useNavigate();
   const [token] = useState(() => new URLSearchParams(window.location.search).get('token') ?? '');
   const [password, setPassword] = useState('');
@@ -529,11 +534,11 @@ function ResetPasswordCard() {
     event.preventDefault();
     setError('');
     if (password.length < 8) {
-      setError('Yeni şifre en az 8 karakter olmalı.');
+      setError(tx("Yeni şifre en az 8 karakter olmalı."));
       return;
     }
     if (password !== passwordAgain) {
-      setError('Şifreler aynı değil.');
+      setError(tx("Şifreler aynı değil."));
       return;
     }
     setIsSaving(true);
@@ -542,7 +547,7 @@ function ResetPasswordCard() {
       setDone(true);
       window.setTimeout(() => navigate('/giris-yap', { replace: true }), 2500);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Şifre değiştirilemedi. Lütfen tekrar deneyin.');
+      setError(err instanceof ApiError ? err.message : tx("Şifre değiştirilemedi. Lütfen tekrar deneyin."));
     } finally {
       setIsSaving(false);
     }
@@ -552,10 +557,10 @@ function ResetPasswordCard() {
     return (
       <div className="login-form-card">
         <header className="login-form-card__header">
-          <h1>Bağlantı geçersiz</h1>
-          <p>Şifre sıfırlama bağlantısı eksik. E-postadaki bağlantıyı yeniden açın ya da yeni bağlantı isteyin.</p>
+          <h1>{tx("Bağlantı geçersiz")}</h1>
+          <p>{tx("Şifre sıfırlama bağlantısı eksik. E-postadaki bağlantıyı yeniden açın ya da yeni bağlantı isteyin.")}</p>
         </header>
-        <p className="login-support"><Link to="/sifremi-unuttum">Yeni bağlantı iste</Link></p>
+        <p className="login-support"><Link to="/sifremi-unuttum">{tx("Yeni bağlantı iste")}</Link></p>
       </div>
     );
   }
@@ -563,8 +568,8 @@ function ResetPasswordCard() {
   return (
     <div className="login-form-card">
       <header className="login-form-card__header">
-        <h1>Yeni Şifre Belirleyin</h1>
-        <p>Yeni şifreniz en az 8 karakter olmalı. Şifre değişince diğer cihazlardaki oturumlar kapanır.</p>
+        <h1>{tx("Yeni Şifre Belirleyin")}</h1>
+        <p>{tx("Yeni şifreniz en az 8 karakter olmalı. Şifre değişince diğer cihazlardaki oturumlar kapanır.")}</p>
       </header>
 
       {error && (
@@ -577,12 +582,12 @@ function ResetPasswordCard() {
       {done ? (
         <div className="login-alert login-alert--success" role="status">
           <span className="material-symbols-outlined" aria-hidden="true">check_circle</span>
-          <span>Şifreniz değiştirildi. Giriş ekranına yönlendiriliyorsunuz…</span>
+          <span>{tx("Şifreniz değiştirildi. Giriş ekranına yönlendiriliyorsunuz…")}</span>
         </div>
       ) : (
         <form className="login-form" onSubmit={handleSubmit} autoComplete="off">
           <div className="login-field">
-            <label htmlFor="newPassword">Yeni şifre</label>
+            <label htmlFor="newPassword">{tx("Yeni şifre")}</label>
             <div className="login-input">
               <span className="login-input__icon material-symbols-outlined" aria-hidden="true">lock</span>
               <input id="newPassword" type="password" autoComplete="off" required minLength={8}
@@ -598,13 +603,13 @@ function ResetPasswordCard() {
             </div>
           </div>
           <button type="submit" className="login-submit" disabled={isSaving}>
-            {isSaving ? 'Kaydediliyor...' : 'Şifremi Değiştir'}
+            {isSaving ? 'Kaydediliyor...' : tx("Şifremi Değiştir")}
           </button>
         </form>
       )}
 
       <p className="login-support">
-        <Link to="/giris-yap">← Giriş ekranına dön</Link>
+        <Link to="/giris-yap">{tx("← Giriş ekranına dön")}</Link>
       </p>
     </div>
   );

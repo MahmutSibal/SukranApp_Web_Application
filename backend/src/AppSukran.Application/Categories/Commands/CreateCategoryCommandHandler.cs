@@ -16,6 +16,7 @@ public sealed class CreateCategoryCommandHandler(IUnitOfWork unitOfWork, IRestau
         {
             RestaurantId = request.RestaurantId,
             Name = request.Name.Trim(),
+            NameEn = string.IsNullOrWhiteSpace(request.NameEn) ? null : request.NameEn.Trim(),
             Description = request.Description.Trim(),
             ImageUrl = request.ImageUrl.Trim()
         };

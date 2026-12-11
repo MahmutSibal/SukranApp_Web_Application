@@ -10,11 +10,13 @@ public sealed class CreateRestaurantCommandHandler(IUnitOfWork unitOfWork, IMedi
 {
     public async Task<string> Handle(CreateRestaurantCommand request, CancellationToken cancellationToken)
     {
+        await Authentication.UserReferences.RequireUserAsync(unitOfWork, request.OwnerId, cancellationToken);
+
         var restaurant = new Restaurant
         {
             Name = request.Name.Trim(),
             Slug = SlugGenerator.Create(request.Slug),
-            OwnerId = request.OwnerId,
+            OwnerId = request.OwnerId.Trim(),
             Address = request.Address.Trim(),
             Longitude = request.Longitude,
             Latitude = request.Latitude

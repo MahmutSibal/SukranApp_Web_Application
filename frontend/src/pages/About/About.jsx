@@ -7,11 +7,13 @@ import { orderedSections } from '../../siteDesign/sections.js';
 import useReveal from '../../siteDesign/useReveal.js';
 
 import './About.css';
+import { useTx } from '../../i18n/useTx.js';
 
 const PROBLEM_SIZES = new Set(['large', 'medium', 'wide', 'small', 'full']);
 
 /** Bütün metin, görsel ve kartlar Tasarımcı panelinden gelir (design.about). */
 function About() {
+  const tx = useTx();
   const { design } = useSiteDesign();
   const page = design.about;
   const { hero, who, story, vision, problems, values, businesses, working, manifesto, finalCta } = page;
@@ -173,7 +175,7 @@ function About() {
 
                 {item.solution && (
                   <div className="about-problem-card__solution">
-                    <span>{problems.solutionLabel || 'Çözüm'}</span>
+                    <span>{problems.solutionLabel || tx("Çözüm")}</span>
                     <p>{item.solution}</p>
                   </div>
                 )}

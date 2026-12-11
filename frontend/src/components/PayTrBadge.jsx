@@ -1,9 +1,11 @@
+import { useLang } from '../i18n/lang.js';
 /**
  * "PayTR ile güvenli ödeme" rozeti. Kartla ödeme yapılan ekranlarda ve sitenin
  * alt bilgisinde gösterilir; kullanıcıya ödemenin lisanslı bir ödeme kuruluşu
  * üzerinden, 3D Secure ile alındığını anlatır.
  */
 export default function PayTrBadge({ compact = false, dark = false }) {
+  const lang = useLang();
   const color = dark ? '#e7d9a8' : '#06402b';
   const border = dark ? 'rgba(231, 217, 168, 0.35)' : 'rgba(6, 64, 43, 0.25)';
 
@@ -26,7 +28,7 @@ export default function PayTrBadge({ compact = false, dark = false }) {
         verified_user
       </span>
       <span>
-        <strong>PayTR</strong> ile güvenli ödeme · 3D Secure
+        {lang === 'en' ? <>Secure payment with <strong>PayTR</strong> · 3D Secure</> : <><strong>PayTR</strong> ile güvenli ödeme · 3D Secure</>}
       </span>
     </div>
   );

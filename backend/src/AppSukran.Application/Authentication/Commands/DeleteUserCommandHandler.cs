@@ -17,6 +17,7 @@ public sealed class DeleteUserCommandHandler(
         var user = await repository.GetByIdAsync(request.UserId, cancellationToken)
             ?? throw new InvalidOperationException("User not found.");
 
+        await UserReferences.ReleaseForDeleteAsync(unitOfWork, user.Id, cancellationToken);
         await repository.DeleteAsync(user.Id, cancellationToken);
         await auditLogService.RecordAsync("UserDeleted", nameof(User), user.Id, "User deleted by SuperAdmin.", currentUserService.UserId, cancellationToken);
 

@@ -77,6 +77,8 @@ export default function ProductManagement() {
         stockQuantity: product.stockQuantity,
 ingredientPrices: product.ingredientPrices,
         recipe: product.recipe,
+        nameEn: product.nameEn,
+        recipeEn: product.recipeEn,
         averagePreparationTime: product.averagePreparationTime,
         price: product.price,
         isAvailable: !product.isAvailable,
@@ -203,9 +205,13 @@ function ProductCard({ product, onDelete, onEdit, onToggleAvailable }) {
             {product.name}
           </h4>
 
-          <span className={`product-status product-status-${product.isAvailable ? 'active' : 'passive'}`}>
-            {product.isAvailable ? 'AKTİF' : 'PASİF'}
-          </span>
+          {product.isAvailable && product.stockQuantity === 0 ? (
+            <span className="product-status product-status-soldout">TÜKENDİ</span>
+          ) : (
+            <span className={`product-status product-status-${product.isAvailable ? 'active' : 'passive'}`}>
+              {product.isAvailable ? 'AKTİF' : 'PASİF'}
+            </span>
+          )}
         </div>
 
         {product.recipe && (
@@ -223,6 +229,12 @@ function ProductCard({ product, onDelete, onEdit, onToggleAvailable }) {
             <p className="text-label-sm text-on-surface-variant">
               Hazırlanma: {product.averagePreparationTime} dk
             </p>
+
+            {product.stockQuantity != null && (
+              <p className={`text-label-sm font-semibold ${product.stockQuantity <= 3 ? 'text-[#B3261E]' : 'text-on-surface-variant'}`}>
+                Stok: {product.stockQuantity} adet
+              </p>
+            )}
           </div>
 
           <div className="flex gap-2">

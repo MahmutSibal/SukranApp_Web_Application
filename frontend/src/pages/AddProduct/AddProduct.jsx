@@ -12,6 +12,8 @@ const emptyForm = {
   category: '',
   name: '',
   recipe: '',
+  nameEn: '',
+  recipeEn: '',
   imageUrl: '',
   price: '',
   stockQuantity: '',
@@ -55,6 +57,8 @@ export default function AddProduct() {
           category: product.category ?? '',
           name: product.name ?? '',
           recipe: product.recipe ?? '',
+          nameEn: product.nameEn ?? '',
+          recipeEn: product.recipeEn ?? '',
           imageUrl: product.imageUrl ?? '',
           price: product.price ? String(product.price / 100) : '',
           calories: product.calories == null ? '' : String(product.calories),
@@ -165,6 +169,8 @@ if (stockQuantity !== null && (!Number.isSafeInteger(stockQuantity) || stockQuan
 ingredients: ingredients.map(({ name }) => name),
 ingredientPrices: ingredients.map(({ price }) => price),
       recipe: form.recipe.trim() || null,
+      nameEn: form.nameEn.trim() || null,
+      recipeEn: form.recipeEn.trim() || null,
       averagePreparationTime: Number(form.averagePreparationTime),
       price: Math.round(Number(form.price) * 100),
       isAvailable: form.isAvailable,
@@ -297,6 +303,39 @@ ingredientPrices: ingredients.map(({ price }) => price),
                 rows="3"
               />
             </Field>
+
+            <details className="rounded-lg border border-outline-variant px-4 py-3" open={Boolean(form.nameEn || form.recipeEn)}>
+              <summary className="cursor-pointer text-label-md font-semibold text-on-surface">
+                İngilizce menü (isteğe bağlı)
+              </summary>
+              <p className="mt-1 text-label-sm text-on-surface-variant">
+                Müşteri QR menüde dili İngilizce seçerse bu yazılar görünür. Boş bırakılırsa Türkçesi gösterilir.
+              </p>
+              <div className="mt-3 flex flex-col gap-4">
+                <Field label="Ürün adı (İngilizce)">
+                  <input
+                    name="nameEn"
+                    value={form.nameEn}
+                    onChange={handleChange}
+                    className="admin-input"
+                    placeholder="Ör. Adana Kebab"
+                    maxLength={150}
+                    type="text"
+                  />
+                </Field>
+                <Field label="Açıklama (İngilizce)">
+                  <textarea
+                    name="recipeEn"
+                    value={form.recipeEn}
+                    onChange={handleChange}
+                    className="admin-input resize-none"
+                    placeholder="Ingredients and details..."
+                    maxLength={2000}
+                    rows="3"
+                  />
+                </Field>
+              </div>
+            </details>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Fiyat (₺)">

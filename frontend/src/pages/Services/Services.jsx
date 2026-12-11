@@ -13,12 +13,14 @@ import { lines, orderedSections } from '../../siteDesign/sections.js';
 import useReveal from '../../siteDesign/useReveal.js';
 
 import './Services.css';
+import { useTx } from '../../i18n/useTx.js';
 
 /**
  * Metinler, görseller, kartlar ve bölüm sırası Tasarımcı panelinden gelir (design.services).
  * Paket adı, fiyatı ve maddeleri SuperAdmin > Paketler'den yönetilir ve backend'den gelir.
  */
 function Services() {
+  const tx = useTx();
   const { design } = useSiteDesign();
   const page = design.services;
   const { hero, divider, management, process, pricing } = page;
@@ -38,7 +40,7 @@ function Services() {
         if (!cancelled) setPlans(Array.isArray(data) ? data : []);
       })
       .catch(() => {
-        if (!cancelled) setPlansError('Paket bilgileri şu anda yüklenemedi. Lütfen sayfayı yenileyin.');
+        if (!cancelled) setPlansError("Paket bilgileri şu anda yüklenemedi. Lütfen sayfayı yenileyin.");
       });
 
     return () => {
@@ -146,7 +148,7 @@ function Services() {
             <div className="services-management__glow" />
 
             <div className="services-management__image-frame">
-              <img src={img(management.screenImage, managementScreen)} alt="Yönetim paneli ekranı" />
+              <img src={img(management.screenImage, managementScreen)} alt={tx("Yönetim paneli ekranı")} />
             </div>
 
             {(management.stats ?? []).slice(0, 3).map((stat, index) => (
@@ -249,7 +251,7 @@ function Services() {
                       : 'services-billing__label'
                   }
                 >
-                  {pricing.monthlyLabel || 'Aylık'}
+                  {pricing.monthlyLabel || tx("Aylık")}
                 </span>
 
                 <button
@@ -262,7 +264,7 @@ function Services() {
                   onClick={() => {
                     setIsYearly((currentValue) => !currentValue);
                   }}
-                  aria-label="Faturalandırma dönemini değiştir"
+                  aria-label={tx("Faturalandırma dönemini değiştir")}
                   aria-pressed={isYearly}
                 >
                   <span />
@@ -275,23 +277,23 @@ function Services() {
                       : 'services-billing__label'
                   }
                 >
-                  {pricing.yearlyLabel || 'Yıllık'}
+                  {pricing.yearlyLabel || tx("Yıllık")}
                 </span>
 
                 <strong className="services-billing__discount">
-                  %{plans[0]?.annualDiscountPercent ?? 10} İndirim
+                  {tx('%{p} İndirim', { p: plans[0]?.annualDiscountPercent ?? 10 })}
                 </strong>
               </div>
             </div>
 
             <div className="services-pricing__grid">
               {plansError && (
-                <p className="services-price-card__description">{plansError}</p>
+                <p className="services-price-card__description">{tx(plansError)}</p>
               )}
 
               {plans.map((plan) => {
                 const featured = Boolean(plan.isHighlighted);
-                const buttonText = plan.isQuoteOnly ? pricing.quoteLabel || 'İletişime Geç' : pricing.startLabel || 'Hemen Başla';
+                const buttonText = plan.isQuoteOnly ? pricing.quoteLabel || tx("İletişime Geç") : pricing.startLabel || tx("Hemen Başla");
                 const total = isYearly ? plan.annualTotal : plan.monthlyTotal;
 
                 return (
@@ -306,38 +308,38 @@ function Services() {
                   >
                     {featured && (
                       <span className="services-price-card__popular">
-                        {pricing.popularLabel || 'En Çok Tercih Edilen'}
+                        {pricing.popularLabel || tx("En Çok Tercih Edilen")}
                       </span>
                     )}
 
                     {/* Paket adı İngilizce ürün adıdır; lang="en" olmadan
                         text-transform: uppercase "BUSİNESS" üretir. */}
-                    <h3 lang="en">{plan.displayName}</h3>
+                    <h3 lang="en">{tx(plan.displayName)}</h3>
 
                     <p className="services-price-card__description">
-                      {plan.summary}
+                      {tx(plan.summary)}
                     </p>
 
                     <div className="services-price-card__price">
                       {plan.isQuoteOnly ? (
-                        <strong>Özel Teklif</strong>
+                        <strong>{tx("Özel Teklif")}</strong>
                       ) : (
                         <>
                           <strong>₺{formatPrice(total)}</strong>
-                          <span>{isYearly ? '/yıl' : '/ay'}</span>
+                          <span>{isYearly ? tx("/yıl") : tx("/ay")}</span>
                         </>
                       )}
                     </div>
 
                     {isYearly && !plan.isQuoteOnly && plan.annualSavings > 0 && (
                       <small className="services-price-card__yearly-note">
-                        <s>₺{formatPrice(plan.annualListTotal)}</s> · ₺{formatPrice(plan.annualSavings)} kazanç
+                        <s>₺{formatPrice(plan.annualListTotal)}</s> · ₺{formatPrice(plan.annualSavings)} {tx('kazanç')}
                       </small>
                     )}
 
                     {!isYearly && !plan.isQuoteOnly && plan.discountPercent > 0 && (
                       <small className="services-price-card__yearly-note">
-                        <s>₺{formatPrice(plan.monthlyListTotal)}</s> · %{plan.discountPercent} kampanya indirimi
+                        <s>₺{formatPrice(plan.monthlyListTotal)}</s> · {tx('%{p} kampanya indirimi', { p: plan.discountPercent })}
                       </small>
                     )}
 
@@ -348,7 +350,7 @@ function Services() {
                             check
                           </span>
 
-                          {feature}
+                          {tx(feature)}
                         </li>
                       ))}
                     </ul>

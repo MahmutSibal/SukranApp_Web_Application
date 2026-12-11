@@ -15,5 +15,5 @@ public sealed class GetCategoriesByRestaurantQueryHandler(IUnitOfWork unitOfWork
     }
 
     private static CategoryResponse Map(Category category)
-        => new(category.Id, category.RestaurantId, category.Name, category.Description, category.ImageUrl);
+        => new(category.Id, category.RestaurantId, category.Name, category.Description, category.ImageUrl, category.NameEn);
 }

@@ -16,7 +16,7 @@ export default function AdminCategories() {
   const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCategoryId, setEditingCategoryId] = useState(null);
-  const [categoryForm, setCategoryForm] = useState({ name: '', desc: '', image: '' });
+  const [categoryForm, setCategoryForm] = useState({ name: '', desc: '', image: '', nameEn: '' });
 
   useEffect(() => {
     if (!user?.restaurantId) {
@@ -46,20 +46,20 @@ export default function AdminCategories() {
 
   const handleOpenAddModal = () => {
     setEditingCategoryId(null);
-    setCategoryForm({ name: '', desc: '', image: '' });
+    setCategoryForm({ name: '', desc: '', image: '', nameEn: '' });
     setIsModalOpen(true);
   };
 
   const handleOpenEditModal = (category) => {
     setEditingCategoryId(category.id);
-    setCategoryForm({ name: category.name, desc: category.description, image: category.imageUrl });
+    setCategoryForm({ name: category.name, desc: category.description, image: category.imageUrl, nameEn: category.nameEn ?? '' });
     setIsModalOpen(true);
   };
 
   const handleCloseModal = () => {
     setIsModalOpen(false);
     setEditingCategoryId(null);
-    setCategoryForm({ name: '', desc: '', image: '' });
+    setCategoryForm({ name: '', desc: '', image: '', nameEn: '' });
   };
 
   const handleSubmitCategory = async () => {
@@ -86,6 +86,7 @@ export default function AdminCategories() {
   name: cleanName,
   description: cleanDesc,
   imageUrl: categoryForm.image || '',
+  nameEn: categoryForm.nameEn?.trim() || null,
 };
 
     try {
@@ -332,6 +333,21 @@ function CategoryModal({ isEditMode, form, onChange, onClose, onSubmit, restaura
               value={form.name}
               onChange={(e) => handleChange('name', e.target.value)}
               autoFocus
+            />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <label className="font-label-md text-label-md text-on-background">
+              Kategori Adı (İngilizce, isteğe bağlı)
+            </label>
+
+            <input
+              className="w-full bg-surface-container-low border border-outline-variant rounded-lg py-3 px-4 text-body-md focus:border-primary-container focus:ring-1 focus:ring-primary-container outline-none transition-all"
+              placeholder="Örn: Coffees"
+              type="text"
+              maxLength={100}
+              value={form.nameEn ?? ''}
+              onChange={(e) => handleChange('nameEn', e.target.value)}
             />
           </div>
 

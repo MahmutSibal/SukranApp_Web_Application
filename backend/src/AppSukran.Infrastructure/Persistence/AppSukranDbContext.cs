@@ -1,4 +1,5 @@
 using AppSukran.Domain.Entities;
+using AppSukran.Infrastructure.Persistence.Configurations;
 using Microsoft.EntityFrameworkCore;
 
 namespace AppSukran.Infrastructure.Persistence;
@@ -47,6 +48,7 @@ public sealed class AppSukranDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppSukranDbContext).Assembly);
+        modelBuilder.ConfigureRelationships();
         base.OnModelCreating(modelBuilder);
     }
 

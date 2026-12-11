@@ -17,4 +17,6 @@ public sealed record CreateMenuItemCommand(
     bool IsAvailable,
     IReadOnlyCollection<long?>? IngredientPrices = null,
     int? Calories = null,
-    int? StockQuantity = null) : IRequest<string>;
+    int? StockQuantity = null,
+    string? NameEn = null,
+    string? RecipeEn = null) : IRequest<string>;

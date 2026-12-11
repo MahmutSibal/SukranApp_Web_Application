@@ -13,4 +13,6 @@ public sealed record MenuItemResponse(
     bool IsAvailable,
     IReadOnlyCollection<long?> IngredientPrices,
     int? Calories,
-    int? StockQuantity);
+    int? StockQuantity,
+    string? NameEn = null,
+    string? RecipeEn = null);

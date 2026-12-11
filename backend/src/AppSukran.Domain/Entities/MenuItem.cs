@@ -17,6 +17,10 @@ public sealed class MenuItem : AggregateRoot
     public List<long?> IngredientPrices { get; set; } = [];
 
     public string? Recipe { get; set; }
+
+    /// <summary>QR menünün İngilizce görünümü için ad ve açıklama. Boşsa Türkçesi gösterilir.</summary>
+    public string? NameEn { get; set; }
+    public string? RecipeEn { get; set; }
     public int AveragePreparationTime { get; set; }
     public long Price { get; set; }
     public bool IsAvailable { get; set; } = true;

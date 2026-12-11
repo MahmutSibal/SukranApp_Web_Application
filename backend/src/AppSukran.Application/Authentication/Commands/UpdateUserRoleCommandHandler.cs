@@ -15,7 +15,7 @@ public sealed class UpdateUserRoleCommandHandler(IUnitOfWork unitOfWork, IAuditL
             ?? throw new InvalidOperationException("User not found.");
 
         user.Role = request.Role;
-        user.RestaurantId = request.RestaurantId;
+        user.RestaurantId = await UserReferences.RequireRestaurantAsync(unitOfWork, request.RestaurantId, cancellationToken);
         await repository.ReplaceAsync(user, cancellationToken);
         await auditLogService.RecordAsync("UserRoleUpdated", nameof(User), user.Id, $"Role changed to {request.Role}.", currentUserService.UserId, cancellationToken);
 

@@ -9,6 +9,8 @@ import LegalReadModal from '../../components/LegalReadModal.jsx';
 import { phoneVerificationApi } from '../../api/phoneVerification.js';
 import { useSiteDesign } from '../../siteDesign/context.js';
 import './Register.css';
+import { useTx } from '../../i18n/useTx.js';
+import LanguageToggle from '../../i18n/LanguageToggle.jsx';
 
 /** Onay kutularının okutulacak metinleri. */
 const READ_MODALS = {
@@ -83,6 +85,7 @@ function calculatePasswordStrength(password) {
 }
 
 function Register() {
+  const tx = useTx();
   const { registerBusiness } = useAuth();
   // Robot doğrulaması: { required, token }. Kapalıysa required=false.
   const [captcha, setCaptcha] = useState({ required: false, token: '' });
@@ -132,7 +135,7 @@ function Register() {
 
   const handleUseMyLocation = () => {
     if (!navigator.geolocation) {
-      setFormError('Tarayıcınız konum özelliğini desteklemiyor.');
+      setFormError(tx("Tarayıcınız konum özelliğini desteklemiyor."));
       return;
     }
 
@@ -147,7 +150,7 @@ function Register() {
       },
       () => {
         // Konum zorunlu değil; reddedilirse kayıt yine tamamlanabilir.
-        setFormError('Konum alınamadı. Adresinizi yazarak devam edebilirsiniz.');
+        setFormError(tx("Konum alınamadı. Adresinizi yazarak devam edebilirsiniz."));
         setIsLocating(false);
       },
       { timeout: 10000 },
@@ -184,21 +187,21 @@ function Register() {
 
     if (!isPasswordValid) {
       setFormError(
-        'Şifreniz en az 8 karakterden oluşmalı ve yeterli güvenlik seviyesine sahip olmalıdır.',
+        tx("Şifreniz en az 8 karakterden oluşmalı ve yeterli güvenlik seviyesine sahip olmalıdır."),
       );
       return;
     }
 
     if (!isAgreementAccepted) {
       setFormError(
-        'Devam etmek için Kullanım Koşulları’nı kabul etmelisiniz.',
+        tx("Devam etmek için Kullanım Koşulları’nı kabul etmelisiniz."),
       );
       return;
     }
 
     if (!isFiscalAccepted) {
       setFormError(
-        'Devam etmek için mali belge (fiş/fatura) yükümlülüğünü onaylamalısınız.',
+        tx("Devam etmek için mali belge (fiş/fatura) yükümlülüğünü onaylamalısınız."),
       );
       return;
     }
@@ -268,7 +271,7 @@ function Register() {
       setFormError(
         error instanceof ApiError
           ? error.message
-          : 'Kayıt oluşturulamadı. Lütfen tekrar deneyin.',
+          : tx("Kayıt oluşturulamadı. Lütfen tekrar deneyin."),
       );
     } finally {
       setIsSubmitting(false);
@@ -293,7 +296,7 @@ function Register() {
             <Link
               to="/"
               className="register-brand"
-              aria-label={`${brandName} ana sayfa`}
+              aria-label={`${brandName} ${tx('ana sayfa')}`}
             >
               <img src={brandLogo} alt={brandName} />
 
@@ -355,8 +358,9 @@ function Register() {
             arrow_back
           </span>
 
-          {content.homeLabel || 'Ana Sayfaya Dön'}
+          {content.homeLabel || tx("Ana Sayfaya Dön")}
         </Link>
+        <LanguageToggle className="language-toggle--corner" />
 
         <div className="register-form-wrapper">
           <div className="register-mobile-brand">
@@ -382,7 +386,7 @@ function Register() {
                 {content.loginPrompt}
 
                 <Link to="/giris-yap">
-                  {content.loginLabel || 'Giriş Yap'}
+                  {content.loginLabel || tx("Giriş Yap")}
                 </Link>
               </div>
             </header>
@@ -397,7 +401,7 @@ function Register() {
                 </span>
 
                 <div>
-                  <strong>Kayıt işlemi tamamlanamadı</strong>
+                  <strong>{tx("Kayıt işlemi tamamlanamadı")}</strong>
                   <p>{formError}</p>
                 </div>
 
@@ -406,7 +410,7 @@ function Register() {
                   onClick={() => {
                     setFormError('');
                   }}
-                  aria-label="Hata mesajını kapat"
+                  aria-label={tx("Hata mesajını kapat")}
                 >
                   <span className="material-symbols-outlined">
                     close
@@ -426,16 +430,15 @@ function Register() {
 
                 <div>
                   <strong>
-                    Hesabınız başarıyla oluşturuldu
+                    {tx("Hesabınız başarıyla oluşturuldu")}
                   </strong>
 
                   <p>
-                    İşletmeniz oluşturuldu ve 14 günlük ücretsiz denemeniz
-                    başladı. Yönetim paneline yönlendiriliyorsunuz…
+                    {tx("İşletmeniz oluşturuldu ve 14 günlük ücretsiz denemeniz başladı. Yönetim paneline yönlendiriliyorsunuz…")}
                   </p>
 
                   <Link to="/giris-yap">
-                    Giriş Yap
+                    {tx("Giriş Yap")}
                   </Link>
                 </div>
               </div>
@@ -449,7 +452,7 @@ function Register() {
             >
               <div className="register-field register-field--full">
                 <label htmlFor="register-business-name">
-                  İşletme Adı
+                  {tx("İşletme Adı")}
                   <span>*</span>
                 </label>
 
@@ -462,7 +465,7 @@ function Register() {
                     id="register-business-name"
                     name="businessName"
                     type="text"
-                    placeholder="Restoran veya işletme adınız"
+                    placeholder={tx("Restoran veya işletme adınız")}
                     required
                     autoComplete="organization"
                   />
@@ -471,7 +474,7 @@ function Register() {
 
               <div className="register-field register-field--full">
                 <label htmlFor="register-full-name">
-                  Ad Soyad
+                  {tx("Ad Soyad")}
                   <span>*</span>
                 </label>
 
@@ -484,7 +487,7 @@ function Register() {
                     id="register-full-name"
                     name="fullName"
                     type="text"
-                    placeholder="Adınız ve soyadınız"
+                    placeholder={tx("Adınız ve soyadınız")}
                     required
                     autoComplete="name"
                   />
@@ -494,7 +497,7 @@ function Register() {
               <div className="register-form__row">
                 <div className="register-field">
                   <label htmlFor="register-phone">
-                    Telefon
+                    {tx("Telefon")}
                     <span>*</span>
                   </label>
 
@@ -507,18 +510,18 @@ function Register() {
                       id="register-phone"
                       name="phone"
                       type="tel"
-                      placeholder="05XX XXX XX XX"
+                      placeholder={tx("05XX XXX XX XX")}
                       required
                       autoComplete="tel"
                       pattern="^0?5[0-9]{9}$"
-                      title="Telefon numaranızı boşluk kullanmadan 05XXXXXXXXX biçiminde girin."
+                      title={tx("Telefon numaranızı boşluk kullanmadan 05XXXXXXXXX biçiminde girin.")}
                     />
                   </div>
                 </div>
 
                 <div className="register-field">
                   <label htmlFor="register-email">
-                    E-posta
+                    {tx("E-posta")}
                     <span>*</span>
                   </label>
 
@@ -541,7 +544,7 @@ function Register() {
 
               <div className="register-field register-field--full">
                 <label htmlFor="register-address">
-                  İşletme Adresi
+                  {tx("İşletme Adresi")}
                   <span>*</span>
                 </label>
 
@@ -554,7 +557,7 @@ function Register() {
                     id="register-address"
                     name="address"
                     type="text"
-                    placeholder="Mahalle, cadde, no / ilçe, il"
+                    placeholder={tx("Mahalle, cadde, no / ilçe, il")}
                     required
                     autoComplete="street-address"
                   />
@@ -567,13 +570,13 @@ function Register() {
                     className="register-location__button"
                   >
                     <span className="material-symbols-outlined">my_location</span>
-                    {isLocating ? 'Konum alınıyor...' : 'Konumumu kullan'}
+                    {isLocating ? tx("Konum alınıyor...") : tx("Konumumu kullan")}
                   </button>
 
                   <span className="register-location__hint">
                     {coordinates.latitude && coordinates.longitude
                       ? `Konum alındı: ${Number(coordinates.latitude).toFixed(4)}, ${Number(coordinates.longitude).toFixed(4)}`
-                      : 'İsteğe bağlı — "Yakındaki restoranlar" listesinde görünmek için'}
+                      : tx("İsteğe bağlı — \"Yakındaki restoranlar\" listesinde görünmek için")}
                   </span>
                 </div>
 
@@ -584,7 +587,7 @@ function Register() {
               <div className="register-form__row">
                 <div className="register-field">
   <label htmlFor="password">
-    Şifre <span>*</span>
+    {tx("Şifre")} <span>*</span>
   </label>
 
   <div className="register-input register-input--password">
@@ -594,7 +597,7 @@ function Register() {
       type={isPasswordVisible ? 'text' : 'password'}
       value={password}
       onChange={(event) => setPassword(event.target.value)}
-      placeholder="En az 8 karakter"
+      placeholder={tx("En az 8 karakter")}
       autoComplete="off"
       required
     />
@@ -603,7 +606,7 @@ function Register() {
       type="button"
       className="register-password-toggle"
       onClick={() => setIsPasswordVisible((current) => !current)}
-      aria-label={isPasswordVisible ? 'Şifreyi gizle' : 'Şifreyi göster'}
+      aria-label={isPasswordVisible ? tx("Şifreyi gizle") : tx("Şifreyi göster")}
       aria-pressed={isPasswordVisible}
     >
       <span className="material-symbols-outlined" aria-hidden="true">
@@ -624,7 +627,7 @@ function Register() {
       ))}
     </div>
 
-    <small>{passwordStrength.label}</small>
+    <small>{tx(passwordStrength.label)}</small>
   </div>
 </div>
 
@@ -645,13 +648,13 @@ function Register() {
 
                   <span>
                     <button type="button" className="register-consent-link" onClick={(event) => { event.preventDefault(); setReadModal('agreement'); }}>
-                      Kullanım Koşulları
+                      {tx("Kullanım Koşulları")}
                     </button>
-                    ’nı kabul ediyorum;{' '}
+                    {tx("’nı kabul ediyorum;")}{' '}
                     <button type="button" className="register-consent-link" onClick={(event) => { event.preventDefault(); setReadModal('agreement'); }}>
-                      KVKK Aydınlatma Metni
+                      {tx("KVKK Aydınlatma Metni")}
                     </button>
-                    ’ni okudum.
+                    {tx("’ni okudum.")}
                   </span>
                 </label>
 
@@ -668,9 +671,7 @@ function Register() {
                   />
 
                   <span>
-                    Satışlarıma ilişkin mali belgeleri (yazar kasa fişi, e-Arşiv, e-Fatura) düzenleme yükümlülüğünün
-                    işletmeme ait olduğunu, Şükran App’in yalnızca yazılım hizmeti sağladığını ve uygulamadaki
-                    kayıtların mali belge yerine geçmediğini kabul ediyorum.
+                    {tx("Satışlarıma ilişkin mali belgeleri (yazar kasa fişi, e-Arşiv, e-Fatura) düzenleme yükümlülüğünün işletmeme ait olduğunu, Şükran App’in yalnızca yazılım hizmeti sağladığını ve uygulamadaki kayıtların mali belge yerine geçmediğini kabul ediyorum.")}
                   </span>
                 </label>
 
@@ -685,9 +686,9 @@ function Register() {
                   />
 
                   <span>
-                    Kampanya ve duyuru e-postaları almak istiyorum (isteğe bağlı;{' '}
+                    {tx('Kampanya ve duyuru e-postaları almak istiyorum (isteğe bağlı;')}{' '}
                     <button type="button" className="register-consent-link" onClick={(event) => { event.preventDefault(); setReadModal('marketing'); }}>
-                      bilgilendirme
+                      {tx('bilgilendirme')}
                     </button>
                     ).
                   </span>
@@ -696,7 +697,7 @@ function Register() {
 
               <LegalReadModal
                 open={readModal !== null}
-                title={READ_MODALS[readModal]?.title ?? ''}
+                title={tx(READ_MODALS[readModal]?.title ?? '')}
                 documents={READ_MODALS[readModal]?.documents ?? []}
                 onClose={() => setReadModal(null)}
                 onAccept={() => {
@@ -721,11 +722,11 @@ function Register() {
                       progress_activity
                     </span>
 
-                    Hesabınız Oluşturuluyor
+                    {tx("Hesabınız Oluşturuluyor")}
                   </>
                 ) : (
                   <>
-                    Hesabımı Oluştur
+                    {tx("Hesabımı Oluştur")}
 
                     <span className="material-symbols-outlined">
                       arrow_forward
@@ -746,7 +747,7 @@ function Register() {
           </div>
 
           <p className="register-mobile-copyright">
-            © {new Date().getFullYear()} {brandName}. Tüm hakları saklıdır.
+            © {new Date().getFullYear()} {brandName}. {tx("Tüm hakları saklıdır.")}
           </p>
         </div>
       </section>

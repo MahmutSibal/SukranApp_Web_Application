@@ -11,6 +11,7 @@ public sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
         builder.ConfigureAggregateRoot();
         builder.Property(category => category.RestaurantId).HasMaxLength(32).IsRequired();
         builder.Property(category => category.Name).HasMaxLength(200).IsRequired();
+        builder.Property(category => category.NameEn).HasMaxLength(200);
         builder.Property(category => category.Description).HasMaxLength(1000);
         builder.Property(category => category.ImageUrl).HasMaxLength(1000);
         builder.HasIndex(category => category.RestaurantId);

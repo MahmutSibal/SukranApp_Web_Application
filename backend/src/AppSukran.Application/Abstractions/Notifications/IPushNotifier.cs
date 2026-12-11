@@ -36,4 +36,5 @@ public static class PushAudiences
 {
     public static readonly IReadOnlyCollection<UserRole> AllStaff = [UserRole.RestaurantOwner, UserRole.Kitchen, UserRole.Waiter];
     public static readonly IReadOnlyCollection<UserRole> FloorStaff = [UserRole.RestaurantOwner, UserRole.Waiter];
+    public static readonly IReadOnlyCollection<UserRole> OwnerAndKitchen = [UserRole.RestaurantOwner, UserRole.Kitchen];
 }

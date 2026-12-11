@@ -137,8 +137,34 @@ public sealed class CreateOrderCommandHandler(IUnitOfWork unitOfWork, IOrderReal
             $"order-{order.Id}",
             StaffRoles: PushAudiences.AllStaff,
             InApp: false)); // Ekranda zaten "Yeni sipariş" kartı çıkıyor (orderCreated olayı).
+        NotifyLowStock(order.RestaurantId, stockTracked);
         await auditLogService.RecordAsync("OrderCreated", nameof(Order), order.Id, $"Restaurant {order.RestaurantId}, Table {order.TableNo}.", currentUserService.UserId, cancellationToken);
         return order.Id;
+    }
+
+    /// <summary>Bu sayının altına inen stok için işletme sahibine ve mutfağa uyarı gider.</summary>
+    public const int LowStockThreshold = 3;
+
+    /// <summary>Sipariş sonrası biten veya azalan ürünler için tek bildirim (aynı ürün için kart güncellenir).</summary>
+    private void NotifyLowStock(string restaurantId, IEnumerable<MenuItem> items)
+    {
+        foreach (var menuItem in items)
+        {
+            var left = menuItem.StockQuantity ?? int.MaxValue;
+            if (left > LowStockThreshold)
+            {
+                continue;
+            }
+
+            pushNotifier.Notify(new PushNotification(
+                restaurantId,
+                left == 0 ? $"Tükendi: {menuItem.Name}" : $"Stok azaldı: {menuItem.Name}",
+                left == 0
+                    ? "Ürün QR menüde \"Tükendi\" olarak görünüyor. Stok eklemek için Ürün Yönetimi'ni açın."
+                    : $"Stokta {left} adet kaldı.",
+                $"stock-{menuItem.Id}",
+                StaffRoles: PushAudiences.OwnerAndKitchen));
+        }
     }
 
     /// <summary>Bildirim metni: "2x Ayran, Lahmacun ve 3 ürün daha".</summary>

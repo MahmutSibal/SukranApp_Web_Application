@@ -14,4 +14,6 @@ public sealed record UpdateMenuItemCommand(
     bool IsAvailable,
     IReadOnlyCollection<long?>? IngredientPrices = null,
     int? Calories = null,
-    int? StockQuantity = null) : IRequest<Unit>;
+    int? StockQuantity = null,
+    string? NameEn = null,
+    string? RecipeEn = null) : IRequest<Unit>;

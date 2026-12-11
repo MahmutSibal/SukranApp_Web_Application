@@ -31,7 +31,7 @@ public sealed class CategoriesController(IMediator mediator, MenuResponseCache m
     [Authorize(Roles = "RestaurantOwner")]
     public async Task<IActionResult> Update(string categoryId, [FromBody] UpdateCategoryRequest request, CancellationToken cancellationToken)
     {
-        await mediator.Send(new UpdateCategoryCommand(categoryId, request.Name, request.Description, request.ImageUrl), cancellationToken);
+        await mediator.Send(new UpdateCategoryCommand(categoryId, request.Name, request.Description, request.ImageUrl, request.NameEn), cancellationToken);
         return NoContent();
     }
 
@@ -44,4 +44,4 @@ public sealed class CategoriesController(IMediator mediator, MenuResponseCache m
     }
 }
 
-public sealed record UpdateCategoryRequest(string Name, string Description, string ImageUrl);
+public sealed record UpdateCategoryRequest(string Name, string Description, string ImageUrl, string? NameEn = null);

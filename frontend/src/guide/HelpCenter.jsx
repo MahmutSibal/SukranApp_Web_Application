@@ -4,6 +4,8 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { ROLE_LABEL } from '../api/roles.js';
 import { ROLE_GUIDES, findPageGuide, guidesForRole } from './guideContent.js';
 import { useSiteDesign } from '../siteDesign/context.js';
+import { isCookieBannerOpen, onCookieBannerChange } from '../privacy/cookieConsent.js';
+import { useTx } from '../i18n/useTx.js';
 
 /**
  * Etkileşimli kullanım kılavuzu. Uygulamanın her sayfasında bir "?" düğmesi gösterir:
@@ -259,6 +261,10 @@ function HelpCenterForPage({ pageGuide, role }) {
   const [selectedGuide, setSelectedGuide] = useState(null);
   const [tourSteps, setTourSteps] = useState(null);
   const [showHint, setShowHint] = useState(false);
+  const tx = useTx();
+  // Çerez bandı açıkken yardım düğmesi ve ipucu gizlenir (mobilde bandın üstüne biniyordu).
+  const [cookieBanner, setCookieBanner] = useState(isCookieBannerOpen);
+  useEffect(() => onCookieBannerChange(() => setCookieBanner(isCookieBannerOpen())), []);
 
   // İlk ziyarette kısa "nasıl kullanılır?" ipucu (sayfa başına bir kez).
   useEffect(() => {
@@ -299,21 +305,23 @@ function HelpCenterForPage({ pageGuide, role }) {
 
   const shownGuide = selectedGuide ?? pageGuide;
   const placeLeft = pageGuide?.buttonPosition === 'left';
+  // QR menüde alttaki sepet / Sepete Ekle çubuğunun üstünde durur, düğmeleri kapatmaz.
+  const raised = location.pathname.startsWith('/menu/');
 
   return (
     <div data-help-center>
       {!tourSteps && (
-        <div className={`fixed bottom-5 z-[1500] flex flex-col gap-2 ${placeLeft ? 'left-5 items-start' : 'right-5 items-end'}`}>
+        <div className={`fixed ${raised ? "bottom-24" : "bottom-5"} z-[1500] flex flex-col gap-2 ${placeLeft ? 'left-5 items-start' : 'right-5 items-end'} ${cookieBanner ? 'hidden' : ''}`}>
           {showHint && !isOpen && pageGuide && (
             <div className="max-w-[260px] bg-white text-slate-900 rounded-xl shadow-xl border border-slate-200 p-3 text-[13px] leading-snug">
-              <p className="font-semibold">{pageGuide.title}</p>
-              <p className="text-slate-600 mt-1">Bu sayfa nasıl kullanılır? Kılavuza ve etkileşimli tura göz atın.</p>
+              <p className="font-semibold">{tx(pageGuide.title)}</p>
+              <p className="text-slate-600 mt-1">{tx('Bu sayfa nasıl kullanılır? Kılavuza ve etkileşimli tura göz atın.')}</p>
               <div className="flex gap-2 mt-2">
                 <button type="button" onClick={openDrawer} className="px-3 py-1 rounded-md bg-th-brand text-white font-semibold">
-                  Göster
+                  {tx('Göster')}
                 </button>
                 <button type="button" onClick={dismissHint} className="px-3 py-1 rounded-md border border-slate-300">
-                  Kapat
+                  {tx('Kapat')}
                 </button>
               </div>
             </div>
@@ -322,8 +330,8 @@ function HelpCenterForPage({ pageGuide, role }) {
             type="button"
             onClick={() => (isOpen ? setIsOpen(false) : openDrawer())}
             className="w-12 h-12 rounded-full bg-th-brand text-white shadow-lg hover:scale-105 transition-transform flex items-center justify-center"
-            aria-label="Kullanım kılavuzu"
-            title="Kullanım kılavuzu"
+            aria-label={tx('Kullanım kılavuzu')}
+            title={tx('Kullanım kılavuzu')}
           >
             <span className="material-symbols-outlined text-[26px]">{isOpen ? 'close' : 'help'}</span>
           </button>

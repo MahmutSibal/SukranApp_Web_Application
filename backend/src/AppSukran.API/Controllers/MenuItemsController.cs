@@ -32,7 +32,7 @@ public sealed class MenuItemsController(IMediator mediator, MenuResponseCache me
     [Authorize(Roles = "RestaurantOwner")]
     public async Task<IActionResult> Update(string menuItemId, [FromBody] UpdateMenuItemRequest request, CancellationToken cancellationToken)
     {
-        await mediator.Send(new UpdateMenuItemCommand(menuItemId, request.Category, request.Name, request.ImageUrl, request.Ingredients, request.Recipe, request.AveragePreparationTime, request.Price, request.IsAvailable, request.IngredientPrices, request.Calories, request.StockQuantity), cancellationToken);
+        await mediator.Send(new UpdateMenuItemCommand(menuItemId, request.Category, request.Name, request.ImageUrl, request.Ingredients, request.Recipe, request.AveragePreparationTime, request.Price, request.IsAvailable, request.IngredientPrices, request.Calories, request.StockQuantity, request.NameEn, request.RecipeEn), cancellationToken);
         return NoContent();
     }
 
@@ -54,5 +54,5 @@ public sealed class MenuItemsController(IMediator mediator, MenuResponseCache me
     }
 }
 
-public sealed record UpdateMenuItemRequest(string Category, string Name, string ImageUrl, IReadOnlyCollection<string> Ingredients, string? Recipe, int AveragePreparationTime, long Price, bool IsAvailable, IReadOnlyCollection<long?>? IngredientPrices = null, int? Calories = null, int? StockQuantity = null);
+public sealed record UpdateMenuItemRequest(string Category, string Name, string ImageUrl, IReadOnlyCollection<string> Ingredients, string? Recipe, int AveragePreparationTime, long Price, bool IsAvailable, IReadOnlyCollection<long?>? IngredientPrices = null, int? Calories = null, int? StockQuantity = null, string? NameEn = null, string? RecipeEn = null);
 public sealed record SetMenuItemAvailabilityRequest(bool IsAvailable);

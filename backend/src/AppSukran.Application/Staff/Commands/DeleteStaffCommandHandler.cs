@@ -28,6 +28,7 @@ public sealed class DeleteStaffCommandHandler(
             throw new UnauthorizedAccessException("You cannot manage this user.");
         }
 
+        await Authentication.UserReferences.ReleaseForDeleteAsync(unitOfWork, user.Id, cancellationToken);
         await repository.DeleteAsync(user.Id, cancellationToken);
         await auditLogService.RecordAsync("StaffDeleted", nameof(User), user.Id, "Staff removed.", currentUserService.UserId, cancellationToken);
     }

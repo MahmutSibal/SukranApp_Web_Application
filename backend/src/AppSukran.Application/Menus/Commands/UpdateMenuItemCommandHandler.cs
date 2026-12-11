@@ -24,6 +24,8 @@ public sealed class UpdateMenuItemCommandHandler(IUnitOfWork unitOfWork, IRestau
         menuItem.IngredientPrices = ingredients.Prices;
         menuItem.Calories = request.Calories;
         menuItem.StockQuantity = request.StockQuantity;
+        menuItem.NameEn = string.IsNullOrWhiteSpace(request.NameEn) ? null : request.NameEn.Trim();
+        menuItem.RecipeEn = string.IsNullOrWhiteSpace(request.RecipeEn) ? null : request.RecipeEn.Trim();
         menuItem.Recipe = string.IsNullOrWhiteSpace(request.Recipe) ? null : request.Recipe.Trim();
         menuItem.AveragePreparationTime = request.AveragePreparationTime;
         menuItem.Price = request.Price;

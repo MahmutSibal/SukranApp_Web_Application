@@ -17,6 +17,7 @@ public sealed class UpdateCategoryCommandHandler(IUnitOfWork unitOfWork, IRestau
         restaurantAccessGuard.EnsureCanAccess(category.RestaurantId);
 
         category.Name = request.Name.Trim();
+        category.NameEn = string.IsNullOrWhiteSpace(request.NameEn) ? null : request.NameEn.Trim();
         category.Description = request.Description.Trim();
         category.ImageUrl = request.ImageUrl.Trim();
 

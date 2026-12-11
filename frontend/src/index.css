@@ -25,3 +25,23 @@
 body {
   margin: 0;
 }
+
+/* TR / EN dil düğmesi (site üst menüsü, giriş ve kayıt ekranları) */
+.language-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border: 1px solid rgb(var(--t-line, 226 232 240));
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+.language-toggle .material-symbols-outlined { font-size: 16px; }
+.language-toggle:hover { border-color: rgb(var(--t-accent, 212 175 55)); }
+.language-toggle--block { justify-content: center; width: 100%; padding: 12px; }
+.language-toggle--corner { position: absolute; top: 20px; left: 20px; z-index: 5; background: #fff; color: #1f2937; }

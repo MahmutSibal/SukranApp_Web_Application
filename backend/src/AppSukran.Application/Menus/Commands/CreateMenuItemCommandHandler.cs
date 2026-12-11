@@ -24,6 +24,8 @@ public sealed class CreateMenuItemCommandHandler(IUnitOfWork unitOfWork, IRestau
             IngredientPrices = ingredients.Prices,
             Calories = request.Calories,
             StockQuantity = request.StockQuantity,
+            NameEn = string.IsNullOrWhiteSpace(request.NameEn) ? null : request.NameEn.Trim(),
+            RecipeEn = string.IsNullOrWhiteSpace(request.RecipeEn) ? null : request.RecipeEn.Trim(),
             Recipe = string.IsNullOrWhiteSpace(request.Recipe) ? null : request.Recipe.Trim(),
             AveragePreparationTime = request.AveragePreparationTime,
             Price = request.Price,

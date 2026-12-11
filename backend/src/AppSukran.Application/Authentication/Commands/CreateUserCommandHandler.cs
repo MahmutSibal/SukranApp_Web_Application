@@ -21,13 +21,15 @@ public sealed class CreateUserCommandHandler(
             throw new InvalidOperationException("Email already exists.");
         }
 
+        var restaurantId = await UserReferences.RequireRestaurantAsync(unitOfWork, request.RestaurantId, cancellationToken);
+
         var user = new User
         {
             Name = request.Name.Trim(),
             Email = normalizedEmail,
             PasswordHash = passwordHashingService.HashPassword(request.Password),
             Role = request.Role,
-            RestaurantId = string.IsNullOrWhiteSpace(request.RestaurantId) ? null : request.RestaurantId.Trim(),
+            RestaurantId = restaurantId,
             IsActive = true
         };
 

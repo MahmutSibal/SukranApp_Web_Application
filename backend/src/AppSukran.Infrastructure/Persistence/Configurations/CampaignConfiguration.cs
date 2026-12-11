@@ -13,7 +13,7 @@ public sealed class CampaignConfiguration : IEntityTypeConfiguration<Campaign>
         builder.Property(campaign => campaign.Subject).HasMaxLength(150).IsRequired();
         builder.Property(campaign => campaign.Body).HasMaxLength(5000).IsRequired();
         builder.Property(campaign => campaign.Status).HasMaxLength(20).IsRequired();
-        builder.Property(campaign => campaign.CreatedByUserId).HasMaxLength(64);
+        builder.Property(campaign => campaign.CreatedByUserId).HasMaxLength(32);
         builder.Property(campaign => campaign.ImageUrl).HasMaxLength(500);
         builder.Property(campaign => campaign.ButtonText).HasMaxLength(40);
         builder.Property(campaign => campaign.ButtonUrl).HasMaxLength(500);

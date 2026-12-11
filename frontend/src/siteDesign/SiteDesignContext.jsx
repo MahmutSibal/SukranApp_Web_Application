@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useLang } from '../i18n/lang.js';
+import { translateDesign } from '../i18n/siteEn.js';
 
 import { siteDesignApi } from '../api/siteDesign.js';
 import { PREVIEW_MESSAGE, PREVIEW_NAVIGATE, PREVIEW_READY, SiteDesignContext } from './context.js';
@@ -101,7 +103,10 @@ export function SiteDesignProvider({ children }) {
     applyTheme(design.theme);
   }, [design.theme]);
 
-  const value = useMemo(() => ({ design, isPreview }), [design, isPreview]);
+  // İngilizce seçiliyse tasarımın varsayılan metinleri çevrilir. Tasarım önizlemesi her zaman Türkçe.
+  const lang = useLang();
+  const shown = useMemo(() => (lang === 'en' && !isPreview ? translateDesign(design) : design), [design, lang, isPreview]);
+  const value = useMemo(() => ({ design: shown, isPreview, lang }), [shown, isPreview, lang]);
   return (
     <SiteDesignContext.Provider value={value}>
       {children}

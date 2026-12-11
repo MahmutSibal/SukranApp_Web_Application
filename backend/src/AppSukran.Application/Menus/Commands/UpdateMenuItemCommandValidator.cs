@@ -14,6 +14,8 @@ public sealed class UpdateMenuItemCommandValidator : AbstractValidator<UpdateMen
         RuleFor(x => x.AveragePreparationTime).GreaterThanOrEqualTo(0);
         RuleFor(x => x.Price).GreaterThanOrEqualTo(0);
         RuleFor(x => x.Calories).InclusiveBetween(0, 20000).When(x => x.Calories.HasValue);
+        RuleFor(x => x.NameEn).MaximumLength(150);
+        RuleFor(x => x.RecipeEn).MaximumLength(2000);
         RuleFor(x => x.StockQuantity).InclusiveBetween(0, 1_000_000).When(x => x.StockQuantity.HasValue);
         RuleForEach(x => x.IngredientPrices).Must(price => price is null or >= 0)
             .WithMessage("Malzeme fiyatı negatif olamaz.").When(x => x.IngredientPrices is not null);

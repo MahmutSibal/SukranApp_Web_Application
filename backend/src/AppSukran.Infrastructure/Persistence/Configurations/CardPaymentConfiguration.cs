@@ -14,8 +14,8 @@ public sealed class CardPaymentConfiguration : IEntityTypeConfiguration<CardPaym
         // Aynı sipariş no ile iki kayıt olamaz; PayTR bildirimi bu alanla eşleştirilir.
         builder.HasIndex(payment => payment.MerchantOid).IsUnique();
 
-        builder.Property(payment => payment.RestaurantId).HasMaxLength(64).IsRequired();
-        builder.Property(payment => payment.BillId).HasMaxLength(64);
+        builder.Property(payment => payment.RestaurantId).HasMaxLength(32).IsRequired();
+        builder.Property(payment => payment.BillId).HasMaxLength(32);
         builder.Property(payment => payment.ItemIds).HasJsonStringListConversion();
         builder.Property(payment => payment.FailReason).HasMaxLength(500);
         builder.Property(payment => payment.ReturnPath).HasMaxLength(400).IsRequired();
