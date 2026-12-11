@@ -84,9 +84,22 @@ export default function SuperAdminSubscriptions() {
       return;
     }
 
-    const amountInput = window.prompt('Tahsil edilen tutar (TL; boş bırakılırsa ödeme kaydı oluşturulmaz, demo hesabı için 0 yazın):', '');
+    const amountInput = window.prompt('Tahsil edilen tutar (TL). Boş ya da 0: ödemesiz paket (en fazla 3 ay, gerekçe zorunlu):', '');
     const recordedAmount = amountInput ? Math.round(Number(amountInput) * 100) : null;
-    const note = window.prompt('Not (opsiyonel):', 'Havale ile tahsil edildi') ?? '';
+    if (recordedAmount != null && (!Number.isFinite(recordedAmount) || recordedAmount < 0)) {
+      toast.warning('Geçersiz tutar.');
+      return;
+    }
+    const isFree = !recordedAmount;
+    const note = window.prompt(
+      isFree ? 'Gerekçe (zorunlu, ör. "X firmasına demo"):' : 'Not (opsiyonel):',
+      isFree ? '' : 'Havale ile tahsil edildi',
+    );
+    if (note == null) return;
+    if (isFree && note.trim().length < 5) {
+      toast.warning('Ödemesiz paket için gerekçe yazmalısınız.');
+      return;
+    }
 
     try {
       await subscriptionsApi.extend(subscription.restaurantId, {
