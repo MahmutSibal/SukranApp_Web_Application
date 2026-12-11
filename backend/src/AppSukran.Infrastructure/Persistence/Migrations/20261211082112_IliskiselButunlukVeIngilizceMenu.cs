@@ -140,61 +140,71 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
                 table: "Campaigns",
                 column: "CreatedByUserId");
 
-            migrationBuilder.Sql("ALTER TABLE [BillingProfiles] WITH NOCHECK ADD CONSTRAINT [FK_BillingProfiles_Restaurants_RestaurantId] FOREIGN KEY ([RestaurantId]) REFERENCES [Restaurants] ([Id]) ON DELETE NO ACTION;");
+            migrationBuilder.Sql(@"
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.foreign_keys
+    WHERE name = N'FK_BillingProfiles_Restaurants_RestaurantId'
+      AND parent_object_id = OBJECT_ID(N'[dbo].[BillingProfiles]'))
+BEGIN
+    ALTER TABLE [BillingProfiles] WITH NOCHECK
+    ADD CONSTRAINT [FK_BillingProfiles_Restaurants_RestaurantId]
+    FOREIGN KEY ([RestaurantId]) REFERENCES [Restaurants] ([Id]) ON DELETE NO ACTION;
+END;");
 
-            migrationBuilder.Sql("ALTER TABLE [Campaigns] WITH NOCHECK ADD CONSTRAINT [FK_Campaigns_Users_CreatedByUserId] FOREIGN KEY ([CreatedByUserId]) REFERENCES [Users] ([Id]) ON DELETE SET NULL;");
+            migrationBuilder.Sql("IF OBJECT_ID(N'[dbo].[FK_Campaigns_Users_CreatedByUserId]', N'F') IS NULL ALTER TABLE [Campaigns] WITH NOCHECK ADD CONSTRAINT [FK_Campaigns_Users_CreatedByUserId] FOREIGN KEY ([CreatedByUserId]) REFERENCES [Users] ([Id]) ON DELETE SET NULL;");
 
-            migrationBuilder.Sql("ALTER TABLE [CardPayments] WITH NOCHECK ADD CONSTRAINT [FK_CardPayments_Orders_BillId] FOREIGN KEY ([BillId]) REFERENCES [Orders] ([Id]) ON DELETE SET NULL;");
+            migrationBuilder.Sql("IF OBJECT_ID(N'[dbo].[FK_CardPayments_Orders_BillId]', N'F') IS NULL ALTER TABLE [CardPayments] WITH NOCHECK ADD CONSTRAINT [FK_CardPayments_Orders_BillId] FOREIGN KEY ([BillId]) REFERENCES [Orders] ([Id]) ON DELETE SET NULL;");
 
-            migrationBuilder.Sql("ALTER TABLE [CardPayments] WITH NOCHECK ADD CONSTRAINT [FK_CardPayments_Restaurants_RestaurantId] FOREIGN KEY ([RestaurantId]) REFERENCES [Restaurants] ([Id]) ON DELETE NO ACTION;");
+            migrationBuilder.Sql("IF OBJECT_ID(N'[dbo].[FK_CardPayments_Restaurants_RestaurantId]', N'F') IS NULL ALTER TABLE [CardPayments] WITH NOCHECK ADD CONSTRAINT [FK_CardPayments_Restaurants_RestaurantId] FOREIGN KEY ([RestaurantId]) REFERENCES [Restaurants] ([Id]) ON DELETE NO ACTION;");
 
-            migrationBuilder.Sql("ALTER TABLE [Categories] WITH NOCHECK ADD CONSTRAINT [FK_Categories_Restaurants_RestaurantId] FOREIGN KEY ([RestaurantId]) REFERENCES [Restaurants] ([Id]) ON DELETE NO ACTION;");
+            migrationBuilder.Sql("IF OBJECT_ID(N'[dbo].[FK_Categories_Restaurants_RestaurantId]', N'F') IS NULL ALTER TABLE [Categories] WITH NOCHECK ADD CONSTRAINT [FK_Categories_Restaurants_RestaurantId] FOREIGN KEY ([RestaurantId]) REFERENCES [Restaurants] ([Id]) ON DELETE NO ACTION;");
 
-            migrationBuilder.Sql("ALTER TABLE [Complaints] WITH NOCHECK ADD CONSTRAINT [FK_Complaints_Restaurants_RestaurantId] FOREIGN KEY ([RestaurantId]) REFERENCES [Restaurants] ([Id]) ON DELETE NO ACTION;");
+            migrationBuilder.Sql("IF OBJECT_ID(N'[dbo].[FK_Complaints_Restaurants_RestaurantId]', N'F') IS NULL ALTER TABLE [Complaints] WITH NOCHECK ADD CONSTRAINT [FK_Complaints_Restaurants_RestaurantId] FOREIGN KEY ([RestaurantId]) REFERENCES [Restaurants] ([Id]) ON DELETE NO ACTION;");
 
-            migrationBuilder.Sql("ALTER TABLE [Events] WITH NOCHECK ADD CONSTRAINT [FK_Events_Restaurants_RestaurantId] FOREIGN KEY ([RestaurantId]) REFERENCES [Restaurants] ([Id]) ON DELETE NO ACTION;");
+            migrationBuilder.Sql("IF OBJECT_ID(N'[dbo].[FK_Events_Restaurants_RestaurantId]', N'F') IS NULL ALTER TABLE [Events] WITH NOCHECK ADD CONSTRAINT [FK_Events_Restaurants_RestaurantId] FOREIGN KEY ([RestaurantId]) REFERENCES [Restaurants] ([Id]) ON DELETE NO ACTION;");
 
-            migrationBuilder.Sql("ALTER TABLE [MenuItems] WITH NOCHECK ADD CONSTRAINT [FK_MenuItems_Restaurants_RestaurantId] FOREIGN KEY ([RestaurantId]) REFERENCES [Restaurants] ([Id]) ON DELETE NO ACTION;");
+            migrationBuilder.Sql("IF OBJECT_ID(N'[dbo].[FK_MenuItems_Restaurants_RestaurantId]', N'F') IS NULL ALTER TABLE [MenuItems] WITH NOCHECK ADD CONSTRAINT [FK_MenuItems_Restaurants_RestaurantId] FOREIGN KEY ([RestaurantId]) REFERENCES [Restaurants] ([Id]) ON DELETE NO ACTION;");
 
-            migrationBuilder.Sql("ALTER TABLE [Orders] WITH NOCHECK ADD CONSTRAINT [FK_Orders_Restaurants_RestaurantId] FOREIGN KEY ([RestaurantId]) REFERENCES [Restaurants] ([Id]) ON DELETE NO ACTION;");
+            migrationBuilder.Sql("IF OBJECT_ID(N'[dbo].[FK_Orders_Restaurants_RestaurantId]', N'F') IS NULL ALTER TABLE [Orders] WITH NOCHECK ADD CONSTRAINT [FK_Orders_Restaurants_RestaurantId] FOREIGN KEY ([RestaurantId]) REFERENCES [Restaurants] ([Id]) ON DELETE NO ACTION;");
 
-            migrationBuilder.Sql("ALTER TABLE [PasswordResetTokens] WITH NOCHECK ADD CONSTRAINT [FK_PasswordResetTokens_Users_UserId] FOREIGN KEY ([UserId]) REFERENCES [Users] ([Id]) ON DELETE CASCADE;");
+            migrationBuilder.Sql("IF OBJECT_ID(N'[dbo].[FK_PasswordResetTokens_Users_UserId]', N'F') IS NULL ALTER TABLE [PasswordResetTokens] WITH NOCHECK ADD CONSTRAINT [FK_PasswordResetTokens_Users_UserId] FOREIGN KEY ([UserId]) REFERENCES [Users] ([Id]) ON DELETE CASCADE;");
 
-            migrationBuilder.Sql("ALTER TABLE [RefreshTokens] WITH NOCHECK ADD CONSTRAINT [FK_RefreshTokens_Users_UserId] FOREIGN KEY ([UserId]) REFERENCES [Users] ([Id]) ON DELETE CASCADE;");
+            migrationBuilder.Sql("IF OBJECT_ID(N'[dbo].[FK_RefreshTokens_Users_UserId]', N'F') IS NULL ALTER TABLE [RefreshTokens] WITH NOCHECK ADD CONSTRAINT [FK_RefreshTokens_Users_UserId] FOREIGN KEY ([UserId]) REFERENCES [Users] ([Id]) ON DELETE CASCADE;");
 
-            migrationBuilder.Sql("ALTER TABLE [RefundRequests] WITH NOCHECK ADD CONSTRAINT [FK_RefundRequests_Restaurants_RestaurantId] FOREIGN KEY ([RestaurantId]) REFERENCES [Restaurants] ([Id]) ON DELETE NO ACTION;");
+            migrationBuilder.Sql("IF OBJECT_ID(N'[dbo].[FK_RefundRequests_Restaurants_RestaurantId]', N'F') IS NULL ALTER TABLE [RefundRequests] WITH NOCHECK ADD CONSTRAINT [FK_RefundRequests_Restaurants_RestaurantId] FOREIGN KEY ([RestaurantId]) REFERENCES [Restaurants] ([Id]) ON DELETE NO ACTION;");
 
-            migrationBuilder.Sql("ALTER TABLE [RefundRequests] WITH NOCHECK ADD CONSTRAINT [FK_RefundRequests_Users_ResolvedByUserId] FOREIGN KEY ([ResolvedByUserId]) REFERENCES [Users] ([Id]) ON DELETE SET NULL;");
+            migrationBuilder.Sql("IF OBJECT_ID(N'[dbo].[FK_RefundRequests_Users_ResolvedByUserId]', N'F') IS NULL ALTER TABLE [RefundRequests] WITH NOCHECK ADD CONSTRAINT [FK_RefundRequests_Users_ResolvedByUserId] FOREIGN KEY ([ResolvedByUserId]) REFERENCES [Users] ([Id]) ON DELETE SET NULL;");
 
-            migrationBuilder.Sql("ALTER TABLE [RestaurantPaymentSettings] WITH NOCHECK ADD CONSTRAINT [FK_RestaurantPaymentSettings_Restaurants_Id] FOREIGN KEY ([Id]) REFERENCES [Restaurants] ([Id]) ON DELETE NO ACTION;");
+            migrationBuilder.Sql("IF OBJECT_ID(N'[dbo].[FK_RestaurantPaymentSettings_Restaurants_Id]', N'F') IS NULL ALTER TABLE [RestaurantPaymentSettings] WITH NOCHECK ADD CONSTRAINT [FK_RestaurantPaymentSettings_Restaurants_Id] FOREIGN KEY ([Id]) REFERENCES [Restaurants] ([Id]) ON DELETE NO ACTION;");
 
-            migrationBuilder.Sql("ALTER TABLE [Restaurants] WITH NOCHECK ADD CONSTRAINT [FK_Restaurants_Users_OwnerId] FOREIGN KEY ([OwnerId]) REFERENCES [Users] ([Id]) ON DELETE NO ACTION;");
+            migrationBuilder.Sql("IF OBJECT_ID(N'[dbo].[FK_Restaurants_Users_OwnerId]', N'F') IS NULL ALTER TABLE [Restaurants] WITH NOCHECK ADD CONSTRAINT [FK_Restaurants_Users_OwnerId] FOREIGN KEY ([OwnerId]) REFERENCES [Users] ([Id]) ON DELETE NO ACTION;");
 
-            migrationBuilder.Sql("ALTER TABLE [Reviews] WITH NOCHECK ADD CONSTRAINT [FK_Reviews_Restaurants_RestaurantId] FOREIGN KEY ([RestaurantId]) REFERENCES [Restaurants] ([Id]) ON DELETE NO ACTION;");
+            migrationBuilder.Sql("IF OBJECT_ID(N'[dbo].[FK_Reviews_Restaurants_RestaurantId]', N'F') IS NULL ALTER TABLE [Reviews] WITH NOCHECK ADD CONSTRAINT [FK_Reviews_Restaurants_RestaurantId] FOREIGN KEY ([RestaurantId]) REFERENCES [Restaurants] ([Id]) ON DELETE NO ACTION;");
 
-            migrationBuilder.Sql("ALTER TABLE [SiteDesigns] WITH NOCHECK ADD CONSTRAINT [FK_SiteDesigns_Users_DraftUpdatedByUserId] FOREIGN KEY ([DraftUpdatedByUserId]) REFERENCES [Users] ([Id]) ON DELETE NO ACTION;");
+            migrationBuilder.Sql("IF OBJECT_ID(N'[dbo].[FK_SiteDesigns_Users_DraftUpdatedByUserId]', N'F') IS NULL ALTER TABLE [SiteDesigns] WITH NOCHECK ADD CONSTRAINT [FK_SiteDesigns_Users_DraftUpdatedByUserId] FOREIGN KEY ([DraftUpdatedByUserId]) REFERENCES [Users] ([Id]) ON DELETE NO ACTION;");
 
-            migrationBuilder.Sql("ALTER TABLE [SiteDesigns] WITH NOCHECK ADD CONSTRAINT [FK_SiteDesigns_Users_PendingSubmittedByUserId] FOREIGN KEY ([PendingSubmittedByUserId]) REFERENCES [Users] ([Id]) ON DELETE NO ACTION;");
+            migrationBuilder.Sql("IF OBJECT_ID(N'[dbo].[FK_SiteDesigns_Users_PendingSubmittedByUserId]', N'F') IS NULL ALTER TABLE [SiteDesigns] WITH NOCHECK ADD CONSTRAINT [FK_SiteDesigns_Users_PendingSubmittedByUserId] FOREIGN KEY ([PendingSubmittedByUserId]) REFERENCES [Users] ([Id]) ON DELETE NO ACTION;");
 
-            migrationBuilder.Sql("ALTER TABLE [SiteDesigns] WITH NOCHECK ADD CONSTRAINT [FK_SiteDesigns_Users_PublishedByUserId] FOREIGN KEY ([PublishedByUserId]) REFERENCES [Users] ([Id]) ON DELETE NO ACTION;");
+            migrationBuilder.Sql("IF OBJECT_ID(N'[dbo].[FK_SiteDesigns_Users_PublishedByUserId]', N'F') IS NULL ALTER TABLE [SiteDesigns] WITH NOCHECK ADD CONSTRAINT [FK_SiteDesigns_Users_PublishedByUserId] FOREIGN KEY ([PublishedByUserId]) REFERENCES [Users] ([Id]) ON DELETE NO ACTION;");
 
-            migrationBuilder.Sql("ALTER TABLE [SiteDesignVersions] WITH NOCHECK ADD CONSTRAINT [FK_SiteDesignVersions_Users_ApprovedByUserId] FOREIGN KEY ([ApprovedByUserId]) REFERENCES [Users] ([Id]) ON DELETE NO ACTION;");
+            migrationBuilder.Sql("IF OBJECT_ID(N'[dbo].[FK_SiteDesignVersions_Users_ApprovedByUserId]', N'F') IS NULL ALTER TABLE [SiteDesignVersions] WITH NOCHECK ADD CONSTRAINT [FK_SiteDesignVersions_Users_ApprovedByUserId] FOREIGN KEY ([ApprovedByUserId]) REFERENCES [Users] ([Id]) ON DELETE NO ACTION;");
 
-            migrationBuilder.Sql("ALTER TABLE [SiteDesignVersions] WITH NOCHECK ADD CONSTRAINT [FK_SiteDesignVersions_Users_SubmittedByUserId] FOREIGN KEY ([SubmittedByUserId]) REFERENCES [Users] ([Id]) ON DELETE NO ACTION;");
+            migrationBuilder.Sql("IF OBJECT_ID(N'[dbo].[FK_SiteDesignVersions_Users_SubmittedByUserId]', N'F') IS NULL ALTER TABLE [SiteDesignVersions] WITH NOCHECK ADD CONSTRAINT [FK_SiteDesignVersions_Users_SubmittedByUserId] FOREIGN KEY ([SubmittedByUserId]) REFERENCES [Users] ([Id]) ON DELETE NO ACTION;");
 
-            migrationBuilder.Sql("ALTER TABLE [SiteMediaItems] WITH NOCHECK ADD CONSTRAINT [FK_SiteMediaItems_Users_UploadedByUserId] FOREIGN KEY ([UploadedByUserId]) REFERENCES [Users] ([Id]) ON DELETE SET NULL;");
+            migrationBuilder.Sql("IF OBJECT_ID(N'[dbo].[FK_SiteMediaItems_Users_UploadedByUserId]', N'F') IS NULL ALTER TABLE [SiteMediaItems] WITH NOCHECK ADD CONSTRAINT [FK_SiteMediaItems_Users_UploadedByUserId] FOREIGN KEY ([UploadedByUserId]) REFERENCES [Users] ([Id]) ON DELETE SET NULL;");
 
-            migrationBuilder.Sql("ALTER TABLE [Subscriptions] WITH NOCHECK ADD CONSTRAINT [FK_Subscriptions_Restaurants_RestaurantId] FOREIGN KEY ([RestaurantId]) REFERENCES [Restaurants] ([Id]) ON DELETE NO ACTION;");
+            migrationBuilder.Sql("IF OBJECT_ID(N'[dbo].[FK_Subscriptions_Restaurants_RestaurantId]', N'F') IS NULL ALTER TABLE [Subscriptions] WITH NOCHECK ADD CONSTRAINT [FK_Subscriptions_Restaurants_RestaurantId] FOREIGN KEY ([RestaurantId]) REFERENCES [Restaurants] ([Id]) ON DELETE NO ACTION;");
 
-            migrationBuilder.Sql("ALTER TABLE [SupportRequests] WITH NOCHECK ADD CONSTRAINT [FK_SupportRequests_Restaurants_RestaurantId] FOREIGN KEY ([RestaurantId]) REFERENCES [Restaurants] ([Id]) ON DELETE NO ACTION;");
+            migrationBuilder.Sql("IF OBJECT_ID(N'[dbo].[FK_SupportRequests_Restaurants_RestaurantId]', N'F') IS NULL ALTER TABLE [SupportRequests] WITH NOCHECK ADD CONSTRAINT [FK_SupportRequests_Restaurants_RestaurantId] FOREIGN KEY ([RestaurantId]) REFERENCES [Restaurants] ([Id]) ON DELETE NO ACTION;");
 
-            migrationBuilder.Sql("ALTER TABLE [SupportRequests] WITH NOCHECK ADD CONSTRAINT [FK_SupportRequests_Users_CreatedByUserId] FOREIGN KEY ([CreatedByUserId]) REFERENCES [Users] ([Id]) ON DELETE SET NULL;");
+            migrationBuilder.Sql("IF OBJECT_ID(N'[dbo].[FK_SupportRequests_Users_CreatedByUserId]', N'F') IS NULL ALTER TABLE [SupportRequests] WITH NOCHECK ADD CONSTRAINT [FK_SupportRequests_Users_CreatedByUserId] FOREIGN KEY ([CreatedByUserId]) REFERENCES [Users] ([Id]) ON DELETE SET NULL;");
 
-            migrationBuilder.Sql("ALTER TABLE [Users] WITH NOCHECK ADD CONSTRAINT [FK_Users_Restaurants_RestaurantId] FOREIGN KEY ([RestaurantId]) REFERENCES [Restaurants] ([Id]) ON DELETE NO ACTION;");
+            migrationBuilder.Sql("IF OBJECT_ID(N'[dbo].[FK_Users_Restaurants_RestaurantId]', N'F') IS NULL ALTER TABLE [Users] WITH NOCHECK ADD CONSTRAINT [FK_Users_Restaurants_RestaurantId] FOREIGN KEY ([RestaurantId]) REFERENCES [Restaurants] ([Id]) ON DELETE NO ACTION;");
 
-            migrationBuilder.Sql("ALTER TABLE [WebPushSubscriptions] WITH NOCHECK ADD CONSTRAINT [FK_WebPushSubscriptions_Restaurants_RestaurantId] FOREIGN KEY ([RestaurantId]) REFERENCES [Restaurants] ([Id]) ON DELETE NO ACTION;");
+            migrationBuilder.Sql("IF OBJECT_ID(N'[dbo].[FK_WebPushSubscriptions_Restaurants_RestaurantId]', N'F') IS NULL ALTER TABLE [WebPushSubscriptions] WITH NOCHECK ADD CONSTRAINT [FK_WebPushSubscriptions_Restaurants_RestaurantId] FOREIGN KEY ([RestaurantId]) REFERENCES [Restaurants] ([Id]) ON DELETE NO ACTION;");
 
-            migrationBuilder.Sql("ALTER TABLE [WebPushSubscriptions] WITH NOCHECK ADD CONSTRAINT [FK_WebPushSubscriptions_Users_UserId] FOREIGN KEY ([UserId]) REFERENCES [Users] ([Id]) ON DELETE CASCADE;");
+            migrationBuilder.Sql("IF OBJECT_ID(N'[dbo].[FK_WebPushSubscriptions_Users_UserId]', N'F') IS NULL ALTER TABLE [WebPushSubscriptions] WITH NOCHECK ADD CONSTRAINT [FK_WebPushSubscriptions_Users_UserId] FOREIGN KEY ([UserId]) REFERENCES [Users] ([Id]) ON DELETE CASCADE;");
         }
 
         /// <inheritdoc />

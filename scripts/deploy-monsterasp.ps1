@@ -80,6 +80,9 @@ param(
 
     [switch]$SkipDeploy,
 
+    # Yedek backend'i derlemeden, göndermeden ve sağlık kontrolünden atlar.
+    [switch]$SkipBackup,
+
     # Sunucu açılmazsa (HTTP 500.30) hata ayrıntısını sunucudaki logs\stdout dosyasına yazdırır.
     # Sorun bulununca kapatın.
     [switch]$EnableStdoutLog
@@ -254,8 +257,10 @@ function Wait-Healthy([string]$apiHost, [string]$instance) {
 $script:profiles = @{}
 if (-not $SkipDeploy) {
     if (-not (Test-Path $msdeploy)) { throw "Web Deploy bulunamadı: $msdeploy" }
-    foreach ($pair in @(@('primary', $PrimaryProfile), @('backup', $BackupProfile), @('frontend', $FrontendProfile))) {
-        if ([string]::IsNullOrWhiteSpace($pair[1])) { throw "-$($pair[0]) profili verilmedi (-PrimaryProfile, -BackupProfile, -FrontendProfile)." }
+    $profilePairs = @(@('primary', $PrimaryProfile), @('frontend', $FrontendProfile))
+    if (-not $SkipBackup) { $profilePairs += ,@('backup', $BackupProfile) }
+    foreach ($pair in $profilePairs) {
+        if ([string]::IsNullOrWhiteSpace($pair[1])) { throw "-$($pair[0]) profili verilmedi (-PrimaryProfile, -FrontendProfile$(if(-not $SkipBackup){', -BackupProfile'}))." }
         $script:profiles[$pair[0]] = Read-PublishProfile $pair[1]
     }
     if ($MediaProfile) {
@@ -400,14 +405,23 @@ try {
     Write-Step 'Backend derleniyor (ana)'
     & (Join-Path $PSScriptRoot 'publish-monsterasp.ps1') -SiteHost $PrimaryHost -InstanceName 'primary' -OutputPath $primaryOut @commonArgs
 
+    if (-not $SkipBackup) {
     Write-Step 'Backend derleniyor (yedek)'
     $originalDb = $env:SUKRAN_DB_CONNECTION
     try {
-        if ($BackupDbConnection) { $env:SUKRAN_DB_CONNECTION = $BackupDbConnection }
+        $backupDb = $BackupDbConnection
+        if ([string]::IsNullOrWhiteSpace($backupDb)) {
+            $backupDb = [regex]::Replace($originalDb, '(?i)\b(db[^;,.\s]+)\.databaseasp\.net\b', '$1.public.databaseasp.net')
+        }
+        if ($backupDb -ne $originalDb) {
+            Write-Host "  Yedek DB adresi genel erişim adına çevrildi." -ForegroundColor Yellow
+        }
+        $env:SUKRAN_DB_CONNECTION = $backupDb
         & (Join-Path $PSScriptRoot 'publish-monsterasp.ps1') -SiteHost $BackupHost -InstanceName 'backup' -OutputPath $backupOut @commonArgs
     }
     finally {
         $env:SUKRAN_DB_CONNECTION = $originalDb
+    }
     }
 
     if ($Backup2Host) {
@@ -431,7 +445,10 @@ try {
         # Vite değerleri derleme anında koda gömer.
         $env:VITE_API_BASE_URL = "https://$PrimaryHost/api"
         # Sıra önemlidir: ana sunucu düşerse önce birinci, o da düşerse ikinci yedeğe geçilir.
-        $env:VITE_API_FALLBACK_URLS = (@("https://$BackupHost/api") + $(if ($Backup2Host) { @("https://$Backup2Host/api") } else { @() })) -join ','
+        $fallbackHosts = @()
+        if (-not $SkipBackup) { $fallbackHosts += "https://$BackupHost/api" }
+        if ($Backup2Host) { $fallbackHosts += "https://$Backup2Host/api" }
+        $env:VITE_API_FALLBACK_URLS = $fallbackHosts -join ','
         $env:VITE_PUBLIC_APP_URL = $PublicAppUrl
         & npm ci --no-audit --no-fund
         if ($LASTEXITCODE -ne 0) { throw 'npm ci başarısız.' }
@@ -483,7 +500,7 @@ try {
 
     # --- Yayın --------------------------------------------------------------
 
-    $total = 3 + $(if ($Backup2Host) { 1 } else { 0 }) + $(if ($SiteDomain -and -not $SkipCpanel) { 1 } else { 0 }) + $(if ($MediaHost) { 1 } else { 0 })
+    $total = 2 + $(if (-not $SkipBackup) { 1 } else { 0 }) + $(if ($Backup2Host) { 1 } else { 0 }) + $(if ($SiteDomain -and -not $SkipCpanel) { 1 } else { 0 }) + $(if ($MediaHost) { 1 } else { 0 })
     $step = 1
 
     # Görsel servisi ÖNCE: yeni backend'ler görsel adresi olarak onu verecek.
@@ -499,6 +516,7 @@ try {
         $step++
     }
 
+    if (-not $SkipBackup) {
     Write-Step "$step/$total Yedek backend -> $BackupHost"
     Publish-Folder $script:profiles['backup'] $backupOut
     try {
@@ -508,6 +526,7 @@ try {
         throw ("Yedek sağlıklı değil; ANA SUNUCUYA DOKUNULMADI. $($_.Exception.Message)`n" +
                "Veritabanı iç adı yedek sunucudan çözülmüyor olabilir: -BackupDbConnection ile " +
                "dbXXXXX.public.databaseasp.net adresli bir dize verin (bkz. DEPLOYMENT.md 4.1).")
+    }
     }
 
     if ($Backup2Host) {

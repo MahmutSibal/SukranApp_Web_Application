@@ -113,6 +113,9 @@ $vars = [ordered]@{
     # AllowedHosts yanlışsa her istek 400 döner — MonsterASP alan adı buraya yazılmalı.
     'AllowedHosts'                 = $SiteHost
 }
+if ($EnableStdoutLog) {
+    $vars['ASPNETCORE_DETAILEDERRORS'] = 'true'
+}
 
 # PayTR (kartla ödeme). Üç anahtar da tanımlıysa açılır; yoksa kart ödemesi kapalı kalır.
 # Anahtarlar PayTR Mağaza Paneli > Destek & Kurulum > Entegrasyon Bilgileri sayfasındadır.
