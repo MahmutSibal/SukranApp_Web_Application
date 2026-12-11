@@ -64,6 +64,17 @@ export default function SuperAdminSubscriptions() {
   }, [subscriptions]);
 
   const handleExtend = async (subscription) => {
+    const planCodes = { bronz: SubscriptionPlan.Lite, silver: SubscriptionPlan.Pro, gold: SubscriptionPlan.Business, kurumsal: SubscriptionPlan.Enterprise };
+    const currentCode =
+      Object.keys(planCodes).find((code) => planCodes[code] === subscription.plan) ?? 'silver';
+    const planInput = window.prompt('Paket (bronz, silver, gold, kurumsal):', currentCode);
+    if (!planInput) return;
+    const plan = planCodes[planInput.trim().toLocaleLowerCase('tr-TR')];
+    if (!plan) {
+      toast.warning('Geçersiz paket. bronz, silver, gold veya kurumsal yazın.');
+      return;
+    }
+
     const monthsInput = window.prompt('Kaç ay uzatılsın?', '1');
     if (!monthsInput) return;
 
@@ -73,13 +84,13 @@ export default function SuperAdminSubscriptions() {
       return;
     }
 
-    const amountInput = window.prompt('Tahsil edilen tutar (TL, boş bırakılırsa ödeme kaydı oluşturulmaz):', '');
+    const amountInput = window.prompt('Tahsil edilen tutar (TL; boş bırakılırsa ödeme kaydı oluşturulmaz, demo hesabı için 0 yazın):', '');
     const recordedAmount = amountInput ? Math.round(Number(amountInput) * 100) : null;
     const note = window.prompt('Not (opsiyonel):', 'Havale ile tahsil edildi') ?? '';
 
     try {
       await subscriptionsApi.extend(subscription.restaurantId, {
-        plan: subscription.plan === SubscriptionPlan.Trial ? SubscriptionPlan.Standard : subscription.plan,
+        plan,
         months,
         recordedAmount,
         note,
