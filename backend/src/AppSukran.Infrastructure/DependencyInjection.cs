@@ -110,6 +110,7 @@ public static class DependencyInjection
         services.AddSingleton<AppSukran.Application.Abstractions.Maintenance.IServerShutdownState,
             Maintenance.ServerShutdownState>();
         services.AddHttpClient<IPosBridgeService, HttpPosBridgeService>();
+        services.AddHttpClient<IMenuPhotoReader, GeminiMenuPhotoReader>(client => client.Timeout = TimeSpan.FromSeconds(90));
 
         // Kartla ödeme yalnızca PayTR üzerinden alınır (Direkt API). Kart bilgisi sunucumuza
         // hiç gelmez: tarayıcı doğrudan PayTR'ye gönderir, sonuç bildirim ucuna (callback) gelir.

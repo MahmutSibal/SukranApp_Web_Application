@@ -333,6 +333,8 @@ if ([string]::IsNullOrWhiteSpace($env:SUKRAN_DB_CONNECTION) -or [string]::IsNull
         'SUKRAN_REDIS_CONNECTION'     = 'SUKRAN_REDIS_CONNECTION'
         'SUKRAN_VAPID_PUBLIC_KEY'     = 'SUKRAN_VAPID_PUBLIC_KEY'
         'SUKRAN_VAPID_PRIVATE_KEY'    = 'SUKRAN_VAPID_PRIVATE_KEY'
+        'SUKRAN_GEMINI_API_KEY'       = 'SUKRAN_GEMINI_API_KEY'
+        'SUKRAN_GEMINI_MODEL'         = 'SUKRAN_GEMINI_MODEL'
     }
     foreach ($envName in $turnstileMap.Keys) {
         $liveName = $turnstileMap[$envName]

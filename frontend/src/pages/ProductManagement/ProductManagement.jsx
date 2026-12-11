@@ -102,6 +102,15 @@ ingredientPrices: product.ingredientPrices,
           </p>
         </div>
 
+        <div className="flex flex-col sm:flex-row gap-sm">
+        <button
+          type="button"
+          onClick={() => navigate('/admin/products/photo')}
+          className="border border-outline-variant text-on-background px-6 py-3 rounded-lg font-label-md text-label-md hover:bg-surface-container transition-colors flex items-center gap-2 justify-center"
+        >
+          <span className="material-symbols-outlined">photo_camera</span>
+          Fotoğraftan Ekle
+        </button>
         <button
           type="button"
           onClick={() => navigate('/admin/products/add')}
@@ -110,6 +119,7 @@ ingredientPrices: product.ingredientPrices,
           <span className="material-symbols-outlined">add</span>
           Yeni Ürün Ekle
         </button>
+        </div>
       </section>
 
       <section className="bg-surface-container-lowest border border-outline-variant rounded-xl p-md ambient-shadow">

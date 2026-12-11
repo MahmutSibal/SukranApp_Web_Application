@@ -48,6 +48,9 @@ public enum SubscriptionFeature
 
     /// <summary>Sakin saat indirimi. Bronz pakette kapalıdır.</summary>
     QuietHourDiscount,
+
+    /// <summary>Fotoğraftan ürün girişi (yapay zekâ). Yalnızca Gold ve Kurumsal paketlerde açıktır.</summary>
+    MenuPhotoImport,
 }
 
 /// <summary>Abonelik gerektiren bir işlem, geçerli abonelik olmadan denendiğinde fırlatılır.</summary>

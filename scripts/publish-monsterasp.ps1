@@ -148,6 +148,14 @@ if (-not [string]::IsNullOrWhiteSpace($turnstileSite) -and -not [string]::IsNull
     $vars['SUKRAN_TURNSTILE_SECRET']  = $turnstileSecret.Trim()
 }
 
+# Fotoğraftan ürün girişi (Google Gemini). Anahtar tanımlıysa açılır; yoksa özellik kapalı kalır.
+$geminiModel = [Environment]::GetEnvironmentVariable('SUKRAN_GEMINI_MODEL')
+if (-not [string]::IsNullOrWhiteSpace($geminiModel)) { $vars['SUKRAN_GEMINI_MODEL'] = $geminiModel.Trim() }
+$geminiKey = [Environment]::GetEnvironmentVariable('SUKRAN_GEMINI_API_KEY')
+if (-not [string]::IsNullOrWhiteSpace($geminiKey)) {
+    $vars['SUKRAN_GEMINI_API_KEY'] = $geminiKey.Trim()
+}
+
 # Görsel depolama (Cloudflare R2). Dördü de tanımlıysa yeni görseller R2'ye yüklenir.
 # SUKRAN_R2_PUBLIC_URL isteğe bağlı: R2'ye bağlı özel alan adı (ör. https://img.sukranapp.com).
 # Boşsa ya da "-" ise görseller backend üzerinden sunulur. r2.dev adresi Türkiye'de engelli: VERMEYİN.

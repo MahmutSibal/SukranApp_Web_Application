@@ -39,6 +39,7 @@ import AdminDashboard from '../pages/AdminDashboard/AdminDashboardDesign.jsx';
 import AdminCategories from '../pages/AdminCategories/AdminCategories.jsx';
 import ProductManagement from '../pages/ProductManagement/ProductManagement.jsx';
 import AddProduct from '../pages/AddProduct/AddProduct.jsx';
+import MenuPhotoImport from '../pages/MenuPhotoImport/MenuPhotoImport.jsx';
 import AdminActiveOrders from '../pages/AdminActiveOrders/AdminActiveOrders.jsx';
 import AdminTables from '../pages/AdminTables/AdminTables.jsx';
 import AdminPersonels from '../pages/AdminPersonels/AdminPersonels.jsx';
@@ -241,6 +242,11 @@ export default function AppRouter() {
           <Route
             path="products/add"
             element={<AddProduct />}
+          />
+
+          <Route
+            path="products/photo"
+            element={<MenuPhotoImport />}
           />
 
           <Route

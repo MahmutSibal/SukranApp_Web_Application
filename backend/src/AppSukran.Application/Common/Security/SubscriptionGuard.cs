@@ -36,10 +36,11 @@ public sealed class SubscriptionGuard(IUnitOfWork unitOfWork, ICurrentUserServic
         }
 
         var definition = PlanCatalog.Get(subscription.Plan);
-        if (!Allows(definition.Features, feature))
+        if (!Allows(definition, feature))
         {
-            throw new SubscriptionRequiredException(
-                $"Bu özellik {definition.DisplayName} paketinde bulunmuyor. Paketinizi yükselterek kullanabilirsiniz.");
+            throw new SubscriptionRequiredException(feature == SubscriptionFeature.MenuPhotoImport
+                ? $"Fotoğraftan ürün girişi Gold ve Kurumsal paketlerde bulunuyor. {definition.DisplayName} paketinizi yükselterek kullanabilirsiniz."
+                : $"Bu özellik {definition.DisplayName} paketinde bulunmuyor. Paketinizi yükselterek kullanabilirsiniz.");
         }
     }
 
@@ -48,13 +49,18 @@ public sealed class SubscriptionGuard(IUnitOfWork unitOfWork, ICurrentUserServic
         try
         {
             var subscription = await LoadActiveAsync(restaurantId, cancellationToken);
-            return subscription is null || Allows(PlanCatalog.Get(subscription.Plan).Features, feature);
+            return subscription is null || Allows(PlanCatalog.Get(subscription.Plan), feature);
         }
         catch (SubscriptionRequiredException)
         {
             return false;
         }
     }
+
+    private static bool Allows(PlanDefinition definition, SubscriptionFeature feature) => Allows(definition.Features, feature)
+        // Fotoğraftan ürün girişi her çağrıda ücretli yapay zekâ kullanır; yalnızca üst paketlerde açıktır.
+        && (feature != SubscriptionFeature.MenuPhotoImport
+            || definition.Plan is SubscriptionPlan.Business or SubscriptionPlan.Enterprise);
 
     private static bool Allows(PlanFeatures features, SubscriptionFeature feature) => feature switch
     {

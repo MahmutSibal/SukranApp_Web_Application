@@ -128,6 +128,9 @@ builder.Services.AddRateLimiter(options =>
     // sitenin tamamı için değil, oturum/IP başına.
     options.AddPolicy("payments-write", httpContext => ClientLimiter(httpContext, 20, TimeSpan.FromMinutes(1)));
 
+    // Fotoğraftan menü okuma: her istek ücretli bir yapay zekâ çağrısıdır, oturum başına dar tutulur.
+    options.AddPolicy("menu-photo", httpContext => ClientLimiter(httpContext, 10, TimeSpan.FromMinutes(10)));
+
 
     // Telefon doğrulama. Eskiden TÜM SİTE için tek bir sayaçtı (10 dk'da 10 istek):
     // birkaç kişinin denemesi herkesi 429 ile kilitliyordu. Artık IP başına ve
