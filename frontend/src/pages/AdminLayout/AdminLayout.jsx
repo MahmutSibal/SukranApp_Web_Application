@@ -4,11 +4,12 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import PushToggle from '../../components/PushToggle.jsx';
 import { StaffRealtimeProvider } from '../../context/StaffRealtimeContext.jsx';
 import PlanLocked from '../../components/PlanLocked.jsx';
-import { subscriptionsApi } from '../../api/subscriptions.js';
+import { SubscriptionPlan, subscriptionsApi } from '../../api/subscriptions.js';
 import './AdminLayout.css';
 
 /** Paket özelliği -> kilitli sayfanın başlığı. */
 const FEATURE_TITLES = {
+  goldMap: 'SmartMap ve Şükran Live',
   hasDetailedReports: 'Detaylı raporlama',
   hasEvents: 'Etkinlik panosu',
   hasCardPayments: 'Masadan kartla ödeme',
@@ -28,6 +29,7 @@ const menuGroups = [
   ] },
   { icon: 'table_restaurant', label: 'Salon ve Ekip', tabs: [
     ['table_restaurant', 'Masalar', '/admin/tables'],
+    ['table_restaurant', 'SmartMap', '/admin/smart-map', 'goldMap'],
     ['badge', 'Personeller', '/admin/staff'],
   ] },
   { icon: 'assessment', label: 'Raporlar ve Ödemeler', tabs: [
@@ -155,6 +157,8 @@ export default function AdminLayout() {
             (plans ?? []).filter((p) => p.features?.[key] && !p.isQuoteOnly).map((p) => p.displayName),
           ]),
         );
+        if (subscription.plan !== SubscriptionPlan.Business) locked.add('goldMap');
+        plansWith.goldMap = ['Gold'];
         setPlan({ locked, plansWith });
       })
       .catch(() => {});

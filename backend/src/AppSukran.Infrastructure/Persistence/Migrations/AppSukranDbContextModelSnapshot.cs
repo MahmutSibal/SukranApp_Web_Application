@@ -1300,6 +1300,25 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
                     b.ToTable("SiteMediaItems", (string)null);
                 });
 
+            modelBuilder.Entity("AppSukran.Domain.Entities.SmartFloor", b =>
+                {
+                    b.Property<string>("RestaurantId")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("LayoutJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("RestaurantId");
+
+                    b.ToTable("SmartFloors");
+                });
+
             modelBuilder.Entity("AppSukran.Domain.Entities.Subscription", b =>
                 {
                     b.Property<string>("Id")
@@ -1687,8 +1706,14 @@ namespace AppSukran.Infrastructure.Persistence.Migrations
                             b1.Property<int>("PaymentStatus")
                                 .HasColumnType("int");
 
+                            b1.Property<DateTime?>("PickedUpAt")
+                                .HasColumnType("datetime2");
+
                             b1.Property<long>("Price")
                                 .HasColumnType("bigint");
+
+                            b1.Property<DateTime?>("ReadyAt")
+                                .HasColumnType("datetime2");
 
                             b1.Property<string>("SourceOrderItemId")
                                 .HasMaxLength(32)

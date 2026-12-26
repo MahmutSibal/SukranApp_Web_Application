@@ -41,12 +41,15 @@ import ProductManagement from '../pages/ProductManagement/ProductManagement.jsx'
 import AddProduct from '../pages/AddProduct/AddProduct.jsx';
 import MenuPhotoImport from '../pages/MenuPhotoImport/MenuPhotoImport.jsx';
 import AdminActiveOrders from '../pages/AdminActiveOrders/AdminActiveOrders.jsx';
+import { lazy, Suspense } from 'react';
 import AdminTables from '../pages/AdminTables/AdminTables.jsx';
 import AdminPersonels from '../pages/AdminPersonels/AdminPersonels.jsx';
 import AdminOrderHistory from '../pages/AdminOrderHistory/AdminOrderHistory.jsx';
 import AdminDailyReports from '../pages/AdminDailyReports/AdminDailyReports.jsx';
 import AdminTransactions from '../pages/AdminTransactions/AdminTransactions.jsx';
 import BusinessProfile from '../pages/BusinessProfile/BusinessProfile.jsx';
+const SmartMap = lazy(() => import('../pages/SmartMap/SmartMap.jsx'));
+const smartMapPage = <Suspense fallback={null}><SmartMap /></Suspense>;
 import AdminDiscounts from '../pages/AdminDiscounts/AdminDiscounts.jsx';
 import AdminEvents from '../pages/AdminEvents/AdminEvents.jsx';
 import AdminSubscription from '../pages/AdminSubscription/AdminSubscription.jsx';
@@ -259,6 +262,7 @@ export default function AppRouter() {
             element={<AdminActiveOrders />}
           />
 
+          <Route path="smart-map" element={smartMapPage} />
           <Route
             path="tables"
             element={<AdminTables />}
@@ -344,6 +348,7 @@ export default function AppRouter() {
             element={<KitchenPanel />}
           />
 
+          <Route path="smart-map" element={smartMapPage} />
           <Route
             path="tables"
             element={<KitchenTables />}

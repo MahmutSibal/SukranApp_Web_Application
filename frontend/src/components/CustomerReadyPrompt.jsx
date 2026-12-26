@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  currentSubscription,
   enablePush,
   fetchPushConfig,
   isPushSupported,
@@ -32,9 +31,8 @@ export default function CustomerReadyPrompt({ sessionKey }) {
         return;
       }
       if (permissionState() === 'denied') return;
-      const subscription = permissionState() === 'granted' ? await currentSubscription() : null;
-      if (cancelled) return;
-      setMode(subscription ? 'hidden' : 'ask');
+      // A browser subscription may still belong to a previous table session.
+      setMode('ask');
     })();
     return () => {
       cancelled = true;
@@ -52,7 +50,10 @@ export default function CustomerReadyPrompt({ sessionKey }) {
     setBusy(true);
     try {
       const result = await enablePush('customer');
-      if (result === 'granted') setMode('done');
+      if (result === 'granted') {
+        sessionStorage.setItem(dismissKey, '1');
+        setMode('done');
+      }
       else if (result === 'install-required') setMode('install');
       else if (result === 'denied') setMode('denied');
       else setMode('hidden');

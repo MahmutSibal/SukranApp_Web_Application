@@ -121,6 +121,10 @@ public sealed class WebPushDispatchWorker(
         using var scope = scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppSukranDbContext>();
 
+        // Re-check on dispatch so an old phone subscription cannot outlive Gold.
+        if (notification.TableNo.HasValue && notification.Tag.StartsWith("ready-", StringComparison.Ordinal)
+            && !await db.HasGoldAsync(notification.RestaurantId, cancellationToken)) return;
+
         if (notification.InApp)
         {
             try

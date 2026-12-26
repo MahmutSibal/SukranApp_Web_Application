@@ -367,7 +367,7 @@ function Home() {
               )}
 
               <ul className="home-price-card__features">
-                {(plan.bullets ?? []).map((feature) => (
+                {[...(plan.bullets ?? []).filter(item => plan.plan !== 5 || !item.includes('Gold paketteki her şey')), ...(plan.plan === 4 ? ['SmartMap ve Şükran Live'] : [])].map((feature) => (
                   <li key={feature}>
                     <span className="material-symbols-outlined">check</span>
                     <span>{tx(feature)}</span>

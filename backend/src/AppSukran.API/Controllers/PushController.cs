@@ -57,6 +57,7 @@ public sealed class PushController(
         string? tableSessionId = null;
         if (isCustomer)
         {
+            if (!await db.HasGoldAsync(restaurantId, HttpContext.RequestAborted)) return Forbid();
             tableNo = currentUser.TableNo;
             tableSessionId = User.FindFirstValue("tableSessionId");
             if (tableNo is null || string.IsNullOrWhiteSpace(tableSessionId)) return Forbid();

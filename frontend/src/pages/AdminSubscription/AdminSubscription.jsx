@@ -312,6 +312,7 @@ export default function AdminSubscription() {
                   <PlanFeature ok={plan.features.hasCardPayments !== false}>Masadan kartla ödeme ve hesap bölüşme</PlanFeature>
                   <PlanFeature ok={plan.features.hasQuietHourDiscount !== false}>Sakin saat indirimi</PlanFeature>
                   <PlanFeature ok={plan.features.hasDetailedReports}>Detaylı raporlama</PlanFeature>
+                  <PlanFeature ok={plan.plan === 4}>SmartMap ve Şükran Live (yalnız Gold)</PlanFeature>
                   <PlanFeature ok={plan.features.hasEvents}>Etkinlik panosu</PlanFeature>
                   {plan.allowsTrial && (
                     <PlanFeature ok>{plan.trialDays} gün ücretsiz deneme</PlanFeature>

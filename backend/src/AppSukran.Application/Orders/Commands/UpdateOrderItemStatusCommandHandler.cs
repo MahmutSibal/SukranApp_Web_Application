@@ -29,6 +29,11 @@ public sealed class UpdateOrderItemStatusCommandHandler(IUnitOfWork unitOfWork, 
         }
 
         var becameReady = request.Status == OrderItemStatus.Ready && item.Status != OrderItemStatus.Ready;
+        if (becameReady || (int)request.Status < (int)OrderItemStatus.Ready)
+        {
+            item.PickedUpAt = null;
+            item.ReadyAt = becameReady ? DateTime.UtcNow : null;
+        }
         item.Status = request.Status;
         await repository.ReplaceAsync(order, cancellationToken);
         await orderRealtimePublisher.PublishOrderUpdatedAsync(order, cancellationToken);

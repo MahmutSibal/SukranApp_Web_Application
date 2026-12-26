@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { getCustomerSession, setCustomerSession, isSessionValid } from '../../api/customerClient.js';
+import { customerApi, getCustomerSession, setCustomerSession, isSessionValid } from '../../api/customerClient.js';
 import { useOrderRealtime } from '../../hooks/useOrderRealtime.js';
 import {
   qrSessionApi,
@@ -17,7 +17,7 @@ import { OrderSessionStatus, OrderItemStatus, PaymentStatus, ORDER_ITEM_STATUS_L
 import { RefundMethod } from '../../api/refunds.js';
 import { toPage, MAX_PAGE_SIZE } from '../../api/pagination.js';
 import PayTrBadge from '../../components/PayTrBadge.jsx';
-import CustomerReadyPrompt from '../../components/CustomerReadyPrompt.jsx';
+const Live = lazy(() => import('../SmartMap/Live.jsx'));
 import { discountsApi, applyDiscount } from '../../api/discounts.js';
 import { CardPaymentStatus, waitForCardPayment, readPaymentReturnParams, clearPaymentReturnParams, currentReturnPath, toPaymentUrl } from '../../api/paytr.js';
 import LOGO from '../../assets/img/sukranapp.webp';
@@ -243,6 +243,32 @@ export default function CustomerMenu() {
   });
 
   const menuById = useMemo(() => new Map(menuItems.map((item) => [item.id, item])), [menuItems]);
+  const [liveResult, setLiveResult] = useState(null);
+  const sessionKey = session?.tableSessionId;
+  const showLive = Boolean(sessionKey && orders.length && (screen === 'orders' || screen === 'bill'));
+  const live = showLive && liveResult?.sessionKey === sessionKey ? liveResult.data : null;
+  useEffect(() => {
+    if (!showLive) {
+      const reset = setTimeout(() => setLiveResult(null), 0);
+      return () => clearTimeout(reset);
+    }
+    let cancelled = false;
+    let timer;
+    const check = async () => {
+      try {
+        const data = await customerApi.get('/smart/live');
+        if (!cancelled) {
+          setLiveResult({ sessionKey, data });
+          if (data) timer = setTimeout(check, 60000);
+        }
+      } catch {
+        if (!cancelled) setLiveResult(null);
+      }
+    };
+    check();
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [sessionKey, showLive, orders]);
+
   const cartCount = cart.reduce((sum, line) => sum + line.qty, 0);
   // Sunucuyla aynı: indirim her bir ürünün (ekstralar dahil) birim fiyatına uygulanır.
   const cartTotal = cart.reduce((sum, line) => sum + applyDiscount(line.basePrice + line.extrasPrice, discountPercent) * line.qty, 0);
@@ -423,7 +449,10 @@ export default function CustomerMenu() {
           header={header(tx('Siparişlerim'))}
           orders={orders}
           loaded={ordersLoaded}
-          menuById={menuById}
+          live={live}
+          onMenu={() => go('menu')}
+          onWaiter={() => callWaiter()}
+          tableNo={tableNo}
           onRepeat={repeatOrder}
           onBill={() => go('bill')}
           sessionKey={session?.tableSessionId ?? ''}
@@ -440,6 +469,7 @@ export default function CustomerMenu() {
           ordersLoaded={ordersLoaded}
           paymentReturn={paymentReturn}
           onCallWaiter={() => callWaiter(WaiterCallReason.Bill)}
+          onMenu={live ? () => go('menu') : null}
           onPaid={loadOrders}
         />
       )}
@@ -1172,7 +1202,7 @@ const TRACK_STEPS = [
   { label: 'Masaya Teslim Edildi', reached: (stage) => stage >= OrderItemStatus.Delivered },
 ];
 
-function OrdersScreen({ header, orders, loaded, menuById, onRepeat, onBill, sessionKey }) {
+function OrdersScreen({ header, orders, loaded, onRepeat, onBill, sessionKey, live, tableNo, onWaiter, onMenu }) {
   const { tx } = useMenuLang();
   const sorted = useMemo(() => [...orders].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)), [orders]);
 
@@ -1180,7 +1210,11 @@ function OrdersScreen({ header, orders, loaded, menuById, onRepeat, onBill, sess
     <div className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-th-bg">
       {header}
       <div className="hide-scrollbar flex-1 space-y-3 overflow-y-auto p-3 pb-8">
-        {loaded && sorted.some((order) => orderStage(order) < OrderItemStatus.Ready) && <CustomerReadyPrompt sessionKey={sessionKey} />}
+        {loaded && live && sorted.length > 0 && (
+          <Suspense fallback={null}>
+            <Live {...{live, tableNo, onWaiter, onMenu, onBill, sessionKey, orders}} />
+          </Suspense>
+        )}
         {!loaded ? (
           <p className="p-6 text-center text-sm text-th-muted">{tx('Yükleniyor...')}</p>
         ) : sorted.length === 0 ? (
@@ -1188,7 +1222,6 @@ function OrdersScreen({ header, orders, loaded, menuById, onRepeat, onBill, sess
         ) : (
           sorted.map((order) => {
             const stage = orderStage(order);
-            const prep = Math.max(0, ...(order.items ?? []).map((item) => menuById.get(item.menuItemId)?.averagePreparationTime ?? 0));
             const time = new Date(order.createdAt).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
             return (
               <Card key={order.id} className="space-y-3">
@@ -1197,7 +1230,6 @@ function OrdersScreen({ header, orders, loaded, menuById, onRepeat, onBill, sess
                     <p className="font-['Montserrat',sans-serif] text-xs font-bold text-th-text">{tx('Sipariş #{id}', { id: order.id.slice(-6).toUpperCase() })}</p>
                     <p className="text-[10px] text-th-muted">
                       {time}
-                      {prep > 0 && stage < OrderItemStatus.Ready ? tx(' • Tahmini süre ~{n} dk', { n: prep }) : ''}
                     </p>
                   </div>
                   <span
@@ -1213,7 +1245,7 @@ function OrdersScreen({ header, orders, loaded, menuById, onRepeat, onBill, sess
                   </span>
                 </div>
 
-                <ol className="grid grid-cols-4 gap-1">
+                {live && <ol className="grid grid-cols-4 gap-1">
                   {TRACK_STEPS.map((step) => {
                     const reached = step.reached(stage);
                     return (
@@ -1223,7 +1255,7 @@ function OrdersScreen({ header, orders, loaded, menuById, onRepeat, onBill, sess
                       </li>
                     );
                   })}
-                </ol>
+                </ol>}
 
                 <ul className="space-y-1 border-t border-th-line/50 pt-2">
                   {(order.items ?? []).map((item) => (
@@ -1232,7 +1264,7 @@ function OrdersScreen({ header, orders, loaded, menuById, onRepeat, onBill, sess
                         {item.name}
                         {item.extras?.length > 0 && <span className="block text-[10px] text-th-brand">+ {item.extras.join(', ')}</span>}
                       </span>
-                      <span className="shrink-0 text-[10px] text-th-muted">{tx(ORDER_ITEM_STATUS_LABEL[item.status])}</span>
+                      <span className="shrink-0 text-[10px] text-th-muted">{tx(item.status === 4 && live?.picked.includes(item.orderItemId) ? 'Garson getiriyor' : ORDER_ITEM_STATUS_LABEL[item.status])}</span>
                       <span className="w-16 shrink-0 text-right font-semibold">{formatKurus(item.price)}</span>
                     </li>
                   ))}
@@ -1262,7 +1294,7 @@ function OrdersScreen({ header, orders, loaded, menuById, onRepeat, onBill, sess
 
 // --- Hesap ve ödeme ---------------------------------------------------------------
 
-function BillScreen({ header, session, restaurantId, tableNo, orders, ordersLoaded, paymentReturn, onCallWaiter, onPaid }) {
+function BillScreen({ header, session, restaurantId, tableNo, orders, ordersLoaded, paymentReturn, onCallWaiter, onPaid, onMenu }) {
   const { tx } = useMenuLang();
   const [bill, setBill] = useState(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -1629,7 +1661,10 @@ function BillScreen({ header, session, restaurantId, tableNo, orders, ordersLoad
   return (
     <div className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-th-bg">
       {header}
-      <div className="hide-scrollbar flex-1 overflow-y-auto p-3 pb-8">{body}</div>
+      <div className="hide-scrollbar flex-1 overflow-y-auto p-3 pb-8">
+        {onMenu && !paid && !checkingPayment && <button type="button" disabled={isProcessing} onClick={onMenu} className="mb-3 w-full rounded-xl border border-th-brand bg-white p-3 text-sm font-bold text-th-brand">{tx('Ödemeden önce ek sipariş ver')}</button>}
+        {body}
+      </div>
     </div>
   );
 }

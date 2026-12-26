@@ -16,6 +16,7 @@ public sealed class AppSukranDbContext : DbContext
         }
     }
 
+    public DbSet<SmartFloor> SmartFloors => Set<SmartFloor>();
     public DbSet<User> Users => Set<User>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<WebPushSubscription> WebPushSubscriptions => Set<WebPushSubscription>();

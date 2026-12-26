@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { api } from '../../api/client.js';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import PushToggle from '../../components/PushToggle.jsx';
@@ -8,12 +9,13 @@ import '../KitchenLayout/KitchenLayout.css';
 const menuItems = [
   ['notifications_active', 'Aktif Siparişler', '/kitchen/orders/active'],
   ['table_restaurant', 'Masalar', '/kitchen/tables'],
+  ['table_restaurant', 'SmartMap', '/kitchen/smart-map'],
   ['inventory_2', 'Ürünler', '/kitchen/products'],
   ['history', 'Sipariş Geçmişi', '/kitchen/order-history'],
   ['support_agent', 'Destek', '/kitchen/support'],
 ];
 
-function SidebarMenu({ onNavigate }) {
+function SidebarMenu({ onNavigate, gold }) {
   return (
     <>
       <Link
@@ -29,7 +31,7 @@ function SidebarMenu({ onNavigate }) {
       </Link>
 
       <nav className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col gap-sm px-md custom-sidebar-scroll">
-        {menuItems.map(([icon, label, path]) => (
+        {menuItems.filter(([, , path]) => gold || path !== '/kitchen/smart-map').map(([icon, label, path]) => (
           <NavLink
             key={label}
             to={path}
@@ -63,7 +65,13 @@ function SidebarMenu({ onNavigate }) {
 }
 
 export default function KitchenLayout() {
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
+  const [gold, setGold] = useState(false);
+  useEffect(() => {
+    let active = true;
+    api.get('/smart/access').then(result => { if (active) setGold(result.gold); }).catch(() => {});
+    return () => { active = false; };
+  }, [user?.restaurantId]);
   const navigate = useNavigate();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -85,7 +93,7 @@ export default function KitchenLayout() {
     <StaffRealtimeProvider ordersPath="/kitchen/orders/active">
     <div className="bg-background text-on-background font-body-md antialiased overflow-x-hidden min-h-screen flex">
       <aside className="bg-surface border-r border-outline-variant shadow-sm fixed left-0 top-0 h-screen w-[280px] z-50 hidden lg:flex flex-col">
-        <SidebarMenu />
+        <SidebarMenu gold={gold} />
       </aside>
 
       {isSidebarOpen && (
@@ -98,7 +106,7 @@ export default function KitchenLayout() {
           />
 
           <aside className="absolute left-0 top-0 h-full w-[280px] bg-surface border-r border-outline-variant shadow-sm flex flex-col">
-            <SidebarMenu onNavigate={closeSidebar} />
+            <SidebarMenu gold={gold} onNavigate={closeSidebar} />
           </aside>
         </div>
       )}

@@ -215,7 +215,7 @@ export function StaffRealtimeProvider({ ordersPath, children }) {
     return () => listenersRef.current.delete(listener);
   }, []);
 
-  const value = useMemo(() => ({ status, subscribe }), [status, subscribe]);
+  const value = useMemo(() => ({ status, subscribe, calls, dismissCall }), [status, subscribe, calls, dismissCall]);
 
   return (
     <StaffRealtimeContext.Provider value={value}>
