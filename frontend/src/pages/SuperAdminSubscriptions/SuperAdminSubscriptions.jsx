@@ -33,7 +33,6 @@ export default function SuperAdminSubscriptions() {
     });
 
   useEffect(() => {
-    setIsLoading(true);
     load()
       .catch((err) => setError(err instanceof ApiError ? err.message : 'Abonelikler yüklenemedi.'))
       .finally(() => setIsLoading(false));
@@ -63,54 +62,35 @@ export default function SuperAdminSubscriptions() {
     return { active, trialing, lapsed, mrr };
   }, [subscriptions]);
 
-  const handleExtend = async (subscription) => {
-    const planCodes = { bronz: SubscriptionPlan.Lite, silver: SubscriptionPlan.Pro, gold: SubscriptionPlan.Business, kurumsal: SubscriptionPlan.Enterprise };
-    const currentCode =
-      Object.keys(planCodes).find((code) => planCodes[code] === subscription.plan) ?? 'silver';
-    const planInput = window.prompt('Paket (bronz, silver, gold, kurumsal):', currentCode);
-    if (!planInput) return;
-    const plan = planCodes[planInput.trim().toLocaleLowerCase('tr-TR')];
-    if (!plan) {
-      toast.warning('Geçersiz paket. bronz, silver, gold veya kurumsal yazın.');
-      return;
-    }
-
-    const monthsInput = window.prompt('Kaç ay uzatılsın?', '1');
-    if (!monthsInput) return;
-
-    const months = Number(monthsInput);
-    if (!Number.isInteger(months) || months < 1) {
-      toast.warning('Geçersiz ay sayısı.');
-      return;
-    }
-
-    const amountInput = window.prompt('Tahsil edilen tutar (TL). Boş ya da 0: ödemesiz paket (en fazla 3 ay, gerekçe zorunlu):', '');
-    const recordedAmount = amountInput ? Math.round(Number(amountInput) * 100) : null;
-    if (recordedAmount != null && (!Number.isFinite(recordedAmount) || recordedAmount < 0)) {
-      toast.warning('Geçersiz tutar.');
-      return;
-    }
-    const isFree = !recordedAmount;
-    const note = window.prompt(
-      isFree ? 'Gerekçe (zorunlu, ör. "X firmasına demo"):' : 'Not (opsiyonel):',
-      isFree ? '' : 'Havale ile tahsil edildi',
-    );
-    if (note == null) return;
-    if (isFree && note.trim().length < 5) {
-      toast.warning('Ödemesiz paket için gerekçe yazmalısınız.');
-      return;
-    }
-
+  const [target, setTarget] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [issue, setIssue] = useState('');
+  const [amount, setAmount] = useState('');
+  const free = !Number(amount);
+  const handleExtend = async (event) => {
+    event.preventDefault();
+    if (saving || !target) return;
+    const fields = new FormData(event.currentTarget);
+    const plan = Number(fields.get('plan'));
+    const months = Number(fields.get('months'));
+    const recordedAmount = Math.round(Number(amount) * 100);
+    const note = fields.get('note').trim();
+    if (!Number.isInteger(months) || months < 1 || months > (free ? 3 : 36))
+      return setIssue('Ay sayısını kontrol edin.');
+    if (!Number.isSafeInteger(recordedAmount) || recordedAmount < 0)
+      return setIssue('Tutarı kontrol edin.');
+    if (free && note.length < 5) return setIssue('En az 5 karakterlik gerekçe yazın.');
+    setSaving(true);
+    setIssue('');
     try {
-      await subscriptionsApi.extend(subscription.restaurantId, {
-        plan,
-        months,
-        recordedAmount,
-        note,
-      });
-      await load();
+      await subscriptionsApi.extend(target.restaurantId, { plan, months, recordedAmount, note });
+      setTarget(null);
+      toast.success('Abonelik güncellendi.');
+      await load().catch(() => toast.warning('Kayıt başarılı. Listeyi görmek için sayfayı yenileyin.'));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : 'Abonelik uzatılamadı.');
+      setIssue(err instanceof ApiError ? err.message : 'Abonelik uzatılamadı.');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -205,7 +185,11 @@ export default function SuperAdminSubscriptions() {
                     <td className="py-4 px-6 text-right">
                       <button
                         type="button"
-                        onClick={() => handleExtend(subscription)}
+                        onClick={() => {
+                          setIssue('');
+                          setAmount('');
+                          setTarget(subscription);
+                        }}
                         className="bg-primary-container text-on-primary-container px-3 py-1.5 rounded-lg font-label-sm text-label-sm hover:opacity-90 transition-opacity"
                       >
                         Süre Uzat
@@ -218,6 +202,46 @@ export default function SuperAdminSubscriptions() {
           </table>
         </div>
       </section>
+      {target && (
+        <dialog ref={(node) => { if (node && !node.open) node.showModal(); }}
+          onCancel={(event) => { event.preventDefault(); if (!saving) setTarget(null); }}
+          aria-labelledby="extend-title"
+          className="m-auto w-[min(92vw,450px)] rounded-2xl bg-white p-6 text-slate-900 shadow-xl backdrop:bg-black/50">
+          <form onSubmit={handleExtend} className="grid gap-4 [&_input]:w-full [&_input]:rounded-lg [&_select]:w-full [&_select]:rounded-lg">
+            <div>
+              <h2 id="extend-title" className="text-xl font-bold">Aboneliği uzat</h2>
+              <p>{restaurantNameById[target.restaurantId] ?? target.restaurantId}</p>
+            </div>
+            <label>Paket
+              <select name="plan" required defaultValue={target.plan === SubscriptionPlan.Trial ? '' : target.plan}>
+                <option value="" disabled>Paket seçin</option>
+                <option value={SubscriptionPlan.Lite}>Bronz</option>
+                <option value={SubscriptionPlan.Pro}>Silver</option>
+                <option value={SubscriptionPlan.Business}>Gold</option>
+                <option value={SubscriptionPlan.Enterprise}>Kurumsal</option>
+              </select>
+            </label>
+            <label>Süre (ay)
+              <input type="number" name="months" min="1" max={free ? 3 : 36} required defaultValue="1" />
+            </label>
+            <label>Tahsil edilen tutar (TL)
+              <input type="number" min="0" step="0.01" required placeholder="Ödemesiz ise 0 girin"
+                value={amount} onChange={(e) => setAmount(e.target.value)} />
+            </label>
+            <p className="text-sm">Bu işlem ödeme almaz. Ödemesiz paket en fazla 3 ay verilebilir.</p>
+            <label>{free ? 'Gerekçe (zorunlu)' : 'Not (isteğe bağlı)'}
+              <input name="note" required={free} minLength={free ? 5 : 0} maxLength={250} />
+            </label>
+            {issue && <p role="alert" className="text-error">{issue}</p>}
+            <div className="flex justify-end gap-4">
+              <button type="button" disabled={saving} onClick={() => setTarget(null)}>Vazgeç</button>
+              <button disabled={saving} className="rounded-lg bg-emerald-900 px-4 py-3 text-white">
+                {saving ? 'Kaydediliyor…' : 'Aboneliği güncelle'}
+              </button>
+            </div>
+          </form>
+        </dialog>
+      )}
     </div>
   );
 }
