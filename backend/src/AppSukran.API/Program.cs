@@ -282,11 +282,22 @@ builder.Services.AddAuthentication(options =>
         // olduğu denetlenir; veritabanını yormamak için sonuç 30 sn önbellekte tutulur,
         // yani işten çıkarılan personel en geç 30 sn içinde dışarıda kalır.
         // QR müşteri jetonlarının bir kullanıcı hesabı yoktur ("qr:" ile başlar); onlar
-        // masa oturumu kapanınca zaten geçersizleşir.
+        // bunlar her istekte açık masanın güncel oturumuyla karşılaştırılır.
         OnTokenValidated = async context =>
         {
             var userId = context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-            if (string.IsNullOrEmpty(userId) || userId.StartsWith("qr:", StringComparison.Ordinal))
+            if (userId?.StartsWith("qr:", StringComparison.Ordinal) == true)
+            {
+                var db = context.HttpContext.RequestServices.GetRequiredService<AppSukran.Infrastructure.Persistence.AppSukranDbContext>();
+                var openedAt = await AppSukran.Infrastructure.Persistence.QrSessionCheck.OpenedAtAsync(
+                    db, context.Principal!, context.HttpContext.RequestAborted);
+                if (openedAt is null)
+                    context.Fail("Masa oturumu kapandı.");
+                else
+                    context.HttpContext.Items["QrSessionOpenedAt"] = openedAt.Value;
+                return;
+            }
+            if (string.IsNullOrEmpty(userId))
             {
                 return;
             }
@@ -485,6 +496,11 @@ app.UseMiddleware<ServerShutdownMiddleware>();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapGet("/api/auth/qr-session/current", (HttpContext context) =>
+{
+    context.Response.Headers.CacheControl = "no-store";
+    return context.User.FindFirst("tableSessionId") is null ? Results.Forbid() : Results.NoContent();
+}).RequireAuthorization(policy => policy.RequireRole("Customer"));
 app.MapHub<OrderHub>("/hubs/orders").RequireAuthorization();
 app.MapHub<AppSukran.API.Developer.DeveloperHub>("/hubs/developer");
 

@@ -19,6 +19,8 @@ public sealed class GetBillByIdQueryHandler(IUnitOfWork unitOfWork, IRestaurantA
 
         // Personel: kendi restoranı. QR müşterisi: yalnızca kendi masası.
         PaymentAuthorization.EnsureCanAccessBill(bill.RestaurantId, bill.TableNo, restaurantAccessGuard, currentUserService);
+        if (currentUserService.QrSessionOpenedAt is { } start && bill.CreatedAt < start)
+            throw new UnauthorizedAccessException("Kayıt bu masa oturumuna ait değil.");
         return Map(bill);
     }
 

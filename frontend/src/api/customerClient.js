@@ -29,6 +29,19 @@ export function setCustomerSession(next) {
   }
 }
 
+// Only clear the visit that actually expired. Another tab may have scanned a new QR.
+export function endCustomerSession(visit) {
+  if (!visit?.tableSessionId || visit !== session) return;
+  session = null;
+  const id = visit.tableSessionId;
+  try {
+    if (loadSession()?.tableSessionId === id) localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(`sukran_guest_${id}`);
+    sessionStorage.removeItem(`sukran_ready_prompt_dismissed:${id}`);
+  } catch { /* Storage may be unavailable in a private window. */ }
+  window.dispatchEvent(new CustomEvent('sukran:visit-ended', { detail: id }));
+}
+
 export function isSessionValid(target = session) {
   return Boolean(target?.accessToken) && new Date(target.expiresAt) > new Date();
 }
@@ -54,6 +67,7 @@ async function safeJson(response) {
 }
 
 export async function customerRequest(path, { method = 'GET', body } = {}) {
+  const visit = session;
   const headers = { 'Content-Type': 'application/json' };
   if (session?.accessToken) {
     headers.Authorization = `Bearer ${session.accessToken}`;
@@ -61,10 +75,14 @@ export async function customerRequest(path, { method = 'GET', body } = {}) {
 
   const response = await fetchApi(path, {
     method,
+    cache: 'no-store',
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 
+  if (response.status === 401 || (response.status === 403 && path === '/auth/qr-session/current')) {
+    endCustomerSession(visit);
+  }
   if (!response.ok) {
     const errorBody = await safeJson(response);
     throw new CustomerApiError(response.status, errorBody);

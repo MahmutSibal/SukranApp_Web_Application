@@ -10,7 +10,7 @@ using MediatR;
 
 namespace AppSukran.Application.Restaurants.Commands;
 
-public sealed class OpenRestaurantTableSessionCommandHandler(IUnitOfWork unitOfWork, IAuditLogService auditLogService, ICurrentUserService currentUserService, IRestaurantAccessGuard restaurantAccessGuard, ISubscriptionGuard subscriptionGuard) : IRequestHandler<OpenRestaurantTableSessionCommand, RestaurantTableSessionDto>
+public sealed class OpenRestaurantTableSessionCommandHandler(IUnitOfWork unitOfWork, AppSukran.Application.Abstractions.Notifications.IOrderRealtimePublisher realtime, IAuditLogService auditLogService, ICurrentUserService currentUserService, IRestaurantAccessGuard restaurantAccessGuard, ISubscriptionGuard subscriptionGuard) : IRequestHandler<OpenRestaurantTableSessionCommand, RestaurantTableSessionDto>
 {
     public async Task<RestaurantTableSessionDto> Handle(OpenRestaurantTableSessionCommand request, CancellationToken cancellationToken)
     {
@@ -30,6 +30,7 @@ public sealed class OpenRestaurantTableSessionCommandHandler(IUnitOfWork unitOfW
 
         // İndirim, masa açılmadan ÖNCEKİ doluluğa göre belirlenir ve oturum boyunca sabit kalır.
         // Paket indirimi içermiyorsa (ör. Bronz'a geçildiyse) eski ayar açık kalsa bile uygulanmaz.
+        var previousSession = table.TableSessionId;
         table.SessionDiscountPercent = restaurant.Discount.Enabled
             && await subscriptionGuard.HasFeatureAsync(restaurant.Id, SubscriptionFeature.QuietHourDiscount, cancellationToken)
                 ? QuietHourDiscount.ForNewSession(restaurant, table.TableNo)
@@ -41,6 +42,8 @@ public sealed class OpenRestaurantTableSessionCommandHandler(IUnitOfWork unitOfW
         table.Status = RestaurantTableStatus.Occupied;
 
         await restaurantRepository.ReplaceAsync(restaurant, cancellationToken);
+        if (!string.IsNullOrEmpty(previousSession))
+            await realtime.EndTableSessionsAsync([$"qr:{restaurant.Id}:{table.TableNo}:{previousSession}"]);
         await auditLogService.RecordAsync("TableSessionOpened", nameof(RestaurantTable), $"{restaurant.Id}:{table.TableNo}", $"Session {table.TableSessionId} opened.", currentUserService.UserId, cancellationToken);
 
         return new RestaurantTableSessionDto(table.TableNo, table.TableSessionId, table.QrToken, table.Status.ToString());

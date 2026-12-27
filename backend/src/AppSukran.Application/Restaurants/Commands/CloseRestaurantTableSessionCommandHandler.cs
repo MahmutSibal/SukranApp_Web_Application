@@ -9,7 +9,7 @@ using MediatR;
 
 namespace AppSukran.Application.Restaurants.Commands;
 
-public sealed class CloseRestaurantTableSessionCommandHandler(IUnitOfWork unitOfWork, IAuditLogService auditLogService, ICurrentUserService currentUserService, IRestaurantAccessGuard restaurantAccessGuard) : IRequestHandler<CloseRestaurantTableSessionCommand, RestaurantTableSessionDto>
+public sealed class CloseRestaurantTableSessionCommandHandler(IUnitOfWork unitOfWork, AppSukran.Application.Abstractions.Notifications.IOrderRealtimePublisher realtime, IAuditLogService auditLogService, ICurrentUserService currentUserService, IRestaurantAccessGuard restaurantAccessGuard) : IRequestHandler<CloseRestaurantTableSessionCommand, RestaurantTableSessionDto>
 {
     public async Task<RestaurantTableSessionDto> Handle(CloseRestaurantTableSessionCommand request, CancellationToken cancellationToken)
     {
@@ -25,12 +25,15 @@ public sealed class CloseRestaurantTableSessionCommandHandler(IUnitOfWork unitOf
         var table = restaurant.Tables.FirstOrDefault(candidate => candidate.TableNo == request.TableNo)
             ?? throw new InvalidOperationException("Table not found.");
 
+        var previousSession = table.TableSessionId;
         table.Status = RestaurantTableStatus.Closed;
         table.TableSessionId = string.Empty;
         table.QrToken = string.Empty;
         table.SessionClosedAt = DateTime.UtcNow;
 
         await restaurantRepository.ReplaceAsync(restaurant, cancellationToken);
+        if (!string.IsNullOrEmpty(previousSession))
+            await realtime.EndTableSessionsAsync([$"qr:{restaurant.Id}:{table.TableNo}:{previousSession}"]);
         await auditLogService.RecordAsync("TableSessionClosed", nameof(RestaurantTable), $"{restaurant.Id}:{table.TableNo}", "Table session closed.", currentUserService.UserId, cancellationToken);
 
         return new RestaurantTableSessionDto(table.TableNo, table.TableSessionId, table.QrToken, table.Status.ToString());

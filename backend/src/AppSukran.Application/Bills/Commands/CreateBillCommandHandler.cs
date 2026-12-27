@@ -30,9 +30,11 @@ public sealed class CreateBillCommandHandler(IUnitOfWork unitOfWork, IAuditLogSe
 
         // Hesap, masanın açık siparişlerinden çıkarılır. "Orders" tablosu hesapları da
         // tuttuğu için (TPH) yalnızca gerçek sipariş kayıtları alınır.
+        var sessionStart = table.SessionOpenedAt ?? throw new InvalidOperationException("Masa oturumu kapandı.");
         var activeOrders = (await unitOfWork.Repository<Order>().FindAsync(
                 order => order.RestaurantId == request.RestaurantId
                     && order.TableNo == request.TableNo
+                    && order.CreatedAt >= sessionStart
                     && order.SessionStatus == OrderSessionStatus.Active,
                 cancellationToken))
             .Where(order => order.GetType() == typeof(Order))
@@ -47,7 +49,7 @@ public sealed class CreateBillCommandHandler(IUnitOfWork unitOfWork, IAuditLogSe
         // Masa oturumu başına tek hesap: hesabı bölüşen herkes aynı hesabı görür ve öder.
         // Her telefon ayrı hesap açsaydı aynı ürün iki kez ödenebilirdi.
         var bills = unitOfWork.Repository<Bill>();
-        var sessionStart = table.SessionOpenedAt ?? DateTime.MinValue;
+
         var existing = (await bills.FindAsync(
                 candidate => candidate.RestaurantId == request.RestaurantId
                     && candidate.TableNo == request.TableNo

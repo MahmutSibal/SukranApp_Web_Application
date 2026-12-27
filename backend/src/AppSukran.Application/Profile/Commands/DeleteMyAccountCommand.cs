@@ -39,6 +39,7 @@ public sealed class DeleteMyAccountCommandHandler(
     IUnitOfWork unitOfWork,
     ICurrentUserService currentUserService,
     IPasswordHashingService passwordHashingService,
+    AppSukran.Application.Abstractions.Notifications.IOrderRealtimePublisher realtime,
     IAuditLogService auditLogService) : IRequestHandler<DeleteMyAccountCommand, DeleteMyAccountResult>
 {
     public const string DeletedName = "Silinmiş kullanıcı";
@@ -91,6 +92,7 @@ public sealed class DeleteMyAccountCommandHandler(
         var restaurants = unitOfWork.Repository<Restaurant>();
         var restaurant = await restaurants.GetByIdAsync(restaurantId, cancellationToken);
         int staffCount;
+        var closedSessions = new List<string>();
 
         await unitOfWork.BeginTransactionAsync(cancellationToken);
         try
@@ -114,6 +116,8 @@ public sealed class DeleteMyAccountCommandHandler(
                 // Masalar kapanır ve QR kodları yenilenir: eski QR ile menü açılamaz, sipariş verilemez.
                 foreach (var table in restaurant.Tables)
                 {
+                    if (!string.IsNullOrEmpty(table.TableSessionId))
+                        closedSessions.Add($"qr:{restaurantId}:{table.TableNo}:{table.TableSessionId}");
                     table.Status = RestaurantTableStatus.Closed;
                     table.SessionClosedAt ??= now;
                     table.QrToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
@@ -162,6 +166,7 @@ public sealed class DeleteMyAccountCommandHandler(
             throw;
         }
 
+        await realtime.EndTableSessionsAsync(closedSessions);
         await auditLogService.RecordAsync("BusinessAccountDeleted", nameof(Restaurant), restaurantId,
             $"İşletme sahibi hesabını sildi; {staffCount} personel hesabı da silindi.", owner.Id, cancellationToken);
 

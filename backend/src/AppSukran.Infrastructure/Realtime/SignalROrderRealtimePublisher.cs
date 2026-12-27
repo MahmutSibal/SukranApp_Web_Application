@@ -6,6 +6,22 @@ namespace AppSukran.Infrastructure.Realtime;
 
 public sealed class SignalROrderRealtimePublisher(IHubContext<OrderHub> hubContext) : IOrderRealtimePublisher
 {
+    public async Task EndTableSessionsAsync(IEnumerable<string> subjects)
+    {
+        var recipients = subjects.ToArray();
+        if (recipients.Length == 0) return;
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            await hubContext.Clients.Users(recipients)
+                .SendAsync("notification", new { tag = "session-ended" }, timeout.Token);
+        }
+        catch (Exception)
+        {
+            // The change was committed. Clients also revalidate over HTTP.
+        }
+    }
+
     public Task PublishOrderCreatedAsync(Order order, CancellationToken cancellationToken = default)
         => YayinlaAsync("orderCreated", order, cancellationToken);
 

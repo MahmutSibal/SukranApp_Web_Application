@@ -34,7 +34,9 @@ public sealed class GetOrdersByRestaurantQueryHandler(IUnitOfWork unitOfWork, IR
         {
             var ownTable = currentUserService.TableNo
                 ?? throw new UnauthorizedAccessException("Masa bilgisi bulunamadı.");
-            filter = filter.And(order => order.TableNo == ownTable);
+            var openedAt = currentUserService.QrSessionOpenedAt
+                ?? throw new UnauthorizedAccessException("Masa oturumu kapandı.");
+            filter = filter.And(order => order.TableNo == ownTable && order.CreatedAt >= openedAt && !(order is Bill));
         }
         else if (request.TableNo is { } tableNo)
         {

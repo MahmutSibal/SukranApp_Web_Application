@@ -13,6 +13,7 @@ public interface ICurrentUserService
     /// QR ile masadan bağlanan müşterinin masası (yalnızca QrSession token'ında bulunur).
     /// Müşterinin başka masa adına işlem yapmasını engellemek için kullanılır.
     int? TableNo { get; }
+    DateTime? QrSessionOpenedAt => null;
 
     /// İsteği yapan istemcinin IP adresi. Ödeme sağlayıcıları dolandırıcılık
     /// denetimi için bunu zorunlu tutar. Ters vekil arkasında UseForwardedHeaders

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { customerApi, getCustomerSession, setCustomerSession, isSessionValid } from '../../api/customerClient.js';
+import { customerApi, endCustomerSession, getCustomerSession, setCustomerSession, isSessionValid } from '../../api/customerClient.js';
 import { useOrderRealtime } from '../../hooks/useOrderRealtime.js';
 import {
   qrSessionApi,
@@ -73,6 +73,31 @@ export default function CustomerMenu() {
   const { restaurantId, tableNo } = useParams();
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') ?? '';
+  return <Visit key={JSON.stringify([restaurantId, tableNo, token])} {...{ restaurantId, tableNo, token }} />;
+}
+
+function Visit(props) {
+  const [ended, setEnded] = useState(false);
+  useEffect(() => {
+    const close = () => setEnded(true);
+    window.addEventListener('sukran:visit-ended', close);
+    return () => window.removeEventListener('sukran:visit-ended', close);
+  }, []);
+
+  if (ended) {
+    return (
+      <Shell>
+        <div role="status" className="grid h-full place-content-center gap-3 p-8 text-center text-white">
+          <h1 className="text-xl font-bold">Masa oturumunuz sona erdi</h1>
+          <p>Yeni bir oturum için masadaki güncel QR kodunu okutun.</p>
+        </div>
+      </Shell>
+    );
+  }
+  return <ActiveVisit {...props} />;
+}
+
+function ActiveVisit({ restaurantId, tableNo, token }) {
 
   // QR menü dili (Türkçe / İngilizce); seçim bu cihazda hatırlanır.
   const [lang, setLangState] = useState(initialMenuLang);
@@ -171,7 +196,11 @@ export default function CustomerMenu() {
             tableSessionId: result.tableSessionId,
             qrToken: token,
           };
+          if (cancelled) return;
           setCustomerSession(current);
+        } else {
+          // Never display a cached visit before the server checks the current table.
+          await customerApi.get('/auth/qr-session/current');
         }
 
         if (cancelled) return;
@@ -199,6 +228,34 @@ export default function CustomerMenu() {
       cancelled = true;
     };
   }, [restaurantId, tableNo, token]);
+
+  // SignalR kapanış bildirimi kaçarsa görünür sekmeler sunucudan tekrar doğrular.
+  useEffect(() => {
+    if (!session) return;
+    let checking = false;
+    const check = async () => {
+      if (document.hidden || checking || getCustomerSession() !== session) return;
+      checking = true;
+      try {
+        await customerApi.get('/auth/qr-session/current');
+      } catch {
+        // A rejected visit is cleared by customerRequest. A temporary outage is not a logout.
+      } finally {
+        checking = false;
+      }
+    };
+    const restore = (event) => { if (event.persisted) check(); };
+    const timer = setInterval(check, 60000);
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('pageshow', restore);
+    window.addEventListener('online', check);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+      window.removeEventListener('pageshow', restore);
+      window.removeEventListener('online', check);
+    };
+  }, [session]);
 
   // Masa ve durum süzgeci sunucuda uygulanır; müşteri yalnızca kendi masasının
   // açık oturumdaki siparişlerini görür.
@@ -239,7 +296,10 @@ export default function CustomerMenu() {
     getAccessToken: () => getCustomerSession()?.accessToken ?? '',
     onRefundChange: () => showNotice(tx('İade talebinizin durumu güncellendi.')),
     // Ör. "Siparişiniz hazır: Lahmacun hazırlandı, birazdan masanıza gelecek."
-    onNotification: (notice) => notice?.title && showNotice(notice.body ? `${notice.title}: ${notice.body}` : notice.title),
+    onNotification: (notice) => {
+      if (notice?.tag === 'session-ended') endCustomerSession(session);
+      else if (notice?.title) showNotice(notice.body ? `${notice.title}: ${notice.body}` : notice.title);
+    },
   });
 
   const menuById = useMemo(() => new Map(menuItems.map((item) => [item.id, item])), [menuItems]);
