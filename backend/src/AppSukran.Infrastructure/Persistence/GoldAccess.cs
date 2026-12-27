@@ -13,6 +13,7 @@ public static class GoldAccess
             .FirstOrDefaultAsync(s => s.RestaurantId == restaurantId, ct);
         var now = DateTime.UtcNow;
         return plan is { Plan: SubscriptionPlan.Business, Status: not SubscriptionStatus.Trialing }
-            && plan.CurrentPeriodStart <= now && plan.GrantsAccess(now);
+            // Extensions start billing after the remaining days, but grant the active plan immediately.
+            && plan.GrantsAccess(now);
     }
 }
