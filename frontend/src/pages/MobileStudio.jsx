@@ -1,26 +1,30 @@
-import { useState } from 'react';
+import { refreshDevice } from './androidBridge.js';
+import AndroidPreview from './AndroidPreview.jsx';
+import { useState, useEffect, useEffectEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 
 const palette = { forest: '#104c3c', mint: '#def2e8', gold: '#ffcf7c', paper: '#f4f6f3' };
 const labels = ['Ana renk', 'Masa', 'Vurgu', 'Zemin'];
-const staff = ['İşletme sahibi', 'Garson', 'Mutfak'];
 const token = (key) => new RegExp(String.raw`(${key}\s*=\s*Color\(0xff)([a-f0-9]{6})`, 'i');
 
 export default function MobileStudio() {
   const { logout } = useAuth();
   const [files, setFiles] = useState({});
   const [name, choose] = useState('main.dart');
-  const [role, setRole] = useState(0);
-  const [tablet, resize] = useState(false);
+  const [link, connect] = useState(null);
+  const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState('');
-  const [stage, advance] = useState(0);
+
+  const [auto, setAuto] = useState(false);
   const active = files[name];
   const dirty = Object.values(files).some((f) => f.text !== f.saved);
   const colors = Object.fromEntries(
     Object.entries(palette).map(([k, v]) => [
       k,
-      files['main.dart']?.text.match(token(k))?.[2] ? '#' + files['main.dart'].text.match(token(k))[2] : v,
+      files['main.dart']?.text.match(token(k))?.[2]
+        ? '#' + files['main.dart'].text.match(token(k))[2]
+        : v,
     ]),
   );
   function change(key, text) {
@@ -49,19 +53,42 @@ export default function MobileStudio() {
       if (e.name !== 'AbortError') setStatus('Şükran projesindeki mobile klasörünü seçin.');
     }
   }
-  async function save() {
+  async function reload(restart = false) {
     try {
-      if ((await (await active.handle.getFile()).text()) !== active.saved)
+      await refreshDevice(link, name, active.text, restart);
+      setStatus('Flutter değişikliği aldı. Derleme durumunu sağdan izleyin.');
+    } catch (e) {
+      setStatus('Önizleme yenilenemedi. ' + e.message);
+    }
+  }
+  async function save() {
+    if (saving || !active) return;
+    if (active.text === active.saved) return link && reload();
+    setSaving(true);
+    try {
+      if ((await (await active.handle.getFile()).text()) !== active.saved) {
+        setAuto(false);
         return setStatus('Dosya dışarıda değişti. Üzerine yazılmadı.');
+      }
       const writer = await active.handle.createWritable();
       await writer.write(active.text);
       await writer.close();
       setFiles((prev) => ({ ...prev, [name]: { ...prev[name], saved: active.text } }));
-      setStatus('Yerel dosyaya kaydedildi. Emülatör için Flutter terminalinde R tuşuna basın.');
+      setStatus('Dosya kaydedildi.');
+      if (link) await reload();
     } catch {
+      setAuto(false);
       setStatus('Kayıt başarısız. Yazma iznini kontrol edin.');
+    } finally {
+      setSaving(false);
     }
   }
+  const applyEdit = useEffectEvent(() => save());
+  useEffect(() => {
+    if (!auto || !link || saving || !active || active.text === active.saved) return;
+    const timer = setTimeout(() => applyEdit(), 1200);
+    return () => clearTimeout(timer);
+  }, [active, auto, link, saving]);
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900">
       <header className="flex flex-wrap items-center gap-5 bg-emerald-950 text-white p-5">
@@ -80,18 +107,25 @@ export default function MobileStudio() {
               Mobil klasörü aç
             </button>
             <button
-              disabled={!active || active.text === active.saved}
+              disabled={saving || !active || (!link && active.text === active.saved)}
               className="disabled:opacity-40"
               onClick={save}
             >
-              Dosyayı kaydet
+              {link ? 'Kaydet ve uygula' : 'Dosyayı kaydet'}
             </button>
             <button disabled={!active} onClick={() => change(name, active.saved)}>
               Değişikliği geri al
             </button>
           </div>
+          {link && active && (
+            <label className="flex items-center gap-2 mt-4 text-sm">
+              <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
+              Düzenlemeyi bıraktıktan 1,2 saniye sonra açık dosyayı kaydet ve uygula
+            </label>
+          )}
           <p className="my-4 text-sm" role="status">
-            {status || 'Bilgisayarınızdaki mobile klasörünü seçin. Dosyalar yalnızca bu cihazda düzenlenir.'}
+            {status ||
+              'Bilgisayarınızdaki mobile klasörünü seçin. Dosyalar yalnızca bu cihazda düzenlenir.'}
           </p>
           <div className="flex flex-wrap gap-2 mb-3">
             {Object.entries(files).map(([k, f]) => (
@@ -108,6 +142,12 @@ export default function MobileStudio() {
           {active && (
             <textarea
               aria-label="Dart kodu"
+              onKeyDown={(e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+                  e.preventDefault();
+                  save();
+                }
+              }}
               spellCheck={false}
               className="w-full h-[440px] font-mono text-sm rounded-xl p-4 bg-slate-950 text-slate-100"
               value={active.text}
@@ -126,79 +166,30 @@ export default function MobileStudio() {
                     choose('main.dart');
                     change(
                       'main.dart',
-                      files['main.dart'].text.replace(token(k), (_, prefix) => prefix + e.target.value.slice(1)),
+                      files['main.dart'].text.replace(
+                        token(k),
+                        (_, prefix) => prefix + e.target.value.slice(1),
+                      ),
                     );
                   }}
                 />
               </label>
             ))}
           </div>
-          <h2 className="font-bold">Android emülatöründe çalıştır</h2>
-          <p className="text-sm my-2">
-            Android Studio üzerinden sanal cihazı başlatın. mobile klasöründe aşağıdaki komutu çalıştırın.
-            Kaydettikten sonra terminalde büyük R tuşu uygulamayı yeniden başlatır.
-          </p>
-          <code>flutter run -d emulator-5554</code>
-          <p className="text-sm mt-3">
-            Kaydetmek canlı sürümü değiştirmez. Değişiklikleri inceleme için GitHub üzerinden gönderin.
+          <p className="text-sm text-slate-600">
+            Ctrl + S ile açık dosyayı kaydedin. Bağlı emülatör yeni kodu uygular. Başlangıç kodu
+            değiştiyse uygulamayı yeniden başlatın. Kaydetmek yayın yapmaz.
           </p>
         </section>
-        <section className="min-w-0">
-          <div className="flex flex-wrap items-center gap-3 mb-4">
-            <select
-              aria-label="Önizleme rolü"
-              value={role}
-              onChange={(e) => {
-                setRole(Number(e.target.value));
-                advance(0);
-              }}
-            >
-              {staff.map((r, i) => (
-                <option key={r} value={i}>
-                  {r}
-                </option>
-              ))}
-            </select>
-            <button onClick={() => resize(!tablet)}>{tablet ? 'Telefona geç' : 'Tablete geç'}</button>
-          </div>
-          <div
-            style={{ background: colors.paper, maxWidth: tablet ? 740 : 360 }}
-            className="border-[9px] border-slate-900 rounded-[32px] mx-auto p-4 min-h-[510px]"
-          >
-            <h2 className="font-bold text-lg mb-4">{staff[role]}</h2>
-            <div className="p-5 rounded-2xl text-white" style={{ background: colors.forest }}>
-              <b style={{ color: colors.gold }}>ŞÜKRAN / EKİP</b>
-              <div className="flex justify-between mt-4">
-                <span>2 sipariş</span>
-                <span>{stage === 2 ? 1 : 0} hazır</span>
-              </div>
-            </div>
-            <div className={'grid gap-3 mt-4 ' + (tablet ? 'grid-cols-2' : '')}>
-              {['Köfte', 'Türk kahvesi'].map((dish, i) => (
-                <div key={dish} className="bg-white rounded-xl p-4">
-                  <strong>Masa {i + 3}</strong>
-                  <p>{dish}</p>
-                  <p className="text-sm mb-2">
-                    {i ? 'Yeni' : ['Yeni', 'Hazırlanıyor', 'Servise hazır', 'Teslim edildi'][stage]}
-                  </p>
-                  {!i && (
-                    <button
-                      style={{ background: colors.mint }}
-                      className="rounded-lg p-2"
-                      onClick={() => advance((stage + 1) % 4)}
-                    >
-                      {['Başlat', 'Hazır', 'Teslim et', 'Tekrar dene'][stage]}
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-          <p className="mt-4 text-sm text-slate-600">
-            Temsili önizleme renk değişikliklerini anında gösterir. Dart kodunun tamamını Android emülatöründe
-            deneyin.
-          </p>
-        </section>
+        <AndroidPreview
+          link={link}
+          connect={(value) => {
+            connect(value);
+            setAuto(false);
+          }}
+          restart={() => reload(true)}
+          canRestart={!!active && !dirty && !saving}
+        />
       </main>
     </div>
   );
