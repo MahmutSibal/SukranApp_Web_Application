@@ -9,6 +9,7 @@ public sealed class UpdateUserRoleCommandValidator : AbstractValidator<UpdateUse
     {
         RuleFor(x => x.UserId).NotEmpty();
         RuleFor(x => x.Role).IsInEnum();
+        RuleFor(x => x.RestaurantId).Empty().When(x => x.Role == UserRole.MobileDeveloper);
         RuleFor(x => x.RestaurantId)
             .NotEmpty()
             .When(x => x.Role == UserRole.RestaurantOwner)

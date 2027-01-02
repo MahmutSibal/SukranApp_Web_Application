@@ -1,0 +1,57 @@
+name: Android staff release
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['mobile/lib/**', 'mobile/android/**', 'mobile/pubspec.*', 'mobile/launcher.png']
+permissions:
+  contents: write
+concurrency:
+  group: android-staff-release
+  cancel-in-progress: false
+jobs:
+  android:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.8'
+          channel: stable
+      - run: |
+          flutter pub get --enforce-lockfile
+          flutter analyze
+          flutter test
+          dart run flutter_launcher_icons
+      - name: Sign Android package
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -eu
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/sukran.p12"
+          trap 'rm -f "$ANDROID_KEYSTORE_PATH"' EXIT
+          test -n "$ANDROID_KEYSTORE_B64"
+          printf '%s' "$ANDROID_KEYSTORE_B64" | base64 -d > "$ANDROID_KEYSTORE_PATH"
+          code=$((1000 + GITHUB_RUN_NUMBER))
+          flutter build apk --release --build-number="$code" --build-name="1.0.$GITHUB_RUN_NUMBER"
+          cp build/app/outputs/flutter-apk/app-release.apk "sukran-$code.apk"
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs "sukran-$code.apk" > "$RUNNER_TEMP/signature.txt"
+          grep -Fxi 'Signer #1 certificate SHA-256 digest: 5174ed165f72c7aca3f7d2b2a8aefbd6a1b8dae9de132a1a55a4e5e5bd221482' "$RUNNER_TEMP/signature.txt"
+          echo "CODE=$code" >> "$GITHUB_ENV"
+      - name: Publish signed release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "android-$CODE" "sukran-$CODE.apk" --target "$GITHUB_SHA" --title "Şükran Ekip 1.0.$GITHUB_RUN_NUMBER" --generate-notes

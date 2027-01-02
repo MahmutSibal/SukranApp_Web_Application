@@ -12,6 +12,7 @@ export const ROLES = {
   Developer: 32,
   // Tasarımcı: herkese açık sitenin görünümü ve içeriği (yayın SuperAdmin onayıyla).
   Designer: 64,
+  MobileDeveloper: 128,
 };
 
 export const authApi = {

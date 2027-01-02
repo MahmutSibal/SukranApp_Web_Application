@@ -13,6 +13,7 @@ export const ROLE_LABEL = {
   [ROLES.Kitchen]: 'Mutfak',
   [ROLES.Waiter]: 'Garson',
   [ROLES.Developer]: 'Developer',
+  [ROLES.MobileDeveloper]: 'Mobil Programcı',
   [ROLES.Designer]: 'Tasarımcı',
 };
 
@@ -24,6 +25,7 @@ export const ROLE_LABEL_SHORT = {
   [ROLES.Kitchen]: 'MUTFAK',
   [ROLES.Waiter]: 'GARSON',
   [ROLES.Developer]: 'DEVELOPER',
+  [ROLES.MobileDeveloper]: 'MOBİL PROGRAMCI',
   [ROLES.Designer]: 'TASARIMCI',
 };
 
@@ -35,5 +37,6 @@ export const ROLE_FILTER_OPTIONS = [
   { value: String(ROLES.Kitchen), label: ROLE_LABEL[ROLES.Kitchen] },
   { value: String(ROLES.Waiter), label: ROLE_LABEL[ROLES.Waiter] },
   { value: String(ROLES.Developer), label: ROLE_LABEL[ROLES.Developer] },
+  { value: String(ROLES.MobileDeveloper), label: ROLE_LABEL[ROLES.MobileDeveloper] },
   { value: String(ROLES.Designer), label: ROLE_LABEL[ROLES.Designer] },
 ];

@@ -38,7 +38,7 @@ public sealed class TwoFactorRequiredException(string ticket, bool setupRequired
 public static class TwoFactorPolicy
 {
     /// <summary>İki adımlı doğrulamanın zorunlu olduğu roller.</summary>
-    public static bool IsRequiredFor(UserRole role) => role is UserRole.SuperAdmin or UserRole.Developer or UserRole.Designer;
+    public static bool IsRequiredFor(UserRole role) => role is UserRole.SuperAdmin or UserRole.Developer or UserRole.Designer or UserRole.MobileDeveloper;
 
     /// <summary>İki adımlı doğrulamayı kullanabilen roller (zorunlu + isteğe bağlı).</summary>
     public static bool IsAvailableFor(UserRole role) => IsRequiredFor(role) || role == UserRole.RestaurantOwner;

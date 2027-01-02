@@ -16,7 +16,7 @@ public sealed class CreateUserCommandValidator : AbstractValidator<CreateUserCom
 
         // Developer altyapı bilgisini görür, Tasarımcı herkese açık sayfaları düzenler:
         // ikisi için de yönetici hesabı kadar güçlü şifre istenir ve restorana bağlanmazlar.
-        When(x => x.Role is UserRole.Developer or UserRole.Designer, () =>
+        When(x => x.Role is UserRole.Developer or UserRole.Designer or UserRole.MobileDeveloper, () =>
         {
             RuleFor(x => x.Password)
                 .MinimumLength(12).WithMessage("Bu hesap türünde şifre en az 12 karakter olmalı.")
@@ -24,7 +24,7 @@ public sealed class CreateUserCommandValidator : AbstractValidator<CreateUserCom
                 .Matches("[A-Z]").WithMessage("Şifre en az bir büyük harf içermeli.")
                 .Matches("[0-9]").WithMessage("Şifre en az bir rakam içermeli.")
                 .Matches("[^a-zA-Z0-9]").WithMessage("Şifre en az bir özel karakter içermeli.");
-            RuleFor(x => x.RestaurantId).Empty().WithMessage("Developer ve Tasarımcı hesabı bir restorana bağlanmaz.");
+            RuleFor(x => x.RestaurantId).Empty().WithMessage("Teknik ekip hesabı bir restorana bağlanmaz.");
         });
     }
 }

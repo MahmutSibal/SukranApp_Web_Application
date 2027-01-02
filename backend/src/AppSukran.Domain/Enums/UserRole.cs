@@ -13,5 +13,6 @@ public enum UserRole
     Developer = 32,
     // Tasarım ekibi: yalnızca Tasarım panelini (site teması ve genel sayfa içerikleri) görür;
     // restoran, ödeme ve kullanıcı verisine erişimi yoktur. Değişiklikleri SuperAdmin onaylayınca yayına girer.
-    Designer = 64
+    Designer = 64,
+    MobileDeveloper = 128
 }

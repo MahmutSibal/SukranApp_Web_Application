@@ -493,6 +493,19 @@ app.UseAuthentication();
 // yetkilendirmeden/controller'lardan/hub'tan ÖNCE. Aksi hâlde anonim istek 503 yerine 401 alırdı.
 app.UseMiddleware<ServerShutdownMiddleware>();
 
+// The mobile studio works on local files, never on live business records.
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path;
+    if (context.User.IsInRole("MobileDeveloper") &&
+        !path.StartsWithSegments("/api/auth") && !path.StartsWithSegments("/api/profile/me") &&
+        !path.StartsWithSegments("/api/health") && !path.Equals(new PathString("/api/site-design")))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+    await next();
+});
 app.UseAuthorization();
 
 app.MapControllers();

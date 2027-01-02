@@ -48,6 +48,7 @@ import AdminOrderHistory from '../pages/AdminOrderHistory/AdminOrderHistory.jsx'
 import AdminDailyReports from '../pages/AdminDailyReports/AdminDailyReports.jsx';
 import AdminTransactions from '../pages/AdminTransactions/AdminTransactions.jsx';
 import BusinessProfile from '../pages/BusinessProfile/BusinessProfile.jsx';
+const MobileStudio = lazy(() => import('../pages/MobileStudio.jsx'));
 const SmartMap = lazy(() => import('../pages/SmartMap/SmartMap.jsx'));
 const smartMapPage = <Suspense fallback={null}><SmartMap /></Suspense>;
 import AdminDiscounts from '../pages/AdminDiscounts/AdminDiscounts.jsx';
@@ -372,6 +373,9 @@ export default function AppRouter() {
           <Route path="/designer" element={<DesignerPanel />} />
         </Route>
 
+        <Route element={<ProtectedRoute roles={[ROLES.MobileDeveloper]} />}>
+          <Route path="/mobile-studio" element={<Suspense fallback={null}><MobileStudio /></Suspense>} />
+        </Route>
         <Route element={<ProtectedRoute roles={[ROLES.Developer]} />}>
           <Route path="/developer" element={<DeveloperPanel />} />
         </Route>
