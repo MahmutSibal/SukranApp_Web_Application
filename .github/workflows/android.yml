@@ -1,9 +1,6 @@
 name: Android staff release
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['mobile/lib/**', 'mobile/android/**', 'mobile/pubspec.*', 'mobile/launcher.png']
 permissions:
   contents: write
 concurrency:
