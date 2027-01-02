@@ -39,6 +39,14 @@ if (-not (Test-Path $curl)) { throw 'curl.exe bulunamadı (Windows 10 ve sonras�
 if (-not (Test-Path (Join-Path $SourceDir 'index.html'))) {
     throw "Derlenmiş site bulunamadı: $SourceDir\index.html. Önce frontend derlenmeli."
 }
+# Reject development API URLs before credentials or uploads are processed.
+$bundles = @(Get-ChildItem -LiteralPath (Join-Path $SourceDir 'assets') -Filter '*.js' -File -Recurse)
+if (!$bundles.Count) { throw 'Frontend JavaScript paketi bulunamadi.' }
+foreach ($bundle in $bundles) {
+    if ([IO.File]::ReadAllText($bundle.FullName) -match 'https?://(?:localhost|127[.]0[.]0[.]1|\[::1\])(?::[0-9]+)?/api\b') {
+        throw "Yerel API adresi bulundu ($($bundle.Name)). VITE_API_BASE_URL ile yeniden derleyin."
+    }
+}
 $CpanelUrl = $CpanelUrl.TrimEnd('/')
 
 # --- Kimlik bilgisi ------------------------------------------------------------
